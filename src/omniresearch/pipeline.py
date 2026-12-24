@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .budget import BudgetTracker
 from .export import export_docx, export_pdf, export_pptx, wrap_tex
@@ -49,10 +49,12 @@ class ResearchPipeline:
         store: ArtifactStore,
         context: dict[str, Any] | None = None,
         max_review_rounds: int = 3,
+        citation_verifier: Callable[[Any], dict[str, Any]] | None = None,
     ) -> None:
         self.store = store
         self.context = context or {}
         self.max_review_rounds = max_review_rounds
+        self.citation_verifier = citation_verifier or verify_citation
         self.review_rounds = 0
         self.spec: ResearchSpec | None = None
         self.budget: BudgetTracker | None = None
@@ -150,16 +152,33 @@ class ResearchPipeline:
         self.context["sources"] = sources
         payload = [source.__dict__ for source in sources]
         self._write("literature/sources.json", json.dumps(payload, indent=2, default=str), "S3", "json")
+        if self.context.get("retrieval_errors"):
+            self._write(
+                "literature/retrieval_errors.json",
+                json.dumps(self.context["retrieval_errors"], indent=2, default=str),
+                "S3",
+                "json",
+            )
 
     def _screening(self) -> None:
         sources = self.context.get("sources", [])
-        screened = [{"title": source.title, "relevant": True} for source in sources]
+        screening = self.context.get("screening")
+        if screening is None:
+            screened = [{"title": source.title, "relevant": True} for source in sources]
+            identification = len(sources)
+            screening_count = len(sources)
+            included = len(sources)
+        else:
+            screened = screening
+            identification = self.context.get("identified_count", len(screened))
+            screening_count = len(screened)
+            included = sum(1 for item in screened if item.get("included", item.get("relevant", False)))
         self._write("literature/screening.json", json.dumps(screened, indent=2), "S4", "json")
         if self.spec and self.spec.mode == "journal":
             prisma_flow = {
-                "identification": len(sources),
-                "screening": len(sources),
-                "included": len(sources),
+                "identification": identification,
+                "screening": screening_count,
+                "included": included,
             }
             self._write("literature/prisma_flow.json", json.dumps(prisma_flow, indent=2), "S4", "json")
             checklist = "# PRISMA checklist\n\n- [x] Identification recorded\n- [x] Screening recorded\n- [x] Inclusion criteria recorded\n"
@@ -174,7 +193,7 @@ class ResearchPipeline:
 
     def _synthesis(self) -> None:
         assert self.spec is not None
-        content = f"# Synthesis\n\nTopic: {self.spec.topic}\n\n- Identify evidence gaps.\n- Form testable hypotheses.\n"
+        content = self.context.get("synthesis") or f"# Synthesis\n\nTopic: {self.spec.topic}\n\n- Identify evidence gaps.\n- Form testable hypotheses.\n"
         self._write("analysis/synthesis.md", content, "S6")
 
     def _analysis(self) -> None:
@@ -208,13 +227,15 @@ class ResearchPipeline:
         parts = []
         for section in self.spec.sections:
             parts.append(drafts.get(section.id, f"# {section.title}\n\n{self.spec.topic}\n"))
+        if self.context.get("references_block"):
+            parts.append(self.context["references_block"])
         self.manuscript = "\n\n".join(parts)
         self._write("manuscript/paper.md", self.manuscript, "S10")
         self._write("manuscript/paper.tex", wrap_tex(self.manuscript), "S10", "tex")
 
     def _integrity_gates(self) -> None:
         citations = self.context.get("citations", self.context.get("sources", []))
-        citation_results = [verify_citation(citation) for citation in citations]
+        citation_results = [self.citation_verifier(citation) for citation in citations]
         citation_failures = [result for result in citation_results if result["status"] != "verified"]
         numeric_failures = [
             claim for claim in self.context.get("numeric_claims", []) if not claim.get("provenance")

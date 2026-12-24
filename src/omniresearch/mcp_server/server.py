@@ -1,10 +1,17 @@
-"""Minimal MCP-compatible tool registry facade."""
+"""MCP JSON-RPC stdio server for OmniResearch tools."""
 
-from typing import Any
+from __future__ import annotations
 
-from ..tools import build_default_registry
+import json
+import sys
+from typing import Any, TextIO
+
+from ..tools import ToolRegistry, build_default_registry
+
 
 registry = build_default_registry()
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_INFO = {"name": "omni-core", "version": "0.1.0"}
 
 
 def list_tools() -> list[str]:
@@ -13,3 +20,112 @@ def list_tools() -> list[str]:
 
 def call_tool(name: str, **kwargs: Any) -> Any:
     return registry.call(name, **kwargs)
+
+
+def _error(message_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": message_id, "error": {"code": code, "message": message}}
+
+
+class McpServer:
+    """Minimal MCP server speaking newline-delimited JSON-RPC over stdio."""
+
+    def __init__(self, tool_registry: ToolRegistry | None = None) -> None:
+        self.registry = tool_registry or registry
+
+    def handle(self, message: dict[str, Any]) -> dict[str, Any] | None:
+        if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
+            return _error(message.get("id") if isinstance(message, dict) else None, -32600, "invalid request")
+        method = message.get("method")
+        message_id = message.get("id")
+        if method == "exit" or (isinstance(method, str) and method.startswith("notifications/")):
+            return None
+        if method == "initialize":
+            result = {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": SERVER_INFO,
+            }
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": self._tool_definitions()}
+        elif method == "tools/call":
+            params = message.get("params")
+            if params is None:
+                params = {}
+            if not isinstance(params, dict):
+                if message_id is None:
+                    return None
+                return _error(message_id, -32602, "invalid params")
+            result = self._call_tool(params)
+        elif method == "shutdown":
+            result = None
+        else:
+            return _error(message_id, -32601, f"method not found: {method}")
+        if message_id is None:
+            return None
+        return {"jsonrpc": "2.0", "id": message_id, "result": result}
+
+    def _tool_definitions(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "name": name,
+                "description": f"OmniResearch tool: {name}",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": True,
+                },
+            }
+            for name in self.registry.names()
+        ]
+
+    def _call_tool(self, params: dict[str, Any]) -> dict[str, Any]:
+        name = params.get("name")
+        arguments = params.get("arguments") or {}
+        if not isinstance(name, str) or not isinstance(arguments, dict):
+            return {
+                "content": [{"type": "text", "text": "invalid tool name or arguments"}],
+                "isError": True,
+            }
+        try:
+            result = self.registry.call(name, **arguments)
+        except Exception as exc:
+            return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+        return {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(result, ensure_ascii=False, default=str),
+                }
+            ],
+            "isError": False,
+        }
+
+    def serve_stdio(self, stdin: TextIO | None = None, stdout: TextIO | None = None) -> None:
+        input_stream = stdin or sys.stdin
+        output_stream = stdout or sys.stdout
+        for line in input_stream:
+            if not line.strip():
+                continue
+            message: dict[str, Any] | None = None
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError:
+                response = _error(None, -32700, "parse error")
+            else:
+                response = self.handle(message)
+            if response is not None:
+                output_stream.write(json.dumps(response, ensure_ascii=False, default=str) + "\n")
+                output_stream.flush()
+            if isinstance(message, dict) and message.get("method") == "exit":
+                break
+
+
+def main() -> int:
+    McpServer().serve_stdio()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -25,6 +25,34 @@ def spec_factory():
 
 
 @pytest.fixture
+def offline_verifier():
+    from omniresearch.tools import coerce_source
+
+    def verify(value):
+        source = coerce_source(value)
+        if source.title == "Unverified":
+            return {"status": "not_found", "source": source.__dict__}
+        return {"status": "verified", "source": source.__dict__}
+
+    return verify
+
+
+@pytest.fixture
+def pipeline_factory(offline_verifier):
+    from omniresearch.pipeline import ResearchPipeline
+
+    def factory(store, context, **kwargs):
+        return ResearchPipeline(
+            store,
+            context,
+            citation_verifier=offline_verifier,
+            **kwargs,
+        )
+
+    return factory
+
+
+@pytest.fixture
 def valid_context():
     source = {
         "title": "Verified example source",

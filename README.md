@@ -23,6 +23,14 @@ PYTHONPATH=src python -m omniresearch.cli --mode report --topic "AI agents" --ru
 PYTHONPATH=src python -m omniresearch.cli --mode paper --topic "AI agents" --run-id demo-paper --output /tmp/omni-demo-paper --formats md,tex,pdf,docx,pptx
 ```
 
+Contoh laporan live dengan screening dan ranking judul:
+
+```bash
+PYTHONPATH=src python -m omniresearch.cli --live --topic "BERT" --run-id live-bert --output /tmp/omni-live-bert --max-sources 1 --candidate-limit 10 --formats md,pdf
+```
+
+Runner live mencatat keputusan screening di `literature/screening.json`. Provenance pencarian saja tidak dianggap sebagai verifikasi sitasi. Sumber yang gagal verifikasi tetap dipertahankan agar gate dapat menolaknya.
+
 Hasil demo ditulis ke direktori sementara. CLI demo tidak mengklaim telah mengambil sumber live dari penerbit.
 
 ## Dokumentasi

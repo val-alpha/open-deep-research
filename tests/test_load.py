@@ -8,11 +8,11 @@ from omniresearch.store import ArtifactStore
 
 
 @pytest.mark.load
-def test_five_parallel_runs(spec_factory, valid_context, tmp_path):
+def test_five_parallel_runs(spec_factory, valid_context, tmp_path, pipeline_factory):
     def run_one(index):
         context = copy.deepcopy(valid_context)
         context["export_formats"] = ["md", "tex"]
-        result = ResearchPipeline(ArtifactStore(tmp_path), context).run(
+        result = pipeline_factory(ArtifactStore(tmp_path), context).run(
             spec_factory(run_id=f"load-{index}")
         )
         return result["status"]

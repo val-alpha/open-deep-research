@@ -2,7 +2,7 @@
 
 ## Tujuan dan batas
 
-Dokumen ini menjelaskan scaffold yang benar-benar ada pada branch ini. Implementasi sekarang adalah MVP untuk menguji kontrak pipeline, artefak, anggaran, dan ekspor. Ia belum merupakan integrasi produksi lengkap dengan IEEE Xplore, Notion MCP, CORE, BASE, atau layanan penerbit lain.
+Dokumen ini menjelaskan implementasi yang benar-benar ada pada repo ini. Implementasi sekarang adalah MVP dengan adapter metadata live untuk Crossref, OpenAlex, dan arXiv, verifikasi sitasi, MCP stdio, serta laporan E2E. Ia belum merupakan integrasi produksi lengkap dengan IEEE Xplore, Notion MCP, CORE, BASE, atau layanan penerbit lain.
 
 ## Tahap canonical
 
@@ -38,6 +38,16 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 ## Ekspor
 
 Markdown dan TeX dihasilkan tanpa dependensi tambahan. DOCX dan PPTX memakai implementasi minimal dalam `export.py`. PDF menggunakan ReportLab bila dependensi optional `pdf` atau `dev` terpasang. Ekspor minimal belum menjamin tata letak akademik penuh untuk semua dokumen.
+
+## Live metadata, verifikasi, dan screening
+
+- Adapter Crossref, OpenAlex, dan arXiv menyimpan endpoint, timestamp, HTTP status, dan license bila tersedia. Error URL disanitasi agar kredensial tidak masuk ke kode, provenance, atau artefak run.
+- Verifikasi sitasi tidak menerima flag `verified=True` atau provenance pencarian `metadata_retrieved` sebagai bukti verifikasi. DOI dan arXiv diverifikasi melalui lookup API yang cocok identifier, title lookup memakai kecocokan judul eksak, evidence placeholder ditolak, dan kegagalan jaringan dicatat secara eksplisit.
+- MCP server memakai JSON-RPC 2.0 melalui stdio untuk `initialize`, `tools/list`, `tools/call`, `ping`, dan notifikasi `exit`.
+- `LiveResearchRunner` meminta `candidate_limit` record per adapter, melakukan deduplikasi, menyaring artifact dan reference entry, lalu memberi peringkat berdasarkan kecocokan token judul dengan topik sebelum memilih `max_sources`.
+- Skor relevansi bersifat deterministik dan berbasis judul, bukan similaritas semantik. Keputusan screening ditulis ke `literature/screening.json` dengan field `relevant`, `included`, `score`, dan `reasons`.
+- Sumber yang lolos screening tetapi gagal verifikasi tetap dipertahankan agar gate S11 dapat menolaknya. Artifact yang tersaring tidak masuk ke `sources.json`, tetapi tetap tercatat di `screening.json`.
+- CLI live menerima `--max-sources` dan `--candidate-limit`. Contoh perintah dan hasil aktual dicatat di `docs/markdown/verification/acceptance-criteria.md` beserta versi English-nya.
 
 ## Pengujian
 

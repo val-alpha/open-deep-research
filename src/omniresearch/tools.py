@@ -20,6 +20,7 @@ class SourceRecord:
     verified: bool = False
     license: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    verification: dict[str, Any] = field(default_factory=dict)
 
     def dedup_key(self) -> str:
         if self.doi:
@@ -46,6 +47,7 @@ def coerce_source(value: SourceRecord | dict[str, Any]) -> SourceRecord:
         verified=bool(value.get("verified", False)),
         license=value.get("license"),
         metadata=value.get("metadata", {}),
+        verification=value.get("verification", {}),
     )
 
 
@@ -60,20 +62,25 @@ def deduplicate_sources(values: Iterable[SourceRecord | dict[str, Any]]) -> list
             existing = unique[key]
             existing.verified = existing.verified or source.verified
             existing.metadata.update(source.metadata)
+            if source.verification and not (
+                existing.verification.get("status") == "verified"
+                and source.verification.get("status") != "verified"
+            ):
+                existing.verification.update(source.verification)
+            existing.license = existing.license or source.license
+            existing.url = existing.url or source.url
     return list(unique.values())
 
 
-def verify_citation(value: SourceRecord | dict[str, Any]) -> dict[str, Any]:
-    source = coerce_source(value)
-    if not source.title and not source.doi and not source.arxiv_id:
-        return {"status": "invalid", "audit": "missing_identifier", "source": source.__dict__}
-    if source.verified:
-        return {"status": "verified", "source": source.__dict__}
-    return {
-        "status": "stub",
-        "audit": "title_lookup_required",
-        "source": source.__dict__,
-    }
+def verify_citation(
+    value: SourceRecord | dict[str, Any],
+    adapters: Iterable[Any] | None = None,
+) -> dict[str, Any]:
+    """Verify through explicit evidence or scholarly metadata adapters."""
+
+    from .citations import verify_citation as verify
+
+    return verify(value, adapters=adapters)
 
 
 def make_table(rows: list[dict[str, Any]], output_format: str = "markdown") -> str:

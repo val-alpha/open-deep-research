@@ -20,9 +20,46 @@ def test_deduplicate_sources_and_verify_citation():
     unique = deduplicate_sources([first, duplicate])
     assert len(unique) == 1
     assert unique[0].verified is True
-    assert verify_citation(unique[0])["status"] == "verified"
-    assert verify_citation(SourceRecord(title="Unknown"))["status"] == "stub"
-    assert verify_citation(SourceRecord(title=""))["status"] == "invalid"
+    assert verify_citation(unique[0], adapters=[])["status"] == "not_found"
+    evidenced = SourceRecord(
+        title="Example",
+        verification={
+            "status": "verified",
+            "api_endpoint": "https://example.org/verify",
+            "retrieved_at": "2026-01-01T00:00:00Z",
+        },
+    )
+    assert verify_citation(evidenced, adapters=[])["status"] == "verified"
+    assert verify_citation(SourceRecord(title="Unknown"), adapters=[])["status"] == "not_found"
+    assert verify_citation(SourceRecord(title=""), adapters=[])["status"] == "invalid"
+
+
+def test_dedup_does_not_downgrade_verified_evidence():
+    first = SourceRecord(
+        title="Example",
+        doi="10.0000/example",
+        verified=True,
+        verification={
+            "status": "verified",
+            "api_endpoint": "https://example.org/verify",
+            "retrieved_at": "2026-01-01T00:00:00Z",
+        },
+    )
+    duplicate = SourceRecord(
+        title="Example duplicate",
+        doi="10.0000/example",
+        verification={
+            "status": "metadata_retrieved",
+            "api_endpoint": "https://example.org/search",
+            "retrieved_at": "2026-01-02T00:00:00Z",
+        },
+    )
+
+    unique = deduplicate_sources([first, duplicate])
+
+    assert unique[0].verified is True
+    assert unique[0].verification["status"] == "verified"
+    assert unique[0].verification["api_endpoint"] == "https://example.org/verify"
 
 
 def test_table_figure_and_analysis(tmp_path):

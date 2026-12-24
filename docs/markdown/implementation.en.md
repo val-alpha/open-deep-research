@@ -1,0 +1,65 @@
+# OmniResearch MVP implementation
+
+## Purpose and boundaries
+
+This document describes the implementation that actually exists in this repository. The current implementation is an MVP with live metadata adapters for Crossref, OpenAlex, and arXiv, citation verification, stdio MCP, and an end-to-end report runner. It is not yet a complete production integration with IEEE Xplore, Notion MCP, CORE, BASE, or other publisher services.
+
+## Canonical stages
+
+The stage order is defined in `src/omniresearch/pipeline.py`:
+
+| Stage | Name | MVP function |
+|---|---|---|
+| S0 | routing | Determines the run mode from the specification |
+| S1 | scoping | Writes the problem scope |
+| S2 | planning | Stores ResearchSpec as JSON |
+| S3 | literature_collect | Deduplicates sources from context |
+| S4 | screening | Writes screening and PRISMA artifacts for journal mode |
+| S5 | knowledge_extract | Creates knowledge cards |
+| S6 | synthesis | Writes the initial synthesis summary |
+| S7 | data_analysis | Calculates simple metrics when data is available |
+| S8 | figures_tables | Creates simple tables and SVG figures |
+| S9 | section_writing | Writes section drafts |
+| S10 | assemble | Assembles the manuscript in Markdown and TeX |
+| S11 | integrity_gates | Checks citations, numeric provenance, claim evidence, and result fitness |
+| S12 | review_loop | Repeats writing when a gate fails, within the round limit |
+| S13 | style_paraphrase | Normalizes whitespace and replaces U+2014 |
+| S14 | export | Exports requested formats |
+| S15 | archive | Stores the manifest and run status |
+
+## Identifier and alias handling
+
+`src/omniresearch/identifiers.py` stores canonical aliases for tools and skills. The venue skill mapping separates internal writing skills from external tools. Aliases prevent old plan names and new implementations from conflicting.
+
+## Artifacts and integrity
+
+`ArtifactStore` creates run directories, writes artifacts, calculates SHA-256 hashes, and prevents path traversal. `BudgetTracker` rejects spending or token limit overruns. The S11 gate produces `audit/gates.json`; failures can trigger the review loop before a run is marked failed.
+
+## Live metadata, verification, and screening
+
+- Crossref, OpenAlex, and arXiv adapters store the endpoint, timestamp, HTTP status, and license when available. URL errors are sanitized so credentials do not enter code, provenance, or run artifacts.
+- Citation verification does not accept `verified=True` or search provenance with status `metadata_retrieved` as verification evidence. DOIs and arXiv identifiers require a matching API lookup, title lookup requires an exact title match, placeholder evidence is rejected, and network failures are recorded explicitly.
+- The MCP server uses JSON-RPC 2.0 over stdio for `initialize`, `tools/list`, `tools/call`, `ping`, and the `exit` notification.
+- `LiveResearchRunner` requests `candidate_limit` records per adapter, deduplicates them, screens artifacts and reference entries, and ranks title-topic token matches before selecting `max_sources`.
+- Relevance scoring is deterministic and title-based, not semantic similarity. Screening decisions are written to `literature/screening.json` with `relevant`, `included`, `score`, and `reasons` fields.
+- Selected sources that pass screening but fail verification remain in the run so the S11 gate can reject them. Screened artifacts do not enter `sources.json`, but remain recorded in `screening.json`.
+- The live CLI accepts `--max-sources` and `--candidate-limit`. Example commands and actual results are recorded in `docs/markdown/verification/acceptance-criteria.en.md` and its Indonesian version.
+
+## Exports
+
+Markdown and TeX are generated without additional dependencies. DOCX and PPTX use minimal implementations in `export.py`. PDF uses ReportLab when the optional `pdf` or `dev` dependency is installed. Minimal exports do not yet guarantee full academic layout for every document.
+
+## Testing
+
+The official commands for this session are:
+
+```bash
+python -m compileall -q src
+python -m pytest tests -vv
+```
+
+Tests cover specification validation, aliases, manifests, path traversal, budget limits, tools, pipeline behavior, gate failure, PRISMA, exports, live runner screening, and parallel load runs. Actual results are recorded in `docs/markdown/verification/` after being rerun.
+
+## Identifier migration
+
+When connecting live adapters, use canonical identifiers from that module instead of random tool names from older documents. Every adapter must have a documented input and output contract, authentication, rate limit, license, and failure behavior. Do not treat a stub retrieval as evidence of live access.

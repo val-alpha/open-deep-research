@@ -1,0 +1,81 @@
+import io
+import json
+
+from omniresearch.mcp_server.server import McpServer
+
+
+def test_initialize_list_and_tool_call():
+    server = McpServer()
+    initialized = server.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert initialized["result"]["protocolVersion"] == "2024-11-05"
+    assert initialized["result"]["serverInfo"]["name"] == "omni-core"
+    tools = server.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    assert "run_analysis" in {tool["name"] for tool in tools["result"]["tools"]}
+    called = server.handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "run_analysis", "arguments": {"values": [1, 2, 3]}},
+        }
+    )
+    assert called["result"]["isError"] is False
+    payload = json.loads(called["result"]["content"][0]["text"])
+    assert payload["mean"] == 2
+
+
+def test_stdio_handshake_and_notification():
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "make_table", "arguments": {"rows": [{"name": "A", "value": 1}]}},
+        },
+        {"jsonrpc": "2.0", "method": "exit"},
+    ]
+    input_stream = io.StringIO("\n".join(json.dumps(message) for message in messages) + "\n")
+    output_stream = io.StringIO()
+    McpServer().serve_stdio(input_stream, output_stream)
+    responses = [json.loads(line) for line in output_stream.getvalue().splitlines()]
+    assert len(responses) == 3
+    assert responses[0]["id"] == 1
+    assert responses[1]["id"] == 2
+    table = json.loads(responses[2]["result"]["content"][0]["text"])
+    assert "| name | value |" in table
+
+
+def test_method_and_tool_errors_are_structured():
+    server = McpServer()
+    unknown = server.handle({"jsonrpc": "2.0", "id": 9, "method": "unknown/method"})
+    assert unknown["error"]["code"] == -32601
+    failed = server.handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {"name": "not_a_tool", "arguments": {}},
+        }
+    )
+    assert failed["result"]["isError"] is True
+
+
+def test_stdio_invalid_params_returns_error_and_keeps_server_alive():
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": "invalid"},
+        {"jsonrpc": "2.0", "id": 2, "method": "ping"},
+        {"jsonrpc": "2.0", "method": "exit"},
+    ]
+    input_stream = io.StringIO("\n".join(json.dumps(message) for message in messages) + "\n")
+    output_stream = io.StringIO()
+
+    McpServer().serve_stdio(input_stream, output_stream)
+
+    responses = [json.loads(line) for line in output_stream.getvalue().splitlines()]
+    assert len(responses) == 2
+    assert responses[0]["error"]["code"] == -32602
+    assert responses[1]["id"] == 2
+    assert responses[1]["result"] == {}

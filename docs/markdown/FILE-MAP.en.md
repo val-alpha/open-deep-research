@@ -9,6 +9,7 @@ Documentation is organized into two main folders: `docs/markdown/` for Markdown 
 | `PLAN.md` | `docs/markdown/plans/PLAN.md` |
 | `PLAN.en.md` | `docs/markdown/plans/PLAN.en.md` |
 | `docs/implementation.md` | `docs/markdown/implementation.md` |
+| `docs/implementation.en.md` | `docs/markdown/implementation.en.md` |
 | `docs/plans/PLAN-gabungan-v0-v1.md` | `docs/markdown/plans/PLAN-gabungan-v0-v1.md` |
 | `docs/plans/PLAN-gabungan-v0-v1.en.md` | `docs/markdown/plans/PLAN-gabungan-v0-v1.en.md` |
 | `docs/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.md` | `docs/markdown/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.md` |
