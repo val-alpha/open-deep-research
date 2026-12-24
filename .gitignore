@@ -8,5 +8,6 @@ runs/
 build/
 dist/
 .venv/
+node_modules/
 .env
 .DS_Store
