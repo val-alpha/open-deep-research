@@ -196,6 +196,22 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup klien MCP HTTP denga
 
 Klien belum terhubung ke registry dan belum mendukung GET, session, OAuth, atau verifikasi live. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
 
+## Pembaruan verifikasi F5.6c
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup integrasi klien MCP HTTP dengan PluginRegistry untuk plugin remote (HTTP) bersama plugin stdio.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.6c | `python -m pytest tests/test_plugins.py -vv` | 24 passed in 4.09s |
+| Tes lengkap | `python -m pytest tests -vv` | 225 passed in 32.97s |
+| Compile source dan test | `python -m compileall -q src tests` | Berhasil |
+| Konfigurasi remote plugin | RemotePluginConfig dengan nama, url, tools, enabled, timeout_seconds, allowed_hosts | Konfigurasi tervalidasi; tipe stdio dan remote didukung |
+| Integrasi registry | PluginRegistry menerima campuran PluginConfig dan RemotePluginConfig | Plugin remote dan stdio terdaftar bersama; tool map unik |
+| Pemanggilan remote | call_tool melalui RemoteMcpClient injek | Respons tool diverifikasi fail-closed |
+| Penanganan gagal | Discovery gagal dicatat sebagai error; status server menunjukkan error | Registry tetap berfungsi untuk plugin lain |
+
+Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

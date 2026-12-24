@@ -11,7 +11,16 @@ import pytest
 import yaml
 
 from omniresearch.mcp_server.server import McpServer, _plugins_from_environment
-from omniresearch.plugins import PluginConfig, PluginConfigError, PluginError, PluginRegistry, _PluginConnection, _validate_tool_result
+from omniresearch.plugins import (
+    PluginConfig,
+    PluginConfigError,
+    PluginError,
+    PluginRegistry,
+    RemotePluginConfig,
+    _PluginConnection,
+    _validate_tool_result,
+)
+from omniresearch.remote_mcp import RemoteMcpError
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "plugin_server.py"
@@ -302,4 +311,113 @@ def test_plugin_close_failure_remains_terminal(tmp_path, monkeypatch):
     with pytest.raises(PluginError, match="plugin registry is closed"):
         registry.list_tools()
     with pytest.raises(PluginError, match="plugin registry close failed"):
+        registry.close()
+
+
+class _FakeRemoteMcpClient:
+    """Stand-in for RemoteMcpClient used in offline registry tests."""
+
+    def __init__(self, plugin, allowed_hosts, http_client=None, resolver=None, timeout=None):
+        self.plugin = plugin
+        self._initialized = False
+        self._closed = False
+
+    def initialize(self):
+        self._initialized = True
+        return {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "serverInfo": {"name": "fake-remote", "version": "0.1.0"},
+        }
+
+    def request(self, method, params):
+        if not self._initialized:
+            raise RemoteMcpError("remote MCP client is not initialized")
+        if method == "tools/list":
+            return {"tools": [
+                {"name": "echo", "inputSchema": {"type": "object"}},
+            ]}
+        if method == "tools/call":
+            return {"content": [{"type": "text", "text": "ok"}]}
+        raise RemoteMcpError(f"unsupported method: {method}")
+
+    def call_tool(self, name, arguments):
+        if not self._initialized:
+            raise RemoteMcpError("remote MCP client is not initialized")
+        return {"content": [{"type": "text", "text": f"called {name}"}]}
+
+    def close(self):
+        self._closed = True
+
+
+def test_remote_plugin_config_creation():
+    config = RemotePluginConfig(
+        name="remote-plugin",
+        url="https://example.com/mcp",
+        tools=("echo",),
+        enabled=True,
+        timeout_seconds=10.0,
+    )
+    assert config.name == "remote-plugin"
+    assert config.url == "https://example.com/mcp"
+    assert config.tools == ("echo",)
+    assert config.enabled is True
+    assert config.timeout_seconds == 10.0
+
+
+def test_remote_plugin_registry_with_mocked_client(tmp_path, monkeypatch):
+    from omniresearch.remote_mcp import RemoteMcpClient
+
+    monkeypatch.setattr(
+        "omniresearch.remote_mcp.RemoteMcpClient", _FakeRemoteMcpClient
+    )
+
+    config = RemotePluginConfig(
+        name="remote-plugin",
+        url="https://example.com/mcp",
+        tools=("echo",),
+        allowed_hosts=frozenset({"example.com"}),
+    )
+    registry = PluginRegistry([config])
+    try:
+        tools = registry.list_tools()
+        names = {tool["name"] for tool in tools}
+        assert "remote-plugin__echo" in names
+
+        status = registry.server_status()
+        states = {s["name"]: s["status"] for s in status}
+        assert states == {"remote-plugin": "ready"}
+
+        result = registry.call_tool("remote-plugin__echo", {"value": "hello"})
+        assert result == {"content": [{"type": "text", "text": "called echo"}]}
+    finally:
+        registry.close()
+
+
+def test_remote_plugin_discovery_failure_is_recorded(tmp_path, monkeypatch):
+    from omniresearch.remote_mcp import RemoteMcpClient
+
+    class _FailingClient(_FakeRemoteMcpClient):
+        def initialize(self):
+            raise RemoteMcpError("boom")
+
+    monkeypatch.setattr(
+        "omniresearch.remote_mcp.RemoteMcpClient", _FailingClient
+    )
+
+    config = RemotePluginConfig(
+        name="remote-plugin",
+        url="https://example.com/mcp",
+        allowed_hosts=frozenset({"example.com"}),
+    )
+    registry = PluginRegistry([config])
+    try:
+        tools = registry.list_tools()
+        assert tools == []
+        errors = registry.errors()
+        assert errors == [{"plugin": "remote-plugin", "error": "discovery failed"}]
+        status = registry.server_status()
+        states = {s["name"]: s["status"] for s in status}
+        assert states == {"remote-plugin": "error"}
+    finally:
         registry.close()

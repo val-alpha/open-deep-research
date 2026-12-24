@@ -104,6 +104,15 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The client is not connected to `PluginRegistry` and does not support GET, sessions, OAuth, cancellation, or live verification. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
 - Research specification: `https://modelcontextprotocol.io/specification/2025-06-18/basic/transports` and the OWASP MCP Security Cheat Sheet.
 
+## F5.6c MCP HTTP client integrated with PluginRegistry
+
+- `plugins.py` now accepts a mix of `PluginConfig` (stdio) and `RemotePluginConfig` (HTTP) in a single `PluginRegistry`. Each plugin is registered with a unique name, and its tools are mapped as `plugin_name__tool_name`.
+- `RemotePluginConfig` supports fields `url`, `tools`, `enabled`, `timeout_seconds`, `allowed_hosts`, plus injectable `http_client` and `resolver` for offline tests.
+- `_RemotePluginConnection` manages the lifecycle of `RemoteMcpClient` per remote plugin: initialization, tool listing, tool calls, and shutdown. Connections are initialized during discovery and closed when the registry is closed.
+- `_ensure_discovered_impl` handles both plugin types uniformly: failure on one plugin does not hide others; errors are logged and server status shows `error`.
+- `server_status` covers all plugins (stdio and remote) with status `disabled`, `ready`, or `error`, plus tool lists per plugin.
+- Remote plugins do not yet support live verification, GET, sessions, or OAuth. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

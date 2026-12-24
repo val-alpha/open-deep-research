@@ -90,6 +90,15 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Klien belum terhubung ke `PluginRegistry` dan belum mendukung GET, session, OAuth, cancellation, atau verifikasi live. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
 - Spesifikasi riset: `https://modelcontextprotocol.io/specification/2025-06-18/basic/transports` dan OWASP MCP Security Cheat Sheet.
 
+## F5.6c Integrasi klien MCP HTTP dengan PluginRegistry
+
+- `plugins.py` sekarang menerima campuran `PluginConfig` (stdio) dan `RemotePluginConfig` (HTTP) dalam satu `PluginRegistry`. Setiap plugin terdaftar dengan nama unik dan tool-nya dipetakan sebagai `nama_plugin__nama_tool`.
+- `RemotePluginConfig` mendukung field `url`, `tools`, `enabled`, `timeout_seconds`, `allowed_hosts`, serta `http_client` dan `resolver` yang dapat di-inject untuk tes offline.
+- `_RemotePluginConnection` mengelola siklus hidup `RemoteMcpClient` untuk setiap plugin remote: inisialisasi, daftar alat, pemanggilan alat, dan penutupan. Koneksi diinisialisasi saat discovery dan ditutup saat registry ditutup.
+- `_ensure_discovered_impl` menangani kedua tipe plugin secara seragam: discovery gagal pada satu plugin tidak menyembunyikan plugin lain; error dicatat dan status server menunjukkan `error`.
+- `server_status` mencakup semua plugin (stdio dan remote) dengan status `disabled`, `ready`, atau `error`, serta daftar alat per plugin.
+- Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

@@ -196,6 +196,22 @@ Verification date: 2026-12-24 UTC. The following results cover the MCP HTTP clie
 
 The client is not connected to the registry and does not support GET, sessions, OAuth, or live verification. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
 
+## F5.6c verification update
+
+Verification date: 2026-12-24 UTC. The following results cover integration of the MCP HTTP client with PluginRegistry for remote (HTTP) plugins alongside stdio plugins.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.6c tests | `python -m pytest tests/test_plugins.py -vv` | 24 passed in 4.09s |
+| Full test suite | `python -m pytest tests -vv` | 225 passed in 32.97s |
+| Compile source and tests | `python -m compileall -q src tests` | Successful |
+| Remote plugin configuration | RemotePluginConfig with name, url, tools, enabled, timeout_seconds, allowed_hosts | Configuration validated; stdio and remote types supported |
+| Registry integration | PluginRegistry accepts a mix of PluginConfig and RemotePluginConfig | Remote and stdio plugins registered together; tool map unique |
+| Remote plugin call | call_tool via injected RemoteMcpClient | Tool result validated fail-closed |
+| Failure handling | Discovery failure recorded as error; server status shows error | Registry remains functional for other plugins |
+
+Remote plugins do not yet support live verification, GET, sessions, or OAuth. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

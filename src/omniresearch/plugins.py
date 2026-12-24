@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from .adapters import HttpClient, HttpResponse
 from .compiler import _kill_process_tree
 
 
@@ -24,7 +25,18 @@ PROTOCOL_VERSION = "2024-11-05"
 _NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _TOOL_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 _ENV_KEY_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_ALLOWED_CONFIG_KEYS = {"name", "command", "args", "env", "enabled", "timeout_seconds", "tools"}
+_ALLOWED_CONFIG_KEYS = {
+    "name",
+    "command",
+    "args",
+    "env",
+    "enabled",
+    "timeout_seconds",
+    "tools",
+    "type",
+    "url",
+    "allowed_hosts",
+}
 
 
 class PluginConfigError(ValueError):
@@ -46,20 +58,32 @@ class PluginConfig:
     tools: tuple[str, ...] | None = None
 
 
+@dataclass(frozen=True)
+class RemotePluginConfig:
+    name: str
+    url: str
+    tools: tuple[str, ...] | None = None
+    enabled: bool = True
+    timeout_seconds: float = 10.0
+    allowed_hosts: frozenset[str] | None = None
+    http_client: HttpClient | None = None
+    resolver: Callable[[str, int], Iterable[str]] | None = None
+
+
 def _text(value: Any, label: str, *, allow_empty: bool = False) -> str:
     if not isinstance(value, str) or (not allow_empty and not value) or "\x00" in value:
         raise PluginConfigError(f"{label} must be a string without null bytes")
     return value
 
 
-def _parse_config(data: Any) -> list[PluginConfig]:
+def _parse_config(data: Any) -> list[PluginConfig | RemotePluginConfig]:
     if not isinstance(data, dict) or set(data) != {"mcp_servers"}:
         raise PluginConfigError("config must contain only the mcp_servers key")
     raw_servers = data["mcp_servers"]
     if not isinstance(raw_servers, list):
         raise PluginConfigError("mcp_servers must be a list")
 
-    configs: list[PluginConfig] = []
+    configs: list[PluginConfig | RemotePluginConfig] = []
     seen: set[str] = set()
     for index, raw in enumerate(raw_servers):
         label = f"mcp_servers[{index}]"
@@ -68,8 +92,8 @@ def _parse_config(data: Any) -> list[PluginConfig]:
         unknown = set(raw) - _ALLOWED_CONFIG_KEYS
         if unknown:
             raise PluginConfigError(f"{label} contains unsupported keys")
-        if "name" not in raw or "command" not in raw:
-            raise PluginConfigError(f"{label} requires name and command")
+        if "name" not in raw:
+            raise PluginConfigError(f"{label} requires name")
 
         name = _text(raw["name"], f"{label}.name")
         if not _NAME_PATTERN.fullmatch(name) or "__" in name:
@@ -77,57 +101,114 @@ def _parse_config(data: Any) -> list[PluginConfig]:
         if name in seen:
             raise PluginConfigError(f"{label}.name must be unique")
         seen.add(name)
-        command = _text(raw["command"], f"{label}.command")
 
-        raw_args = raw.get("args", [])
-        if not isinstance(raw_args, list):
-            raise PluginConfigError(f"{label}.args must be a list")
-        args = tuple(_text(value, f"{label}.args[]", allow_empty=True) for value in raw_args)
+        plugin_type = raw.get("type", "stdio")
+        if not isinstance(plugin_type, str) or plugin_type not in ("stdio", "remote"):
+            raise PluginConfigError(f"{label}.type must be 'stdio' or 'remote'")
 
-        raw_env = raw.get("env", {})
-        if not isinstance(raw_env, dict):
-            raise PluginConfigError(f"{label}.env must be an object")
-        env_items: list[tuple[str, str]] = []
-        for key, value in raw_env.items():
-            if not isinstance(key, str) or not _ENV_KEY_PATTERN.fullmatch(key):
-                raise PluginConfigError(f"{label}.env contains an invalid key")
-            env_items.append((key, _text(value, f"{label}.env.{key}", allow_empty=True)))
+        if plugin_type == "stdio":
+            if "command" not in raw:
+                raise PluginConfigError(f"{label} requires command for stdio type")
+            command = _text(raw["command"], f"{label}.command")
 
-        enabled = raw.get("enabled", True)
-        if not isinstance(enabled, bool):
-            raise PluginConfigError(f"{label}.enabled must be a boolean")
-        timeout = raw.get("timeout_seconds", 10.0)
-        if (
-            isinstance(timeout, bool)
-            or not isinstance(timeout, (int, float))
-            or not math.isfinite(float(timeout))
-            or timeout <= 0
-            or timeout > 60
-        ):
-            raise PluginConfigError(f"{label}.timeout_seconds must be greater than 0 and at most 60")
+            raw_args = raw.get("args", [])
+            if not isinstance(raw_args, list):
+                raise PluginConfigError(f"{label}.args must be a list")
+            args = tuple(_text(value, f"{label}.args[]", allow_empty=True) for value in raw_args)
 
-        raw_tools = raw.get("tools")
-        tools: tuple[str, ...] | None = None
-        if raw_tools is not None:
-            if not isinstance(raw_tools, list):
-                raise PluginConfigError(f"{label}.tools must be a list")
-            tools = tuple(_text(value, f"{label}.tools[]") for value in raw_tools)
-            if any(not _TOOL_PATTERN.fullmatch(tool) for tool in tools):
-                raise PluginConfigError(f"{label}.tools contains an invalid tool name")
-            if len(tools) != len(set(tools)):
-                raise PluginConfigError(f"{label}.tools must be unique")
+            raw_env = raw.get("env", {})
+            if not isinstance(raw_env, dict):
+                raise PluginConfigError(f"{label}.env must be an object")
+            env_items: list[tuple[str, str]] = []
+            for key, value in raw_env.items():
+                if not isinstance(key, str) or not _ENV_KEY_PATTERN.fullmatch(key):
+                    raise PluginConfigError(f"{label}.env contains an invalid key")
+                env_items.append((key, _text(value, f"{label}.env.{key}", allow_empty=True)))
 
-        configs.append(
-            PluginConfig(
-                name=name,
-                command=command,
-                args=args,
-                env=tuple(env_items),
-                enabled=enabled,
-                timeout_seconds=float(timeout),
-                tools=tools,
+            enabled = raw.get("enabled", True)
+            if not isinstance(enabled, bool):
+                raise PluginConfigError(f"{label}.enabled must be a boolean")
+            timeout = raw.get("timeout_seconds", 10.0)
+            if (
+                isinstance(timeout, bool)
+                or not isinstance(timeout, (int, float))
+                or not math.isfinite(float(timeout))
+                or timeout <= 0
+                or timeout > 60
+            ):
+                raise PluginConfigError(f"{label}.timeout_seconds must be greater than 0 and at most 60")
+
+            raw_tools = raw.get("tools")
+            tools: tuple[str, ...] | None = None
+            if raw_tools is not None:
+                if not isinstance(raw_tools, list):
+                    raise PluginConfigError(f"{label}.tools must be a list")
+                tools = tuple(_text(value, f"{label}.tools[]") for value in raw_tools)
+                if any(not _TOOL_PATTERN.fullmatch(tool) for tool in tools):
+                    raise PluginConfigError(f"{label}.tools contains an invalid tool name")
+                if len(tools) != len(set(tools)):
+                    raise PluginConfigError(f"{label}.tools must be unique")
+
+            configs.append(
+                PluginConfig(
+                    name=name,
+                    command=command,
+                    args=args,
+                    env=tuple(env_items),
+                    enabled=enabled,
+                    timeout_seconds=float(timeout),
+                    tools=tools,
+                )
             )
-        )
+        else:
+            if "url" not in raw:
+                raise PluginConfigError(f"{label} requires url for remote type")
+            url = _text(raw["url"], f"{label}.url")
+
+            enabled = raw.get("enabled", True)
+            if not isinstance(enabled, bool):
+                raise PluginConfigError(f"{label}.enabled must be a boolean")
+            timeout = raw.get("timeout_seconds", 10.0)
+            if (
+                isinstance(timeout, bool)
+                or not isinstance(timeout, (int, float))
+                or not math.isfinite(float(timeout))
+                or timeout <= 0
+                or timeout > 60
+            ):
+                raise PluginConfigError(f"{label}.timeout_seconds must be greater than 0 and at most 60")
+
+            raw_tools = raw.get("tools")
+            tools: tuple[str, ...] | None = None
+            if raw_tools is not None:
+                if not isinstance(raw_tools, list):
+                    raise PluginConfigError(f"{label}.tools must be a list")
+                tools = tuple(_text(value, f"{label}.tools[]") for value in raw_tools)
+                if any(not _TOOL_PATTERN.fullmatch(tool) for tool in tools):
+                    raise PluginConfigError(f"{label}.tools contains an invalid tool name")
+                if len(tools) != len(set(tools)):
+                    raise PluginConfigError(f"{label}.tools must be unique")
+
+            allowed_hosts: frozenset[str] | None = None
+            if allowed_hosts_raw is not None:
+                if not isinstance(allowed_hosts_raw, (list, tuple, set, frozenset)):
+                    raise PluginConfigError(f"{label}.allowed_hosts must be a list of hosts")
+                try:
+                    from .remote_plugins import _normalize_allowed_hosts
+
+                    allowed_hosts = _normalize_allowed_hosts(allowed_hosts_raw)
+                except RemoteCatalogError as exc:
+                    raise PluginConfigError(f"{label}.allowed_hosts: {exc}") from exc
+            configs.append(
+                RemotePluginConfig(
+                    name=name,
+                    url=url,
+                    tools=tools,
+                    enabled=enabled,
+                    timeout_seconds=float(timeout),
+                    allowed_hosts=allowed_hosts,
+                )
+            )
     return configs
 
 
@@ -329,16 +410,77 @@ class _PluginConnection:
         self.reader = None
 
 
+class _RemotePluginConnection:
+    """HTTP-backed connection for a remote MCP plugin."""
+
+    def __init__(self, config: RemotePluginConfig, allowed_hosts: frozenset[str]) -> None:
+        self.config = config
+        self.allowed_hosts = allowed_hosts
+        self.client: RemoteMcpClient | None = None
+        self._lock = threading.RLock()
+
+    def start(self) -> None:
+        from .remote_mcp import RemoteMcpClient, RemoteMcpError
+        from .remote_plugins import RemotePluginMetadata, RemoteCatalogError
+
+        with self._lock:
+            if self.client is not None:
+                return
+            metadata = RemotePluginMetadata(
+                name=self.config.name,
+                url=self.config.url,
+                tools=self.config.tools,
+                timeout_seconds=self.config.timeout_seconds,
+                enabled=self.config.enabled,
+            )
+            self.client = RemoteMcpClient(
+                plugin=metadata,
+                allowed_hosts=self.allowed_hosts,
+                http_client=self.config.http_client,
+                resolver=self.config.resolver,
+                timeout=self.config.timeout_seconds,
+            )
+            self.client.initialize()
+
+    def request(self, method: str, params: dict[str, Any]) -> Any:
+        with self._lock:
+            if self.client is None:
+                raise PluginError("remote plugin client is not started")
+            return self.client.request(method, params)
+
+    def call_tool(self, remote_name: str, arguments: dict[str, Any]) -> Any:
+        with self._lock:
+            if self.client is None:
+                self.start()
+            assert self.client is not None
+            return self.client.call_tool(remote_name, arguments)
+
+    def close(self) -> None:
+        with self._lock:
+            if self.client is not None:
+                self.client.close()
+                self.client = None
+
+
 class PluginRegistry:
-    def __init__(self, configs: list[PluginConfig] | tuple[PluginConfig, ...] = ()) -> None:
+    def __init__(
+        self,
+        configs: list[PluginConfig | RemotePluginConfig] | tuple[PluginConfig | RemotePluginConfig, ...] = (),
+    ) -> None:
         config_list = list(configs)
         names = [config.name for config in config_list]
         if len(names) != len(set(names)):
             raise PluginConfigError("plugin names must be unique")
         self._configs = {config.name: config for config in config_list}
-        self._connections = {name: _PluginConnection(config) for name, config in self._configs.items()}
+        self._connections: dict[str, _PluginConnection | _RemotePluginConnection] = {}
+        for config in config_list:
+            if isinstance(config, RemotePluginConfig):
+                allowed_hosts = config.allowed_hosts or frozenset()
+                self._connections[config.name] = _RemotePluginConnection(config, allowed_hosts)
+            else:
+                self._connections[config.name] = _PluginConnection(config)
         self._definitions: list[dict[str, Any]] | None = None
-        self._tool_map: dict[str, tuple[PluginConfig, str]] = {}
+        self._tool_map: dict[str, tuple[PluginConfig | RemotePluginConfig, str]] = {}
         self._errors: dict[str, str] = {}
         self._lock = threading.Lock()
         self._idle = threading.Condition(self._lock)
@@ -374,7 +516,7 @@ class PluginRegistry:
         if self._definitions is not None:
             return
         definitions: list[dict[str, Any]] = []
-        tool_map: dict[str, tuple[PluginConfig, str]] = {}
+        tool_map: dict[str, tuple[PluginConfig | RemotePluginConfig, str]] = {}
         errors: dict[str, str] = {}
         for config in self._configs.values():
             if not config.enabled:
