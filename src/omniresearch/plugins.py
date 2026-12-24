@@ -160,40 +160,42 @@ class _PluginConnection:
         self.lines: queue.Queue = queue.Queue()
         self.reader: threading.Thread | None = None
         self.next_id = 0
+        self._lock = threading.RLock()
 
     def start(self) -> None:
-        if self.process is not None and self.process.poll() is None:
-            return
-        self.close()
-        popen_kwargs: dict[str, Any] = {}
-        if os.name == "nt":
-            popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-        else:
-            popen_kwargs["start_new_session"] = True
-        self.process = subprocess.Popen(
-            [self.config.command, *self.config.args],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            env=_plugin_environment(self.config),
-            **popen_kwargs,
-        )
-        self.lines = queue.Queue()
-        self.reader = threading.Thread(target=self._read_stdout, args=(self.process, self.lines), daemon=True)
-        self.reader.start()
-        try:
-            self.request(
-                "initialize",
-                {
-                    "protocolVersion": PROTOCOL_VERSION,
-                    "capabilities": {},
-                    "clientInfo": {"name": "omniresearch-plugin-client", "version": "0.1.0"},
-                },
-            )
-            self.notify("notifications/initialized", {})
-        except Exception:
+        with self._lock:
+            if self.process is not None and self.process.poll() is None:
+                return
             self.close()
-            raise
+            popen_kwargs: dict[str, Any] = {}
+            if os.name == "nt":
+                popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+            else:
+                popen_kwargs["start_new_session"] = True
+            self.process = subprocess.Popen(
+                [self.config.command, *self.config.args],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env=_plugin_environment(self.config),
+                **popen_kwargs,
+            )
+            self.lines = queue.Queue()
+            self.reader = threading.Thread(target=self._read_stdout, args=(self.process, self.lines), daemon=True)
+            self.reader.start()
+            try:
+                self.request(
+                    "initialize",
+                    {
+                        "protocolVersion": PROTOCOL_VERSION,
+                        "capabilities": {},
+                        "clientInfo": {"name": "omniresearch-plugin-client", "version": "0.1.0"},
+                    },
+                )
+                self.notify("notifications/initialized", {})
+            except Exception:
+                self.close()
+                raise
 
     def _read_stdout(self, process: subprocess.Popen[bytes], lines: queue.Queue) -> None:
         try:
@@ -206,18 +208,24 @@ class _PluginConnection:
             lines.put(None)
 
     def _write_message(self, message: dict[str, Any]) -> None:
-        if self.process is None or self.process.stdin is None:
-            raise PluginError("plugin process is not running")
-        try:
-            self.process.stdin.write((json.dumps(message, ensure_ascii=True) + "\n").encode("utf-8"))
-            self.process.stdin.flush()
-        except (BrokenPipeError, OSError) as exc:
-            raise PluginError("plugin process is not writable") from exc
+        with self._lock:
+            if self.process is None or self.process.stdin is None:
+                raise PluginError("plugin process is not running")
+            try:
+                self.process.stdin.write((json.dumps(message, ensure_ascii=True) + "\n").encode("utf-8"))
+                self.process.stdin.flush()
+            except (BrokenPipeError, OSError) as exc:
+                raise PluginError("plugin process is not writable") from exc
 
     def notify(self, method: str, params: dict[str, Any]) -> None:
-        self._write_message({"jsonrpc": "2.0", "method": method, "params": params})
+        with self._lock:
+            self._write_message({"jsonrpc": "2.0", "method": method, "params": params})
 
     def request(self, method: str, params: dict[str, Any]) -> Any:
+        with self._lock:
+            return self._request_impl(method, params)
+
+    def _request_impl(self, method: str, params: dict[str, Any]) -> Any:
         if self.process is None or self.process.stdin is None or self.process.poll() is not None:
             raise PluginError("plugin process is not running")
         self.next_id += 1
@@ -274,7 +282,22 @@ class _PluginConnection:
             self.close()
             raise
 
+    def call_tool(self, remote_name: str, arguments: dict[str, Any]) -> Any:
+        with self._lock:
+            try:
+                self.start()
+                result = self.request("tools/call", {"name": remote_name, "arguments": arguments})
+                _validate_tool_result(result)
+                return result
+            except Exception as exc:
+                self.close()
+                raise PluginError(f"plugin {self.config.name} call failed") from exc
+
     def close(self) -> None:
+        with self._lock:
+            self._close_impl()
+
+    def _close_impl(self) -> None:
         process = self.process
         if process is not None:
             if process.poll() is None and process.stdin is not None:
@@ -317,6 +340,13 @@ class PluginRegistry:
         self._definitions: list[dict[str, Any]] | None = None
         self._tool_map: dict[str, tuple[PluginConfig, str]] = {}
         self._errors: dict[str, str] = {}
+        self._lock = threading.Lock()
+        self._idle = threading.Condition(self._lock)
+        self._active_calls: set[object] = set()
+        self._closing = False
+        self._closed = False
+        self._close_error: BaseException | None = None
+        self._local = threading.local()
 
     @classmethod
     def from_file(cls, path: str | Path) -> "PluginRegistry":
@@ -331,6 +361,16 @@ class PluginRegistry:
         return cls(_parse_config(data))
 
     def _ensure_discovered(self) -> None:
+        """Check lifecycle state while the caller holds the registry lock."""
+        if not self._lock.locked():
+            raise RuntimeError("plugin registry lock is not held")
+        if self._closed:
+            raise PluginError("plugin registry is closed")
+        if self._closing:
+            raise PluginError("plugin registry is closing")
+        self._ensure_discovered_impl()
+
+    def _ensure_discovered_impl(self) -> None:
         if self._definitions is not None:
             return
         definitions: list[dict[str, Any]] = []
@@ -383,62 +423,100 @@ class PluginRegistry:
         self._errors = errors
 
     def list_tools(self) -> list[dict[str, Any]]:
-        self._ensure_discovered()
-        assert self._definitions is not None
-        return copy.deepcopy(self._definitions)
+        with self._lock:
+            self._ensure_discovered()
+            assert self._definitions is not None
+            return copy.deepcopy(self._definitions)
 
     def has_tool(self, name: str) -> bool:
-        self._ensure_discovered()
-        return name in self._tool_map
+        with self._lock:
+            self._ensure_discovered()
+            return name in self._tool_map
 
     def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
-        self._ensure_discovered()
-        if name not in self._tool_map:
-            raise KeyError(f"unknown plugin tool: {name}")
-        config, remote_name = self._tool_map[name]
-        connection = self._connections[config.name]
+        token = object()
         try:
-            connection.start()
-            result = connection.request("tools/call", {"name": remote_name, "arguments": arguments})
-            _validate_tool_result(result)
-            return result
-        except Exception as exc:
-            connection.close()
-            raise PluginError(f"plugin {config.name} call failed") from exc
+            with self._lock:
+                self._ensure_discovered()
+                if name not in self._tool_map:
+                    raise KeyError(f"unknown plugin tool: {name}")
+                config, remote_name = self._tool_map[name]
+                connection = self._connections[config.name]
+                self._active_calls.add(token)
+                active_tokens = getattr(self._local, "active_tokens", None)
+                if active_tokens is None:
+                    active_tokens = set()
+                    self._local.active_tokens = active_tokens
+                active_tokens.add(token)
+            return connection.call_tool(remote_name, arguments)
+        finally:
+            with self._idle:
+                self._active_calls.discard(token)
+                active_tokens = getattr(self._local, "active_tokens", None)
+                if active_tokens is not None:
+                    active_tokens.discard(token)
+                if not self._active_calls:
+                    self._idle.notify_all()
 
     def errors(self) -> list[dict[str, str]]:
-        self._ensure_discovered()
-        return [{"plugin": name, "error": message} for name, message in sorted(self._errors.items())]
+        with self._lock:
+            self._ensure_discovered()
+            return [{"plugin": name, "error": message} for name, message in sorted(self._errors.items())]
 
     def server_status(self) -> list[dict[str, Any]]:
-        self._ensure_discovered()
-        status: list[dict[str, Any]] = []
-        for config in self._configs.values():
-            if not config.enabled:
-                state = "disabled"
-            elif config.name in self._errors:
-                state = "error"
-            else:
-                state = "ready"
-            tools = [
-                full_name
-                for full_name, (plugin, _) in self._tool_map.items()
-                if plugin.name == config.name
-            ]
-            status.append(
-                {
-                    "name": config.name,
-                    "enabled": config.enabled,
-                    "status": state,
-                    "tools": sorted(tools),
-                    "timeout_seconds": config.timeout_seconds,
-                }
-            )
-        return status
+        with self._lock:
+            self._ensure_discovered()
+            status: list[dict[str, Any]] = []
+            for config in self._configs.values():
+                if not config.enabled:
+                    state = "disabled"
+                elif config.name in self._errors:
+                    state = "error"
+                else:
+                    state = "ready"
+                tools = [
+                    full_name
+                    for full_name, (plugin, _) in self._tool_map.items()
+                    if plugin.name == config.name
+                ]
+                status.append(
+                    {
+                        "name": config.name,
+                        "enabled": config.enabled,
+                        "status": state,
+                        "tools": sorted(tools),
+                        "timeout_seconds": config.timeout_seconds,
+                    }
+                )
+            return status
 
     def close(self) -> None:
-        for connection in self._connections.values():
-            connection.close()
-        self._definitions = None
-        self._tool_map = {}
-        self._errors = {}
+        with self._idle:
+            if getattr(self._local, "active_tokens", None):
+                raise PluginError("plugin registry cannot close during its own call")
+            if self._closed:
+                if self._close_error is not None:
+                    raise PluginError("plugin registry close failed") from self._close_error
+                return
+            if self._closing:
+                while self._closing:
+                    self._idle.wait()
+                if self._close_error is not None:
+                    raise PluginError("plugin registry close failed") from self._close_error
+                return
+            try:
+                self._closing = True
+                while self._active_calls:
+                    self._idle.wait()
+                for connection in self._connections.values():
+                    connection.close()
+                self._definitions = None
+                self._tool_map = {}
+                self._errors = {}
+            except BaseException as exc:
+                self._close_error = exc
+                raise
+            finally:
+                self._closed = True
+                self._closing = False
+                self._idle.notify_all()

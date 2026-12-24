@@ -1,7 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 from pathlib import Path
 import sys
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -189,3 +192,114 @@ def test_default_config_is_not_loaded_from_cwd(tmp_path, monkeypatch):
     (tmp_path / "mcp_servers.yaml").write_text("mcp_servers: []\n", encoding="utf-8")
     registry = _plugins_from_environment()
     assert registry.server_status() == []
+
+
+def test_plugin_discovery_is_single_when_threads_race(tmp_path, monkeypatch):
+    registry = make_registry(tmp_path, tools=("echo",))
+    original_start = _PluginConnection.start
+    start_lock = threading.Lock()
+    barrier = threading.Barrier(6)
+    starts = 0
+
+    def counting_start(connection):
+        nonlocal starts
+        with start_lock:
+            starts += 1
+        return original_start(connection)
+
+    monkeypatch.setattr(_PluginConnection, "start", counting_start)
+
+    def discover():
+        barrier.wait()
+        return registry.list_tools()
+
+    try:
+        with ThreadPoolExecutor(max_workers=6) as executor:
+            results = list(executor.map(lambda _: discover(), range(6)))
+        assert all(result == results[0] for result in results)
+        assert starts == 1
+    finally:
+        registry.close()
+
+
+def test_plugin_calls_are_serialized_without_response_mismatch(tmp_path):
+    registry = make_registry(tmp_path, tools=("echo",), timeout=5.0)
+    try:
+        registry.list_tools()
+        barrier = threading.Barrier(6)
+
+        def call(index):
+            barrier.wait()
+            result = registry.call_tool("fake__echo", {"value": f"request-{index}", "delay": (6 - index) * 0.05})
+            return json.loads(result["content"][0]["text"])["arguments"]["value"]
+
+        with ThreadPoolExecutor(max_workers=6) as executor:
+            values = list(executor.map(call, range(6)))
+        assert sorted(values) == [f"request-{index}" for index in range(6)]
+    finally:
+        registry.close()
+
+
+def test_plugin_close_waits_for_active_call(tmp_path, monkeypatch):
+    registry = make_registry(tmp_path, tools=("echo",), timeout=5.0)
+    original_call = _PluginConnection.call_tool
+    call_started = threading.Event()
+    release_call = threading.Event()
+
+    def controlled_call(connection, remote_name, arguments):
+        call_started.set()
+        assert release_call.wait(5)
+        return original_call(connection, remote_name, arguments)
+
+    monkeypatch.setattr(_PluginConnection, "call_tool", controlled_call)
+    registry.list_tools()
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            call_future = executor.submit(registry.call_tool, "fake__echo", {"value": "active"})
+            assert call_started.wait(2)
+            close_future = executor.submit(registry.close)
+            deadline = time.monotonic() + 2
+            while True:
+                with registry._lock:
+                    closing = registry._closing
+                if closing:
+                    break
+                assert time.monotonic() < deadline
+            assert not close_future.done()
+            release_call.set()
+            result = call_future.result(timeout=5)
+            assert json.loads(result["content"][0]["text"])["arguments"]["value"] == "active"
+            close_future.result(timeout=5)
+    finally:
+        release_call.set()
+        registry.close()
+
+
+def test_plugin_close_is_terminal_and_idempotent(tmp_path):
+    registry = make_registry(tmp_path, tools=("echo",))
+    registry.list_tools()
+    registry.close()
+    registry.close()
+    with pytest.raises(PluginError, match="plugin registry is closed"):
+        registry.list_tools()
+    with pytest.raises(PluginError, match="plugin registry is closed"):
+        registry.call_tool("fake__echo", {"value": "after-close"})
+
+
+def test_plugin_close_failure_remains_terminal(tmp_path, monkeypatch):
+    registry = make_registry(tmp_path, tools=("echo",))
+    registry.list_tools()
+    connection = registry._connections["fake"]
+    original_close = connection.close
+
+    def fail_after_close():
+        original_close()
+        raise OSError("close failed")
+
+    monkeypatch.setattr(connection, "close", fail_after_close)
+    with pytest.raises(OSError, match="close failed"):
+        registry.close()
+    with pytest.raises(PluginError, match="plugin registry is closed"):
+        registry.list_tools()
+    with pytest.raises(PluginError, match="plugin registry close failed"):
+        registry.close()

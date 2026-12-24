@@ -48,7 +48,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `mcp_servers.yaml` mendefinisikan server eksternal dengan name, command, args, env, enabled, timeout_seconds, dan allowlist tools opsional. File aktual diabaikan oleh Git. `OMNIRESEARCH_MCP_CONFIG` harus menunjuk ke file tersebut; tanpa variable ini, plugin tidak dimuat dari CWD.
 - Plugin di-discovery melalui JSON-RPC `initialize` dan `tools/list`. Tool diekspos sebagai `plugin__tool`, sedangkan `plugins/list` menampilkan status tanpa command atau environment.
 - Subprocess dijalankan tanpa shell dengan environment minimal. Timeout dan penutupan process tree diterapkan, error tidak memuat command atau environment, dan kegagalan satu plugin tidak menyembunyikan tool core.
-- Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Registry saat ini single-threaded dan interop baru diuji dengan fixture plugin Python; plugin non-Python dan host multi-threaded belum diverifikasi.
+- Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Interop baru diuji dengan fixture plugin Python; plugin non-Python belum diverifikasi.
 
 ## F5.3 Parafrase multibahasa
 
@@ -57,6 +57,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - S13 menulis `manuscript/paraphrase.json` berisi provider, model, source/target language, detected language, status, usage, biaya, total token, serta SHA-256 input dan output. Usage aktual dicatat ke `BudgetTracker`, termasuk error setelah response HTTP; spend yang melampaui batas tetap tercatat sebelum run gagal.
 - Validasi fail-closed membandingkan token proteksi dua arah termasuk tanda angka dan normalisasi desimal locale. Heading level, bentuk tabel, dan isi code fence termasuk fence berindentasi juga dicek. Normalisasi prose tetap menjaga code block dan indentasi nested list. Output yang menambah atau mengurangi angka, DOI, arXiv, URL, atau mengubah struktur ditolak pada S13.
 - CLI mendukung `--source-language`, `--language`, `--paraphrase-provider`, dan `--mistral-model`. Config Mistral divalidasi sebelum run dimulai. Verifikasi live Mistral belum dilakukan karena kredensial dan harga resmi tidak tersedia pada environment verifikasi.
+
+## F5.4 Registry plugin thread-safe
+
+- `PluginRegistry` melindungi discovery, tool map, status, dan error dengan lock. Discovery konkuren hanya menjalankan satu inisialisasi dan satu `tools/list` untuk setiap plugin.
+- `_PluginConnection` mem serialisasi `start`, `request`, `notify`, dan `close` pada setiap koneksi stdio. Alokasi request ID dan konsumsi response di serialisasi agar tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren.
+- `close()` terminal dan idempoten. Ia menunggu seluruh panggilan aktif selesai, menolak panggilan baru selama shutdown, dan menolak operasi setelah shutdown selesai. Bila cleanup gagal, state tetap terminal dan error disimpan untuk panggilan close berikutnya. Shutdown konkuren dikoordinasikan, sedangkan panggilan `close()` dari dalam panggilan registry yang sama ditolak untuk mencegah deadlock.
+- Tes integrasi memakai subprocess fixture nyata dengan delay untuk mereproduksi race sebelum fix, discovery oleh enam thread, pencocokan enam result sesudah serialisasi, serta shutdown selama panggilan aktif. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Interop non-Python, katalog remote, dan transport HTTP tetap menjadi batas yang belum diverifikasi.
 
 ## Paper mode F2
 

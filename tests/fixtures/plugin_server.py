@@ -4,12 +4,17 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 import time
 
 
+output_lock = threading.Lock()
+
+
 def send(message):
-    sys.stdout.write(json.dumps(message, ensure_ascii=True) + "\n")
-    sys.stdout.flush()
+    with output_lock:
+        sys.stdout.write(json.dumps(message, ensure_ascii=True) + "\n")
+        sys.stdout.flush()
 
 
 def result(message_id, payload, is_error=False):
@@ -82,7 +87,15 @@ def main():
             name = params.get("name")
             arguments = params.get("arguments") or {}
             if name == "echo":
-                result(message.get("id"), {"arguments": arguments})
+                delay = arguments.get("delay", 0)
+                if isinstance(delay, (int, float)) and not isinstance(delay, bool) and delay > 0:
+                    def delayed_result():
+                        time.sleep(delay)
+                        result(message.get("id"), {"arguments": arguments})
+
+                    threading.Thread(target=delayed_result, daemon=True).start()
+                else:
+                    result(message.get("id"), {"arguments": arguments})
             elif name == "env":
                 result(
                     message.get("id"),

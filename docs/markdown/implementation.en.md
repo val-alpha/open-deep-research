@@ -62,7 +62,7 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `mcp_servers.yaml` defines external servers with name, command, args, env, enabled, timeout_seconds, and an optional tool allowlist. The actual file is ignored by Git. `OMNIRESEARCH_MCP_CONFIG` must point to that file; without it, plugins are not loaded from the working directory.
 - Plugins are discovered through JSON-RPC `initialize` and `tools/list`. Tools are exposed as `plugin__tool`, while `plugins/list` reports status without command or environment values.
 - Subprocesses run without a shell and with a minimal environment. Timeouts and process-tree cleanup are enforced, errors exclude command and environment values, and one failed plugin does not hide core tools.
-- This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. The registry is currently single-threaded and interoperability has only been tested with the Python fixture plugin; non-Python plugins and multithreaded hosts are not verified.
+- This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. Interoperability has only been tested with the Python fixture plugin; non-Python plugins have not been verified.
 
 ## F5.3 Multilingual paraphrasing
 
@@ -71,6 +71,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - S13 writes `manuscript/paraphrase.json` with provider, model, source and target languages, detected language, status, usage, cost, total tokens, and SHA-256 hashes for input and output. Actual usage is recorded through `BudgetTracker`, including errors after an HTTP response; spending that exceeds the limit is recorded before the run fails.
 - Fail-closed validation compares protected tokens in both directions, including numeric signs, with locale-aware decimal normalization. Heading levels, table shapes, and exact code blocks, including indented fences, are also checked. Prose normalization preserves code blocks and nested-list indentation. Output that adds or removes numbers, DOIs, arXiv identifiers, URLs, or changes structure is rejected at S13.
 - The CLI supports `--source-language`, `--language`, `--paraphrase-provider`, and `--mistral-model`. Mistral config is validated before a run starts. Live Mistral verification has not been performed because credentials and official pricing are unavailable in the verification environment.
+
+## F5.4 Thread-safe plugin registry
+
+- `PluginRegistry` protects discovery, the tool map, status, and errors with a lock. Concurrent discovery performs only one initialization and one `tools/list` request per plugin.
+- `_PluginConnection` serializes `start`, `request`, `notify`, and `close` on each stdio connection. Request ID allocation and response consumption are serialized so they cannot be consumed by the wrong thread. Calls to the same plugin are processed sequentially, while different plugins can be called concurrently.
+- `close()` is terminal and idempotent. It waits for all active calls to finish, rejects new calls during shutdown, and rejects operations after shutdown completes. If cleanup fails, the state remains terminal and the error is retained for the next close call. Concurrent shutdown is coordinated, and a `close()` call from within the same registry call is rejected to prevent deadlock.
+- Integration tests use a real subprocess fixture with delays to reproduce the race before the fix, discovery by six threads, matching of six results after serialization, and shutdown during an active call. One hung plugin can block calls to that plugin until timeout; discovery and shutdown can also block registry operations for that bound. Non-Python interoperability, the remote catalog, and HTTP transport remain unverified boundaries.
 
 ## Paper mode F2
 

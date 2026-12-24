@@ -34,6 +34,10 @@ Nilai harga pada contoh hanya placeholder dan harus diganti dengan harga resmi p
 
 Config Mistral divalidasi sebelum run dimulai. Setiap run menulis `manuscript/paraphrase.json` dengan provider, model, source/target language, detected language, status, usage, biaya, token, dan hash input/output. Usage aktual, termasuk error setelah response HTTP, dicatat ke budget. Output ditolak bila menambah atau mengurangi angka, DOI, arXiv, URL, mengubah heading level, bentuk tabel, atau isi code fence. Tanpa kredensial Mistral, verifikasi live parafrase belum dilakukan.
 
+## F5.4 Registry plugin thread-safe
+
+Registry plugin kini melindungi discovery, tool map, status, dan error dengan lock. Setiap koneksi stdio mem serialisasi request JSON-RPC agar response tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren. `close()` terminal dan idempoten, menunggu panggilan aktif selesai, serta menolak operasi setelah shutdown. Tes memakai fixture subprocess nyata dengan delay untuk mereproduksi race sebelum fix dan memverifikasi serialisasi sesudah fix. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Katalog remote, transport HTTP, dan interop non-Python tetap belum diimplementasikan atau diverifikasi.
+
 ## Menjalankan pengujian
 
 Persyaratan: Python 3.10 atau lebih baru. Instalasi package juga memasang `python-pptx` untuk export PPTX yang kompatibel dengan OOXML.

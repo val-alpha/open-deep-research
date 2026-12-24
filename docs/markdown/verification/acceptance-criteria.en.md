@@ -133,6 +133,22 @@ Verification date: 2026-12-24 UTC. The following results cover multilingual para
 
 Live Mistral verification was not performed because credentials and official pricing are unavailable. The default provider remains deterministic normalization and is not claimed to be an LLM paraphrase.
 
+## F5.4 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover the MCP plugin registry for multithreaded hosts.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.4 tests | `python -m pytest tests/test_plugins.py tests/test_mcp.py -vv` | 30 passed in 4.01s |
+| Full test suite | `python -m pytest tests -vv` | 170 passed in 30.71s |
+| Concurrent discovery | Six threads called `list_tools` together with a subprocess fixture | One plugin initialization; all results were identical |
+| Serialized calls | Six `echo` calls with delays to reproduce the race before the fix | Six results matched their own requests; requests on the same connection were serialized |
+| Concurrent shutdown | `close()` was called during one active call | Waited for the call to finish before closing the subprocess |
+| Terminal close | `close()` was called twice and registry operations were retried | The second close was idempotent; operations after close were rejected with `plugin registry is closed` |
+| Failed close | `connection.close()` cleaned up the subprocess and then raised an error | State remained terminal; operations were rejected and the next close reported `plugin registry close failed` |
+
+One hung plugin can block calls to that plugin until timeout. Discovery and shutdown can also block registry operations for that bound. The registry remains local over stdio. A remote marketplace catalog, automatic installation, HTTP transport, and non-Python interoperability have not been implemented or verified.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
@@ -156,7 +172,7 @@ This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control char
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
 - The Web UI is still a static prototype. Live Mistral paraphrase verification, the production resume checkpoint, a remote marketplace catalog, automatic plugin installation, plugin HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
 - Tilde code fences are not supported by the normalizer and validator; use backtick code fences.
-- Plugin interoperability has only been verified with the Python fixture; the registry is not thread-safe and the shutdown lifecycle is not fully verified.
+- Plugin interoperability has only been verified with the Python fixture; the remote catalog, HTTP transport, and non-Python interoperability have not been implemented or verified.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.
 - Human visual preview of the journal PDF, DOCX, and PPTX has not been performed.

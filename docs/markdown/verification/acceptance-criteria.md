@@ -133,6 +133,22 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup provider parafrase m
 
 Verifikasi live Mistral tidak dilakukan karena kredensial dan harga resmi tidak tersedia. Provider default tetap normalisasi deterministik dan tidak diklaim sebagai parafrase LLM.
 
+## Pembaruan verifikasi F5.4
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup registry plugin MCP yang aman untuk host multi-threaded.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.4 | `python -m pytest tests/test_plugins.py tests/test_mcp.py -vv` | 30 passed in 4.01s |
+| Tes lengkap | `python -m pytest tests -vv` | 170 passed in 30.71s |
+| Discovery konkuren | Enam thread memanggil `list_tools` bersamaan dengan subprocess fixture | Satu inisialisasi plugin; seluruh hasil identik |
+| Serialized calls | Enam panggilan `echo` dengan delay untuk mereproduksi race sebelum fix | Enam result cocok dengan request masing masing; request pada koneksi yang sama di serialisasi |
+| Shutdown konkuren | `close()` dipanggil selama satu panggilan aktif | Menunggu panggilan selesai sebelum menutup subprocess |
+| Terminal close | `close()` dipanggil dua kali lalu operasi registry dicoba | Close kedua idempoten; operasi setelah close ditolak dengan `plugin registry is closed` |
+| Close gagal | `connection.close()` tetap membersihkan subprocess lalu melempar error | State tetap terminal; operasi ditolak dan close berikutnya melaporkan `plugin registry close failed` |
+
+Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout. Discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Registry tetap lokal melalui stdio. Katalog marketplace jarak jauh, instalasi otomatis, transport HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
@@ -156,7 +172,7 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
 - Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, katalog marketplace jarak jauh, instalasi plugin otomatis, transport HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
 - Code fence tilde belum didukung oleh normalizer dan validator; gunakan code fence backtick.
-- Interop plugin hanya diverifikasi dengan fixture Python; registry belum thread-safe dan lifecycle shutdown belum diverifikasi penuh.
+- Interop plugin hanya diverifikasi dengan fixture Python; katalog remote, transport HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.
 - Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan.
