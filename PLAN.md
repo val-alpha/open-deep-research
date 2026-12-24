@@ -11,7 +11,7 @@ Satu platform berbasis web yang dikendalikan AI agent, dengan **MCP sebagai lapi
 3. **Paper conference**: LaTeX siap submit (NeurIPS/ICML/ICLR/IEEE).
 4. **Jurnal/sistematik**: struktur PRISMA, export elsarticle/Elsevier DOCX.
 5. **Pipeline data profesional**: data → tabel → gambar (matplotlib/TikZ/SVG) → tertanam ke manuscript, semua klaim terikat ke artefak.
-6. **Export multi-format**: Markdown + LaTeX/PDF + DOCX + PPTX, bahasa parafrais rapi.
+6. **Export multi-format**: Markdown + LaTeX/PDF + DOCX + PPTX, bahasa parafrase rapi.
 
 ## 2. Arsitektur Tingkat Tinggi
 
@@ -133,7 +133,7 @@ Plugin eksternal: siapa pun bisa menambah MCP server baru (mis. connector Notion
 | F2: Paper mode | template LaTeX konferensi, figures/tables dari data, integrity gates, review loop | ±2-3 minggu |
 | F3: Jurnal mode | PRISMA workflow, quality scoring, export DOCX+PPTX | ±1-2 minggu |
 | F4: Web UI | chat + run dashboard + Figure Studio + graph editor | ±3-4 minggu |
-| F5: Ekstensi | plugin marketplace MCP, multi-bahasa parafrais, budget/cost tracker | berkelanjutan |
+| F5: Ekstensi | plugin marketplace MCP, multi-bahasa parafrase, budget/cost tracker | berkelanjutan |
 
 ## 8. Risiko & Mitigasi
 
@@ -144,4 +144,4 @@ Plugin eksternal: siapa pun bisa menambah MCP server baru (mis. connector Notion
 | Biaya LLM membengkak | budget-first loop ala nano-scientist + cost_log.json per step |
 | Kode eksperimen berbahaya | sandbox terisolasi (Docker), deny-list paket |
 | Kompilasi LaTeX gagal | loop compile+fix terstruktur (max retry) + fallback Tectonic |
-| Gaya/parafrais kurang natural | paraphrase pass + adversarial style reviewer |
+| Gaya/parafrase kurang natural | paraphrase pass + adversarial style reviewer |

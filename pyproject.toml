@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omniresearch"
+version = "0.1.0"
+description = "MVP backend for the OmniResearch autonomous research platform"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2,<3"]
+
+[project.optional-dependencies]
+pdf = ["reportlab>=4"]
+dev = ["pytest>=7", "reportlab>=4"]
+
+[project.scripts]
+omniresearch = "omniresearch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+markers = ["load: parallel load test"]

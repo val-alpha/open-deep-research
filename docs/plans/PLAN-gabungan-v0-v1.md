@@ -19,7 +19,7 @@
 4. Mendukung jurnal dan systematic review dengan alur PRISMA serta export Elsevier.
 5. Menghubungkan data, tabel, figure, dan manuscript melalui artefak yang dapat direproduksi.
 6. Menyediakan Web UI, AI agent, dan MCP yang dapat diperluas oleh plugin pihak ketiga.
-7. Memberikan parafrais akademik yang rapi dan multi-bahasa tanpa mengorbankan akurasi.
+7. Memberikan parafrase akademik yang rapi dan multi-bahasa tanpa mengorbankan akurasi.
 
 ### 1.2 Prinsip
 
@@ -345,7 +345,7 @@ Asumsi yang belum tersedia:
 | Kompilasi LaTeX rapuh | Tectonic, loop perbaikan terstruktur, dan fixture test |
 | Konteks agent meluap | Konteks per section dan kompresi bertingkat |
 | Biaya melebihi rencana | Budget gate per loop dan `cost_log` wajib |
-| Kualitas parafrais | Style pass, adversarial reviewer, dan skor kemiripan |
+| Kualitas parafrase | Style pass, adversarial reviewer, dan skor kemiripan |
 | Scope creep UI | UI setelah engine berfungsi, CLI tetap first-class |
 | Autentikasi dan quota | Kontrol akses, quota, dan fallback |
 | Privasi data | Redaction dan larangan PII tanpa flag |

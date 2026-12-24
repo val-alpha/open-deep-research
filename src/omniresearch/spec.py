@@ -1,0 +1,61 @@
+"""ResearchSpec schemas and validation."""
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class SectionSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    word_target: int = Field(default=800, gt=0)
+    depends_on: list[str] = Field(default_factory=list)
+
+
+class BudgetSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    usd_max: float = Field(default=5.0, gt=0)
+    tokens_max: int = Field(default=4_000_000, gt=0)
+
+
+class ResearchSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(min_length=1)
+    mode: Literal["report", "paper", "journal"]
+    topic: str = Field(min_length=1)
+    language: Literal["en", "id"] = "en"
+    venue: str = "none"
+    sections: list[SectionSpec] = Field(min_length=1)
+    required_sources: dict[str, Any] = Field(
+        default_factory=lambda: {
+            "min_papers": 1,
+            "databases": ["openalex", "s2", "arxiv"],
+        }
+    )
+    rubric: list[str] = Field(default_factory=lambda: ["novelty", "evidence", "clarity"])
+    budget: BudgetSpec = Field(default_factory=BudgetSpec)
+    gates: list[str] = Field(
+        default_factory=lambda: ["citation", "numeric", "claim_evidence", "result_fitness"]
+    )
+
+    @model_validator(mode="after")
+    def validate_research_spec(self) -> "ResearchSpec":
+        if not self.topic.strip():
+            raise ValueError("topic must not be blank")
+        section_ids = [section.id for section in self.sections]
+        if len(section_ids) != len(set(section_ids)):
+            raise ValueError("section ids must be unique")
+        known_ids = set(section_ids)
+        for section in self.sections:
+            missing = set(section.depends_on) - known_ids
+            if missing:
+                raise ValueError(f"section {section.id} has unknown dependencies: {sorted(missing)}")
+        required_gates = {"citation", "numeric", "claim_evidence", "result_fitness"}
+        missing_gates = required_gates - set(self.gates)
+        if missing_gates:
+            raise ValueError(f"missing required gates: {sorted(missing_gates)}")
+        return self
