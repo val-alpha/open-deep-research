@@ -11,7 +11,7 @@ import re
 from typing import Any, Protocol
 
 from .adapters import AdapterError, HttpClient
-from .writing import naturalize_text
+from .writing import _is_closing_fence, _parse_fence, naturalize_text
 
 
 class ParaphraseError(RuntimeError):
@@ -112,13 +112,18 @@ def _numeric_tokens(text: str) -> Counter[str]:
 
 
 def _prose_lines(text: str):
-    in_fence = False
+    fence: tuple[str, int] | None = None
     for line in text.splitlines():
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
+        parsed = _parse_fence(line)
+        if fence is None:
+            if parsed is not None:
+                fence = (parsed[0], parsed[1])
+                continue
+        else:
+            if _is_closing_fence(parsed, fence):
+                fence = None
             continue
-        if not in_fence:
-            yield line
+        yield line
 
 
 def _heading_levels(text: str) -> list[str]:
@@ -141,23 +146,24 @@ def _table_shape(text: str) -> list[int]:
 
 def _code_blocks(text: str) -> list[tuple[str, str]]:
     blocks: list[tuple[str, str]] = []
-    in_fence = False
+    fence: tuple[str, int] | None = None
     opening = ""
     content: list[str] = []
     for line in text.splitlines():
-        if line.lstrip().startswith("```"):
-            if not in_fence:
-                in_fence = True
+        parsed = _parse_fence(line)
+        if fence is None:
+            if parsed is not None:
+                fence = (parsed[0], parsed[1])
                 opening = line
                 content = []
-            else:
-                blocks.append((opening, "\n".join(content)))
-                in_fence = False
-                content = []
             continue
-        if in_fence:
-            content.append(line)
-    if in_fence:
+        content.append(line)
+        if _is_closing_fence(parsed, fence):
+            blocks.append((opening, "\n".join(content)))
+            fence = None
+            opening = ""
+            content = []
+    if fence is not None:
         blocks.append((opening, "\n".join(content) + "\n<unclosed>"))
     return blocks
 

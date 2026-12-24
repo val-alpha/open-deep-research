@@ -149,6 +149,22 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup registry plugin MCP 
 
 Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout. Discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Registry tetap lokal melalui stdio. Katalog marketplace jarak jauh, instalasi otomatis, transport HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
 
+## Pembaruan verifikasi F5.5
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup dukungan tilde code fence pada normalizer dan validator parafrase.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.5 | `python -m pytest tests/test_paraphrase.py -vv` | 25 passed in 3.82s |
+| Tes lengkap | `python -m pytest tests -vv` | 174 passed in 31.66s |
+| Compile source dan test | `python -m compileall -q src tests` | Berhasil |
+| Audit dokumen | Pemindaian file teks dengan kriteria sesi ini | 0 U+2014, 0 U+FFFD, dan 0 control character |
+| Tilde berindentasi | Tes preservasi whitespace, blank line, dan em dash di dalam kode | Isi kode tetap utuh dan validator lulus |
+| Malformed fence | Tes penutup lebih pendek dari pembuka | Tetap diperlakukan sebagai isi kode dan em dash di dalamnya preserved |
+| Perubahan fence | Tes mengubah backtick menjadi tilde | Ditolak dengan `code fences changed` |
+
+Parser mendukung backtick dan tilde dengan penutupan marker yang cocok. Kepatuhan CommonMark lengkap untuk seluruh edge case tidak diklaim.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
@@ -171,7 +187,7 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
 - Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, katalog marketplace jarak jauh, instalasi plugin otomatis, transport HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
-- Code fence tilde belum didukung oleh normalizer dan validator; gunakan code fence backtick.
+- Kepatuhan CommonMark lengkap untuk seluruh edge case code fence belum diklaim; cakupan F5.5 terbatas pada backtick dan tilde dengan penutupan marker yang cocok.
 - Interop plugin hanya diverifikasi dengan fixture Python; katalog remote, transport HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.

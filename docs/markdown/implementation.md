@@ -65,6 +65,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `close()` terminal dan idempoten. Ia menunggu seluruh panggilan aktif selesai, menolak panggilan baru selama shutdown, dan menolak operasi setelah shutdown selesai. Bila cleanup gagal, state tetap terminal dan error disimpan untuk panggilan close berikutnya. Shutdown konkuren dikoordinasikan, sedangkan panggilan `close()` dari dalam panggilan registry yang sama ditolak untuk mencegah deadlock.
 - Tes integrasi memakai subprocess fixture nyata dengan delay untuk mereproduksi race sebelum fix, discovery oleh enam thread, pencocokan enam result sesudah serialisasi, serta shutdown selama panggilan aktif. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Interop non-Python, katalog remote, dan transport HTTP tetap menjadi batas yang belum diverifikasi.
 
+## F5.5 Tilde code fence
+
+- `writing.py` menyediakan parser fence bersama untuk normalizer dan validator. Backtick dan tilde dengan minimal tiga marker didukung, termasuk fence berindentasi.
+- Penutupan harus memakai jenis marker yang sama dan panjang minimal sama dengan pembuka. Baris penutup hanya boleh berisi whitespace setelah marker. Marker lain di dalam kode tetap diperlakukan sebagai isi kode.
+- Perubahan dari implementasi lama: opener backtick dengan info string invalid tidak lagi dikenali sebagai fence, dan penutup yang lebih pendek tidak lagi menutup fence. Sisa dokumen diperlakukan sebagai kode secara fail-closed. Indentasi apa pun yang didukung implementasi lama tetap diterima; batas indentasi 3 spasi CommonMark tidak diberlakukan.
+- `_code_blocks` membandingkan opening fence, isi kode, dan closing fence agar perubahan jenis atau panjang fence ditolak. Normalisasi prose tetap tidak mengubah whitespace atau em dash di dalam code block.
+- Tes regresi mencakup tilde berindentasi, preservasi blank line dan em dash, penutup lebih pendek, serta penolakan perubahan jenis fence. Parser ini bukan implementasi CommonMark lengkap dan tidak mengklaim seluruh edge case CommonMark terverifikasi.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

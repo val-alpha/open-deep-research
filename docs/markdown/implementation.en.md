@@ -79,6 +79,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `close()` is terminal and idempotent. It waits for all active calls to finish, rejects new calls during shutdown, and rejects operations after shutdown completes. If cleanup fails, the state remains terminal and the error is retained for the next close call. Concurrent shutdown is coordinated, and a `close()` call from within the same registry call is rejected to prevent deadlock.
 - Integration tests use a real subprocess fixture with delays to reproduce the race before the fix, discovery by six threads, matching of six results after serialization, and shutdown during an active call. One hung plugin can block calls to that plugin until timeout; discovery and shutdown can also block registry operations for that bound. Non-Python interoperability, the remote catalog, and HTTP transport remain unverified boundaries.
 
+## F5.5 Tilde code fence
+
+- `writing.py` provides a shared fence parser for the normalizer and validator. Backtick and tilde fences with at least three markers are supported, including indented fences.
+- A closing fence must use the same marker type and a length at least equal to the opening fence. Only whitespace may follow the closing marker. Other marker types inside code remain code content.
+- Behavior changed from the previous implementation: a backtick opener with an invalid info string is no longer recognized as a fence, and a shorter closing marker no longer closes the fence. The remaining document is treated as code fail-closed. Legacy arbitrary indentation remains accepted; the CommonMark three-space indentation limit is not enforced.
+- `_code_blocks` compares the opening fence, code content, and closing fence so changes to fence type or length are rejected. Prose normalization does not change whitespace or em dashes inside code blocks.
+- Regression tests cover indented tilde fences, preservation of blank lines and em dashes, shorter closing markers, and rejection of fence type changes. This parser is not a complete CommonMark implementation and does not claim verification of every CommonMark edge case.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

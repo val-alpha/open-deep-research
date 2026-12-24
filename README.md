@@ -38,6 +38,10 @@ Config Mistral divalidasi sebelum run dimulai. Setiap run menulis `manuscript/pa
 
 Registry plugin kini melindungi discovery, tool map, status, dan error dengan lock. Setiap koneksi stdio mem serialisasi request JSON-RPC agar response tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren. `close()` terminal dan idempoten, menunggu panggilan aktif selesai, serta menolak operasi setelah shutdown. Tes memakai fixture subprocess nyata dengan delay untuk mereproduksi race sebelum fix dan memverifikasi serialisasi sesudah fix. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Katalog remote, transport HTTP, dan interop non-Python tetap belum diimplementasikan atau diverifikasi.
 
+## F5.5 Tilde code fence
+
+Normalizer dan validator parafrase kini mengenali code fence backtick dan tilde, termasuk fence berindentasi. Penutupan harus memakai marker yang sama dan panjang minimal sama dengan pembuka. Isi kode, blank line, trailing whitespace, dan em dash di dalam fence tetap preserved. Penutup yang lebih pendek atau marker lain di dalam kode tidak lagi menutup blok. Indentasi legacy tetap didukung. Parser ini bukan implementasi CommonMark lengkap.
+
 ## Menjalankan pengujian
 
 Persyaratan: Python 3.10 atau lebih baru. Instalasi package juga memasang `python-pptx` untuk export PPTX yang kompatibel dengan OOXML.

@@ -147,6 +147,21 @@ def test_validate_paraphrase_protects_indented_code_fences():
     validate_paraphrase(em_dash_source, em_dash_source)
 
 
+def test_validate_paraphrase_protects_tilde_code_fences():
+    source = "  ~~~python\nimport os\n  ~~~\n"
+    with pytest.raises(ParaphraseError, match="code fences changed"):
+        validate_paraphrase(source, source.replace("import os", "import sys"))
+    em_dash_source = "  ~~~python\nreturn '\\u2014'\n  ~~~\n"
+    validate_paraphrase(em_dash_source, em_dash_source)
+
+
+def test_validate_paraphrase_rejects_fence_type_change():
+    source = "```python\nvalue = 1\n```\n"
+    output = "~~~python\nvalue = 1\n~~~\n"
+    with pytest.raises(ParaphraseError, match="code fences changed"):
+        validate_paraphrase(source, output)
+
+
 def test_validate_paraphrase_allows_locale_decimals_and_doi_case():
     source = "Value 0.05 and 5% DOI 10.0000/ABC\n"
     output = "Nilai 0,05 dan 5 % DOI 10.0000/abc\n"
@@ -166,6 +181,21 @@ def test_naturalize_preserves_code_blank_lines_and_em_dash():
     source = "```python\ndef a():\n    pass\n\n\n\ndef b():\n    return '\\u2014'\n```\n"
     normalized = naturalize_text(source)
     assert "pass\n\n\n\ndef b" in normalized
+    assert "return '\\u2014'" in normalized
+    validate_paraphrase(source, normalized)
+
+
+def test_naturalize_preserves_tilde_code_blocks():
+    source = "~~~python\ndef a():\n    pass\n\n\n\ndef b():\n    return '\\u2014'\n~~~\n"
+    normalized = naturalize_text(source)
+    assert "    pass\n\n\n\ndef b" in normalized
+    assert "return '\\u2014'" in normalized
+    validate_paraphrase(source, normalized)
+
+
+def test_naturalize_keeps_short_closing_fence_inside_code():
+    source = "````python\n```\nreturn '\\u2014'\n````\n"
+    normalized = naturalize_text(source)
     assert "return '\\u2014'" in normalized
     validate_paraphrase(source, normalized)
 
