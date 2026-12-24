@@ -17,7 +17,7 @@ export OMNIRESEARCH_MCP_CONFIG=/path/to/mcp_servers.yaml
 PYTHONPATH=src python -m omniresearch.mcp_server
 ```
 
-Method `plugins/list` menampilkan status server tanpa command atau environment. `tools/list` mengagregasi tool core dan plugin dengan nama `plugin__tool`. `tools/call` meneruskan panggilan ke plugin melalui stdio. Config mendukung allowlist tool, timeout, dan environment eksplisit. Plugin dijalankan tanpa shell dengan environment minimal, dan kegagalan satu plugin tidak menyembunyikan tool core. Katalog marketplace jarak jauh dan transport HTTP belum diimplementasikan.
+Method `plugins/list` menampilkan status server tanpa command atau environment. `tools/list` mengagregasi tool core dan plugin dengan nama `plugin__tool`. `tools/call` meneruskan panggilan ke plugin melalui stdio. Config mendukung allowlist tool, timeout, dan environment eksplisit. Plugin dijalankan tanpa shell dengan environment minimal, dan kegagalan satu plugin tidak menyembunyikan tool core. Integrasi katalog marketplace jarak jauh dengan registry dan transport MCP HTTP belum diimplementasikan.
 
 ## F5.3 Parafrase multibahasa
 
@@ -36,11 +36,17 @@ Config Mistral divalidasi sebelum run dimulai. Setiap run menulis `manuscript/pa
 
 ## F5.4 Registry plugin thread-safe
 
-Registry plugin kini melindungi discovery, tool map, status, dan error dengan lock. Setiap koneksi stdio mem serialisasi request JSON-RPC agar response tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren. `close()` terminal dan idempoten, menunggu panggilan aktif selesai, serta menolak operasi setelah shutdown. Tes memakai fixture subprocess nyata dengan delay untuk mereproduksi race sebelum fix dan memverifikasi serialisasi sesudah fix. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Katalog remote, transport HTTP, dan interop non-Python tetap belum diimplementasikan atau diverifikasi.
+Registry plugin kini melindungi discovery, tool map, status, dan error dengan lock. Setiap koneksi stdio mem serialisasi request JSON-RPC agar response tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren. `close()` terminal dan idempoten, menunggu panggilan aktif selesai, serta menolak operasi setelah shutdown. Tes memakai fixture subprocess nyata dengan delay untuk mereproduksi race sebelum fix dan memverifikasi serialisasi sesudah fix. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Integrasi katalog remote dengan registry, transport MCP HTTP, dan interop non-Python tetap belum diimplementasikan atau diverifikasi.
 
 ## F5.5 Tilde code fence
 
 Normalizer dan validator parafrase kini mengenali code fence backtick dan tilde, termasuk fence berindentasi. Penutupan harus memakai marker yang sama dan panjang minimal sama dengan pembuka. Isi kode, blank line, trailing whitespace, dan em dash di dalam fence tetap preserved. Penutup yang lebih pendek atau marker lain di dalam kode tidak lagi menutup blok. Indentasi legacy tetap didukung. Parser ini bukan implementasi CommonMark lengkap.
+
+## F5.6a Katalog metadata plugin remote
+
+`RemotePluginCatalog` memuat metadata dari URL katalog dengan HTTP client dan resolver yang dapat di-inject. Schema hanya menerima root `plugins` dan field entry yang diketahui. URL harus HTTPS pada host allowlist, tanpa userinfo, query, fragment, atau port selain 443. Alamat IP literal dan hasil resolusi DNS yang non-public ditolak, serta transport default tidak mengikuti redirect. Literal IPv6 belum didukung pada increment ini.
+
+Katalog ini belum terhubung ke `PluginRegistry` dan belum melakukan panggilan MCP HTTP. Integrasi registry, transport MCP HTTP, instalasi otomatis, dan verifikasi live tetap belum diimplementasikan atau diverifikasi. Perlindungan DNS pinning atau egress proxy tetap diperlukan untuk deployment yang menangani hostname tidak tepercaya.
 
 ## Menjalankan pengujian
 

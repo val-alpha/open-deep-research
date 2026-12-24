@@ -48,7 +48,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `mcp_servers.yaml` mendefinisikan server eksternal dengan name, command, args, env, enabled, timeout_seconds, dan allowlist tools opsional. File aktual diabaikan oleh Git. `OMNIRESEARCH_MCP_CONFIG` harus menunjuk ke file tersebut; tanpa variable ini, plugin tidak dimuat dari CWD.
 - Plugin di-discovery melalui JSON-RPC `initialize` dan `tools/list`. Tool diekspos sebagai `plugin__tool`, sedangkan `plugins/list` menampilkan status tanpa command atau environment.
 - Subprocess dijalankan tanpa shell dengan environment minimal. Timeout dan penutupan process tree diterapkan, error tidak memuat command atau environment, dan kegagalan satu plugin tidak menyembunyikan tool core.
-- Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Interop baru diuji dengan fixture plugin Python; plugin non-Python belum diverifikasi.
+- Implementasi ini adalah registry lokal melalui stdio. Integrasi katalog marketplace jarak jauh dengan registry, instalasi plugin otomatis, dan transport MCP HTTP belum diimplementasikan. Interop baru diuji dengan fixture plugin Python; plugin non-Python belum diverifikasi.
 
 ## F5.3 Parafrase multibahasa
 
@@ -63,7 +63,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `PluginRegistry` melindungi discovery, tool map, status, dan error dengan lock. Discovery konkuren hanya menjalankan satu inisialisasi dan satu `tools/list` untuk setiap plugin.
 - `_PluginConnection` mem serialisasi `start`, `request`, `notify`, dan `close` pada setiap koneksi stdio. Alokasi request ID dan konsumsi response di serialisasi agar tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren.
 - `close()` terminal dan idempoten. Ia menunggu seluruh panggilan aktif selesai, menolak panggilan baru selama shutdown, dan menolak operasi setelah shutdown selesai. Bila cleanup gagal, state tetap terminal dan error disimpan untuk panggilan close berikutnya. Shutdown konkuren dikoordinasikan, sedangkan panggilan `close()` dari dalam panggilan registry yang sama ditolak untuk mencegah deadlock.
-- Tes integrasi memakai subprocess fixture nyata dengan delay untuk mereproduksi race sebelum fix, discovery oleh enam thread, pencocokan enam result sesudah serialisasi, serta shutdown selama panggilan aktif. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Interop non-Python, katalog remote, dan transport HTTP tetap menjadi batas yang belum diverifikasi.
+- Tes integrasi memakai subprocess fixture nyata dengan delay untuk mereproduksi race sebelum fix, discovery oleh enam thread, pencocokan enam result sesudah serialisasi, serta shutdown selama panggilan aktif. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Interop non-Python, integrasi katalog remote dengan registry, dan transport MCP HTTP tetap menjadi batas yang belum diverifikasi.
 
 ## F5.5 Tilde code fence
 
@@ -72,6 +72,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Perubahan dari implementasi lama: opener backtick dengan info string invalid tidak lagi dikenali sebagai fence, dan penutup yang lebih pendek tidak lagi menutup fence. Sisa dokumen diperlakukan sebagai kode secara fail-closed. Indentasi apa pun yang didukung implementasi lama tetap diterima; batas indentasi 3 spasi CommonMark tidak diberlakukan.
 - `_code_blocks` membandingkan opening fence, isi kode, dan closing fence agar perubahan jenis atau panjang fence ditolak. Normalisasi prose tetap tidak mengubah whitespace atau em dash di dalam code block.
 - Tes regresi mencakup tilde berindentasi, preservasi blank line dan em dash, penutup lebih pendek, serta penolakan perubahan jenis fence. Parser ini bukan implementasi CommonMark lengkap dan tidak mengklaim seluruh edge case CommonMark terverifikasi.
+
+## F5.6a Katalog metadata plugin remote
+
+- `remote_plugins.py` menyediakan `RemotePluginCatalog` dan `RemotePluginMetadata`. HTTP client dan resolver dapat di-inject untuk tes offline; transport default menggunakan HTTPS dengan redirect handler yang menolak redirect.
+- Schema katalog hanya menerima root `plugins`. Entry hanya boleh berisi `name`, `url`, `description`, `version`, `tools`, `timeout_seconds`, dan `enabled`. Command, environment, dan field lain ditolak agar metadata tidak menjadi config eksekusi tersembunyi.
+- URL katalog dan plugin diverifikasi dengan allowlist host exact, HTTPS, port 443, tanpa userinfo, query, atau fragment. IP literal non-public dan seluruh alamat yang dikembalikan resolver non-public ditolak sebelum request. Literal IPv6 belum didukung pada increment ini. Error HTTP tidak memuat URL atau kredensial.
+- Katalog ini adalah metadata saja. Ia belum terhubung ke `PluginRegistry`, belum melakukan JSON-RPC melalui HTTP, dan belum menginstall plugin. DNS pinning, egress proxy, batas ukuran response pada transport, dan verifikasi live tetap menjadi batas deployment.
+- Riset keamanan menggunakan OWASP MCP Security Cheat Sheet (`https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html`) dan dokumentasi resmi Streamable HTTP (`https://modelcontextprotocol.io/specification/draft/basic/transports/streamable-http`).
 
 ## Paper mode F2
 

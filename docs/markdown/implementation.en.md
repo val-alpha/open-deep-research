@@ -62,7 +62,7 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `mcp_servers.yaml` defines external servers with name, command, args, env, enabled, timeout_seconds, and an optional tool allowlist. The actual file is ignored by Git. `OMNIRESEARCH_MCP_CONFIG` must point to that file; without it, plugins are not loaded from the working directory.
 - Plugins are discovered through JSON-RPC `initialize` and `tools/list`. Tools are exposed as `plugin__tool`, while `plugins/list` reports status without command or environment values.
 - Subprocesses run without a shell and with a minimal environment. Timeouts and process-tree cleanup are enforced, errors exclude command and environment values, and one failed plugin does not hide core tools.
-- This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. Interoperability has only been tested with the Python fixture plugin; non-Python plugins have not been verified.
+- This implementation is a local registry over stdio. Integration of a remote marketplace catalog with the registry, automatic plugin installation, and MCP HTTP transport have not been implemented. Interoperability has only been tested with the Python fixture plugin; non-Python plugins have not been verified.
 
 ## F5.3 Multilingual paraphrasing
 
@@ -77,7 +77,7 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `PluginRegistry` protects discovery, the tool map, status, and errors with a lock. Concurrent discovery performs only one initialization and one `tools/list` request per plugin.
 - `_PluginConnection` serializes `start`, `request`, `notify`, and `close` on each stdio connection. Request ID allocation and response consumption are serialized so they cannot be consumed by the wrong thread. Calls to the same plugin are processed sequentially, while different plugins can be called concurrently.
 - `close()` is terminal and idempotent. It waits for all active calls to finish, rejects new calls during shutdown, and rejects operations after shutdown completes. If cleanup fails, the state remains terminal and the error is retained for the next close call. Concurrent shutdown is coordinated, and a `close()` call from within the same registry call is rejected to prevent deadlock.
-- Integration tests use a real subprocess fixture with delays to reproduce the race before the fix, discovery by six threads, matching of six results after serialization, and shutdown during an active call. One hung plugin can block calls to that plugin until timeout; discovery and shutdown can also block registry operations for that bound. Non-Python interoperability, the remote catalog, and HTTP transport remain unverified boundaries.
+- Integration tests use a real subprocess fixture with delays to reproduce the race before the fix, discovery by six threads, matching of six results after serialization, and shutdown during an active call. One hung plugin can block calls to that plugin until timeout; discovery and shutdown can also block registry operations for that bound. Non-Python interoperability, registry integration for the remote catalog, and MCP HTTP transport remain unverified boundaries.
 
 ## F5.5 Tilde code fence
 
@@ -86,6 +86,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Behavior changed from the previous implementation: a backtick opener with an invalid info string is no longer recognized as a fence, and a shorter closing marker no longer closes the fence. The remaining document is treated as code fail-closed. Legacy arbitrary indentation remains accepted; the CommonMark three-space indentation limit is not enforced.
 - `_code_blocks` compares the opening fence, code content, and closing fence so changes to fence type or length are rejected. Prose normalization does not change whitespace or em dashes inside code blocks.
 - Regression tests cover indented tilde fences, preservation of blank lines and em dashes, shorter closing markers, and rejection of fence type changes. This parser is not a complete CommonMark implementation and does not claim verification of every CommonMark edge case.
+
+## F5.6a Remote plugin metadata catalog
+
+- `remote_plugins.py` provides `RemotePluginCatalog` and `RemotePluginMetadata`. HTTP clients and resolvers can be injected for offline tests; the default transport uses HTTPS with a redirect handler that rejects redirects.
+- The catalog schema accepts only a `plugins` root. Entries may contain only `name`, `url`, `description`, `version`, `tools`, `timeout_seconds`, and `enabled`. Commands, environments, and other fields are rejected so metadata cannot become hidden execution configuration.
+- Catalog and plugin URLs require an exact host allowlist, HTTPS, port 443, and no userinfo, query, or fragment. Non-public literal IPs and every non-public address returned by the resolver are rejected before a request. IPv6 literals are not supported in this increment. HTTP errors do not expose URLs or credentials.
+- This catalog is metadata only. It is not connected to `PluginRegistry`, does not perform JSON-RPC over HTTP, and does not install plugins. DNS pinning, egress proxies, transport-level response size limits, and live verification remain deployment boundaries.
+- Security research used the OWASP MCP Security Cheat Sheet (`https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html`) and the official Streamable HTTP documentation (`https://modelcontextprotocol.io/specification/draft/basic/transports/streamable-http`).
 
 ## Paper mode F2
 

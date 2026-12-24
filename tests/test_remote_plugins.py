@@ -1,0 +1,164 @@
+import json
+
+import pytest
+
+from omniresearch.adapters import AdapterError, HttpResponse
+from omniresearch.remote_plugins import RemoteCatalogError, RemotePluginCatalog
+
+
+CATALOG_URL = "https://plugins.example/catalog.json"
+PLUGIN_URL = "https://plugins.example/mcp"
+
+
+class FakeHttpClient:
+    def __init__(self, response=None, error=None):
+        self.response = response
+        self.error = error
+        self.calls = []
+
+    def get(self, url):
+        self.calls.append(url)
+        if self.error is not None:
+            raise self.error
+        return self.response
+
+
+def response(payload, status=200):
+    return HttpResponse(status=status, body=json.dumps(payload), headers={})
+
+
+def resolve_public(host, port):
+    return ["93.184.216.34"]
+
+
+def catalog(client, allowed_hosts=None):
+    return RemotePluginCatalog(
+        CATALOG_URL,
+        allowed_hosts or {"plugins.example"},
+        http_client=client,
+        resolver=resolve_public,
+    )
+
+
+def test_remote_catalog_fetches_valid_metadata():
+    client = FakeHttpClient(
+        response(
+            {
+                "plugins": [
+                    {
+                        "name": "alpha",
+                        "url": PLUGIN_URL,
+                        "description": "Alpha plugin",
+                        "version": "1.2.3",
+                        "tools": ["echo", "env"],
+                        "timeout_seconds": 5,
+                        "enabled": True,
+                    }
+                ]
+            }
+        )
+    )
+    entries = catalog(client).fetch()
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry.name == "alpha"
+    assert entry.url == PLUGIN_URL
+    assert entry.description == "Alpha plugin"
+    assert entry.version == "1.2.3"
+    assert entry.tools == ("echo", "env")
+    assert entry.timeout_seconds == 5.0
+    assert entry.enabled is True
+    assert client.calls == [CATALOG_URL]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"plugins": [], "extra": True},
+        {"plugins": [{"name": "alpha"}]},
+        {"plugins": [{"name": "alpha", "url": PLUGIN_URL, "command": "python"}]},
+        {
+            "plugins": [
+                {"name": "alpha", "url": PLUGIN_URL},
+                {"name": "alpha", "url": PLUGIN_URL},
+            ]
+        },
+        {"plugins": [{"name": "alpha", "url": PLUGIN_URL, "tools": ["_hidden"]}]},
+        {"plugins": [{"name": "alpha", "url": PLUGIN_URL, "timeout_seconds": 0}]},
+        {"plugins": [{"name": "alpha", "url": PLUGIN_URL, "enabled": "yes"}]},
+    ],
+)
+def test_remote_catalog_rejects_invalid_schema(payload):
+    with pytest.raises(RemoteCatalogError):
+        catalog(FakeHttpClient(response(payload))).fetch()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://plugins.example/mcp",
+        "https://evil.example/mcp",
+        "https://user:pass@plugins.example/mcp",
+        "https://plugins.example:444/mcp",
+        "https://plugins.example/mcp?token=secret",
+        "https://plugins.example/mcp#fragment",
+        "https://127.0.0.1/mcp",
+        "https://169.254.169.254/mcp",
+        "https://plugins.example../mcp",
+        "https://plugins.example/mcp\r\n",
+    ],
+)
+def test_remote_catalog_rejects_unsafe_urls(url):
+    allowed = {"plugins.example"}
+    with pytest.raises(RemoteCatalogError):
+        RemotePluginCatalog(url, allowed, http_client=FakeHttpClient(), resolver=resolve_public)
+
+
+def test_remote_catalog_rejects_redirect_without_following_it():
+    client = FakeHttpClient(HttpResponse(status=302, body="", headers={}))
+    with pytest.raises(RemoteCatalogError, match="redirect"):
+        catalog(client).fetch()
+    assert client.calls == [CATALOG_URL]
+
+
+def test_remote_catalog_errors_do_not_expose_url_credentials():
+    client = FakeHttpClient(
+        error=AdapterError("HTTP 500 from https://user:secret@plugins.example/mcp?token=secret")
+    )
+    with pytest.raises(RemoteCatalogError) as exc_info:
+        catalog(client).fetch()
+    assert str(exc_info.value) == "remote catalog request failed"
+    assert "secret" not in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "body,status,message",
+    [
+        ("not-json", 200, "invalid JSON"),
+        ("{}", 500, "request failed"),
+        ("{}", 200, "schema is invalid"),
+    ],
+)
+def test_remote_catalog_rejects_invalid_responses(body, status, message):
+    client = FakeHttpClient(HttpResponse(status=status, body=body, headers={}))
+    with pytest.raises(RemoteCatalogError, match=message):
+        catalog(client).fetch()
+
+
+def test_remote_catalog_rejects_private_dns_resolution_before_request():
+    client = FakeHttpClient(response({"plugins": []}))
+    remote = RemotePluginCatalog(
+        CATALOG_URL,
+        {"plugins.example"},
+        http_client=client,
+        resolver=lambda host, port: ["10.0.0.8"],
+    )
+    with pytest.raises(RemoteCatalogError, match="non-public"):
+        remote.fetch()
+    assert client.calls == []
+
+
+def test_remote_catalog_requires_nonempty_allowed_hosts():
+    with pytest.raises(RemoteCatalogError, match="allowed_hosts"):
+        RemotePluginCatalog(CATALOG_URL, set(), http_client=FakeHttpClient())

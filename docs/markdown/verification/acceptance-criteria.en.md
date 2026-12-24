@@ -165,6 +165,21 @@ Verification date: 2026-12-24 UTC. The following results cover tilde code fence 
 
 The parser supports backtick and tilde fences with matching closing markers. Complete CommonMark compliance for every edge case is not claimed.
 
+## F5.6a verification update
+
+Verification date: 2026-12-24 UTC. The following results cover the remote plugin metadata catalog with injectable transport and resolver.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.6a tests | `python -m pytest tests/test_remote_plugins.py -vv` | 26 passed in 0.12s |
+| Full test suite | `python -m pytest tests -vv` | 200 passed in 31.54s |
+| Compile source and tests | `python -m compileall -q src tests` | Successful |
+| Schema and metadata | Tests for valid entries, unknown fields, duplicates, tools, timeout, and enabled | Metadata validated; execution configuration rejected |
+| URL security | Tests for HTTPS, allowlist, userinfo, query, fragment, port, literal IPs, private DNS, trailing dots, control characters, and redirects | Risky cases rejected before a request |
+| Error sanitization | AdapterError test with credentials in the URL | Public error was only `remote catalog request failed` |
+
+EXA research used the OWASP MCP Security Cheat Sheet and official Streamable HTTP documentation. This catalog is not connected to the registry and does not perform MCP HTTP calls. Live catalog and HTTP transport verification remain `not verified`.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
@@ -186,9 +201,10 @@ This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control char
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
-- The Web UI is still a static prototype. Live Mistral paraphrase verification, the production resume checkpoint, a remote marketplace catalog, automatic plugin installation, plugin HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
+- The Web UI is still a static prototype. Live Mistral paraphrase verification, the production resume checkpoint, registry integration for a remote marketplace catalog, automatic plugin installation, plugin MCP HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
 - Complete CommonMark compliance for every code fence edge case is not claimed; F5.5 coverage is limited to backtick and tilde fences with matching closing markers.
-- Plugin interoperability has only been verified with the Python fixture; the remote catalog, HTTP transport, and non-Python interoperability have not been implemented or verified.
+- IPv6 literals in the remote catalog are not supported in F5.6a.
+- Plugin interoperability has only been verified with the Python fixture; registry integration for the remote catalog, MCP HTTP transport, and non-Python interoperability have not been implemented or verified.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.
 - Human visual preview of the journal PDF, DOCX, and PPTX has not been performed.

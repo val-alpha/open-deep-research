@@ -165,6 +165,21 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup dukungan tilde code 
 
 Parser mendukung backtick dan tilde dengan penutupan marker yang cocok. Kepatuhan CommonMark lengkap untuk seluruh edge case tidak diklaim.
 
+## Pembaruan verifikasi F5.6a
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup katalog metadata plugin remote dengan transport dan resolver injectable.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.6a | `python -m pytest tests/test_remote_plugins.py -vv` | 26 passed in 0.12s |
+| Tes lengkap | `python -m pytest tests -vv` | 200 passed in 31.54s |
+| Compile source dan test | `python -m compileall -q src tests` | Berhasil |
+| Schema dan metadata | Tes entry valid, field tidak dikenal, duplikasi, tools, timeout, dan enabled | Metadata tervalidasi; config eksekusi ditolak |
+| Keamanan URL | Tes HTTPS, allowlist, userinfo, query, fragment, port, IP literal, DNS privat, trailing dot, control character, dan redirect | Semua kasus berisiko ditolak sebelum request |
+| Error sanitasi | Tes AdapterError dengan URL berisi kredensial | Error publik hanya `remote catalog request failed` |
+
+Riset EXA menggunakan OWASP MCP Security Cheat Sheet dan dokumentasi resmi Streamable HTTP. Katalog ini belum terhubung ke registry dan belum melakukan panggilan MCP HTTP. Verifikasi live katalog dan transport HTTP tetap `not verified`.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
@@ -186,9 +201,10 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
-- Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, katalog marketplace jarak jauh, instalasi plugin otomatis, transport HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
+- Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, integrasi katalog marketplace jarak jauh dengan registry, instalasi plugin otomatis, transport MCP HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
 - Kepatuhan CommonMark lengkap untuk seluruh edge case code fence belum diklaim; cakupan F5.5 terbatas pada backtick dan tilde dengan penutupan marker yang cocok.
-- Interop plugin hanya diverifikasi dengan fixture Python; katalog remote, transport HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
+- Literal IPv6 pada katalog remote belum didukung pada F5.6a.
+- Interop plugin hanya diverifikasi dengan fixture Python; integrasi katalog remote dengan registry, transport MCP HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.
 - Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan.
