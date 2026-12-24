@@ -1,0 +1,14 @@
+# Salin file ini ke mcp_servers.yaml dan sesuaikan path server MCP Anda.
+# File mcp_servers.yaml diabaikan oleh Git agar kredensial tidak tercommit.
+# Atur OMNIRESEARCH_MCP_CONFIG ke path file ini sebelum menjalankan server.
+mcp_servers:
+  - name: example
+    command: python
+    args:
+      - /absolute/path/to/mcp_server.py
+    enabled: true
+    timeout_seconds: 10
+    tools:
+      - example_tool
+    # env:
+    #   EXAMPLE_TOKEN: replace-me

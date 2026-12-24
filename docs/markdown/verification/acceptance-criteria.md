@@ -104,6 +104,20 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup budget dan cost ledg
 
 Biaya pipeline masih berbasis `demo_fixed_charge`, bukan biaya LLM aktual. Warning glyph `U+FFFE` dari matplotlib pada `test_load` sudah muncul pada baseline sebelum perubahan F5.1; jumlah warning pada test parallel dapat bervariasi.
 
+## Pembaruan verifikasi F5.2
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup registry plugin marketplace MCP lokal.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.2 | `python -m pytest tests/test_plugins.py tests/test_mcp.py -vv` | 25 passed in 2.49s |
+| Tes lengkap | `python -m pytest tests -vv` | 141 passed in 34.77s dengan 1 warning |
+| Regresi review F5.2 | Notifikasi unknown method, request plugin, LF-only, validasi shape, graceful exit, config eksplisit, dan error core | Seluruh temuan low dan informational yang relevan telah ditambahkan regresinya |
+| Smoke stdio plugin | `python -m omniresearch.mcp_server` dengan `OMNIRESEARCH_MCP_CONFIG` dan fake plugin | 4 respons; tool core dan `fake__echo` muncul; `fake__hidden` ditolak allowlist; status `ready`; echo `smoke` berhasil; output ASCII |
+| Keamanan plugin | Tes environment, discovery failure, config invalid, dan timeout | Parent secret tidak diwariskan; satu plugin gagal tidak menyembunyikan tool core; config invalid dan timeout menghasilkan error terstruktur |
+
+Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Warning glyph `U+FFFE` dari matplotlib tetap berasal dari baseline.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
@@ -125,7 +139,8 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
-- Web UI masih prototype statis. Plugin marketplace, parafrase multibahasa aktual, resume checkpoint produksi, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
+- Web UI masih prototype statis. Parafrase multibahasa aktual, resume checkpoint produksi, katalog marketplace jarak jauh, instalasi plugin otomatis, transport HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
+- Interop plugin hanya diverifikasi dengan fixture Python; registry belum thread-safe dan lifecycle shutdown belum diverifikasi penuh.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.
 - Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan.

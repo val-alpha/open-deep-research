@@ -104,6 +104,20 @@ Verification date: 2026-12-24 UTC. The following results cover the F5.1 budget a
 
 Pipeline costs still use `demo_fixed_charge`, not actual LLM costs. The matplotlib glyph `U+FFFE` warning in `test_load` already appeared on the baseline before the F5.1 changes; warning counts can vary during parallel tests.
 
+## F5.2 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover the local MCP plugin marketplace registry.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.2 tests | `python -m pytest tests/test_plugins.py tests/test_mcp.py -vv` | 25 passed in 2.49s |
+| Full test suite | `python -m pytest tests -vv` | 141 passed in 34.77s with 1 warning |
+| F5.2 reviewer regressions | Unknown notifications, plugin requests, LF-only framing, result shape validation, graceful exit, explicit config, and sanitized core errors | Regression tests were added for the relevant low and informational findings |
+| Plugin stdio smoke | `python -m omniresearch.mcp_server` with `OMNIRESEARCH_MCP_CONFIG` and a fake plugin | 4 responses; core and `fake__echo` tools appeared; `fake__hidden` was blocked by the allowlist; status `ready`; echo `smoke` succeeded; output was ASCII |
+| Plugin security | Environment, discovery failure, invalid config, and timeout tests | Parent secrets were not inherited; one failed plugin did not hide core tools; invalid config and timeout produced structured errors |
+
+This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. The matplotlib glyph `U+FFFE` warning remains from the baseline.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
@@ -125,7 +139,8 @@ This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control char
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
-- The Web UI is still a static prototype. The MCP plugin marketplace, actual multilingual paraphrasing, production resume checkpoint, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
+- The Web UI is still a static prototype. Actual multilingual paraphrasing, the production resume checkpoint, a remote marketplace catalog, automatic plugin installation, plugin HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
+- Plugin interoperability has only been verified with the Python fixture; the registry is not thread-safe and the shutdown lifecycle is not fully verified.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.
 - Human visual preview of the journal PDF, DOCX, and PPTX has not been performed.

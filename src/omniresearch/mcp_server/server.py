@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from typing import Any, TextIO
 
+from ..plugins import PluginConfigError, PluginRegistry
 from ..tools import ToolRegistry, build_default_registry
 
 
@@ -59,8 +61,13 @@ def _error(message_id: Any, code: int, message: str) -> dict[str, Any]:
 class McpServer:
     """Minimal MCP server speaking newline-delimited JSON-RPC over stdio."""
 
-    def __init__(self, tool_registry: ToolRegistry | None = None) -> None:
+    def __init__(
+        self,
+        tool_registry: ToolRegistry | None = None,
+        plugin_registry: PluginRegistry | None = None,
+    ) -> None:
         self.registry = tool_registry or registry
+        self.plugins = plugin_registry
 
     def handle(self, message: dict[str, Any]) -> dict[str, Any] | None:
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
@@ -79,6 +86,12 @@ class McpServer:
             result = {}
         elif method == "tools/list":
             result = {"tools": self._tool_definitions()}
+            if self.plugins is not None:
+                errors = self.plugins.errors()
+                if errors:
+                    result["pluginErrors"] = errors
+        elif method == "plugins/list":
+            result = {"servers": self.plugins.server_status() if self.plugins is not None else []}
         elif method == "tools/call":
             params = message.get("params")
             if params is None:
@@ -91,13 +104,15 @@ class McpServer:
         elif method == "shutdown":
             result = None
         else:
+            if message_id is None:
+                return None
             return _error(message_id, -32601, f"method not found: {method}")
         if message_id is None:
             return None
         return {"jsonrpc": "2.0", "id": message_id, "result": result}
 
     def _tool_definitions(self) -> list[dict[str, Any]]:
-        return [
+        definitions = [
             {
                 "name": name,
                 "description": f"OmniResearch tool: {name}",
@@ -109,6 +124,9 @@ class McpServer:
             }
             for name in self.registry.names()
         ]
+        if self.plugins is not None:
+            definitions.extend(self.plugins.list_tools())
+        return definitions
 
     def _call_tool(self, params: dict[str, Any]) -> dict[str, Any]:
         name = params.get("name")
@@ -118,10 +136,15 @@ class McpServer:
                 "content": [{"type": "text", "text": "invalid tool name or arguments"}],
                 "isError": True,
             }
+        if self.plugins is not None and self.plugins.has_tool(name):
+            try:
+                return self.plugins.call_tool(name, arguments)
+            except Exception as exc:
+                return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
         try:
             result = self.registry.call(name, **arguments)
-        except Exception as exc:
-            return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+        except Exception:
+            return {"content": [{"type": "text", "text": "tool call failed"}], "isError": True}
         is_error = isinstance(result, dict) and (
             result.get("isError") is True or result.get("status") in {"error", "failed"}
         )
@@ -140,21 +163,28 @@ class McpServer:
             _configure_standard_streams()
         input_stream = stdin or sys.stdin
         output_stream = stdout or sys.stdout
-        for line in input_stream:
-            if not line.strip():
-                continue
-            message: dict[str, Any] | None = None
-            try:
-                message = json.loads(line)
-            except json.JSONDecodeError:
-                response = _error(None, -32700, "parse error")
-            else:
-                response = self.handle(message)
-            if response is not None:
-                output_stream.write(json.dumps(response, ensure_ascii=True, default=str) + "\n")
-                output_stream.flush()
-            if isinstance(message, dict) and message.get("method") == "exit":
-                break
+        try:
+            for line in input_stream:
+                if not line.strip():
+                    continue
+                message: dict[str, Any] | None = None
+                try:
+                    message = json.loads(line)
+                except json.JSONDecodeError:
+                    response = _error(None, -32700, "parse error")
+                else:
+                    response = self.handle(message)
+                if response is not None:
+                    output_stream.write(json.dumps(response, ensure_ascii=True, default=str) + "\n")
+                    output_stream.flush()
+                if isinstance(message, dict) and message.get("method") == "exit":
+                    break
+        finally:
+            self.close()
+
+    def close(self) -> None:
+        if self.plugins is not None:
+            self.plugins.close()
 
 
 def _configure_standard_streams() -> None:
@@ -167,8 +197,20 @@ def _configure_standard_streams() -> None:
                 pass
 
 
+def _plugins_from_environment() -> PluginRegistry:
+    configured = os.environ.get("OMNIRESEARCH_MCP_CONFIG")
+    if not configured:
+        return PluginRegistry()
+    return PluginRegistry.from_file(configured)
+
+
 def main() -> int:
-    McpServer().serve_stdio()
+    try:
+        plugins = _plugins_from_environment()
+    except PluginConfigError as exc:
+        print(f"plugin config error: {exc}", file=sys.stderr)
+        return 2
+    McpServer(plugin_registry=plugins).serve_stdio()
     return 0
 
 

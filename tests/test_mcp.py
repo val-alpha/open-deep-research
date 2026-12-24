@@ -133,3 +133,31 @@ def test_standard_streams_are_configured_for_utf8(monkeypatch):
 
     assert stdin.options == {"encoding": "utf-8"}
     assert stdout.options == {"encoding": "utf-8"}
+
+
+def test_unknown_notification_has_no_response():
+    server = McpServer()
+    assert server.handle({"jsonrpc": "2.0", "method": "bogus"}) is None
+    response = server.handle({"jsonrpc": "2.0", "id": 9, "method": "bogus"})
+    assert response["error"]["code"] == -32601
+
+
+def test_core_tool_exception_is_sanitized():
+    registry = ToolRegistry()
+
+    def boom():
+        raise RuntimeError("secret-path")
+
+    registry.register("boom", boom)
+    server = McpServer(registry)
+    response = server.handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {"name": "boom", "arguments": {}},
+        }
+    )
+    assert response["result"]["isError"] is True
+    assert response["result"]["content"][0]["text"] == "tool call failed"
+    assert "secret-path" not in json.dumps(response)

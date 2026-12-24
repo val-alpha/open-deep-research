@@ -57,6 +57,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Selected sources that pass screening but fail verification remain in the run so the S11 gate can reject them. Screened artifacts do not enter `sources.json`, but remain recorded in `screening.json`.
 - The live CLI accepts `--max-sources` and `--candidate-limit`. Example commands and actual results are recorded in `docs/markdown/verification/acceptance-criteria.en.md` and its Indonesian version.
 
+## F5.2 MCP plugin marketplace
+
+- `mcp_servers.yaml` defines external servers with name, command, args, env, enabled, timeout_seconds, and an optional tool allowlist. The actual file is ignored by Git. `OMNIRESEARCH_MCP_CONFIG` must point to that file; without it, plugins are not loaded from the working directory.
+- Plugins are discovered through JSON-RPC `initialize` and `tools/list`. Tools are exposed as `plugin__tool`, while `plugins/list` reports status without command or environment values.
+- Subprocesses run without a shell and with a minimal environment. Timeouts and process-tree cleanup are enforced, errors exclude command and environment values, and one failed plugin does not hide core tools.
+- This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. The registry is currently single-threaded and interoperability has only been tested with the Python fixture plugin; non-Python plugins and multithreaded hosts are not verified.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

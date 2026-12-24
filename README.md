@@ -6,7 +6,18 @@ OmniResearch adalah repositori untuk merancang dan menguji alur riset otonom bil
 
 Implementasi saat ini adalah MVP dan scaffold pengujian, bukan integrasi produksi lengkap dengan semua API penerbit. Pipeline canonical memiliki tahap S0 sampai S15. Artefak run disimpan dengan manifest SHA-256, batas anggaran, gate integritas, dan ekspor Markdown, TeX, PDF, DOCX, serta PPTX.
 
-F5.1 menambahkan ledger biaya per tahap di `audit/cost_log.json`, termasuk untuk run yang gagal. Pipeline masih memakai `demo_fixed_charge`, bukan klaim biaya LLM aktual. Plugin marketplace dan parafrase multibahasa aktual tetap menjadi bagian F5 berikutnya.
+F5.1 menambahkan ledger biaya per tahap di `audit/cost_log.json`, termasuk untuk run yang gagal. Pipeline masih memakai `demo_fixed_charge`, bukan klaim biaya LLM aktual.
+
+## F5.2 Plugin marketplace MCP
+
+Salin `mcp_servers.example.yaml` ke `mcp_servers.yaml` dan sesuaikan server MCP eksternal. File aktual diabaikan oleh Git. Atur `OMNIRESEARCH_MCP_CONFIG` ke path file tersebut; tanpa variable ini, tidak ada plugin yang dimuat dari CWD.
+
+```bash
+export OMNIRESEARCH_MCP_CONFIG=/path/to/mcp_servers.yaml
+PYTHONPATH=src python -m omniresearch.mcp_server
+```
+
+Method `plugins/list` menampilkan status server tanpa command atau environment. `tools/list` mengagregasi tool core dan plugin dengan nama `plugin__tool`. `tools/call` meneruskan panggilan ke plugin melalui stdio. Config mendukung allowlist tool, timeout, dan environment eksplisit. Plugin dijalankan tanpa shell dengan environment minimal, dan kegagalan satu plugin tidak menyembunyikan tool core. Katalog marketplace jarak jauh dan transport HTTP belum diimplementasikan.
 
 ## Menjalankan pengujian
 

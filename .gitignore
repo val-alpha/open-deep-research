@@ -9,5 +9,6 @@ build/
 dist/
 .venv/
 node_modules/
+mcp_servers.yaml
 .env
 .DS_Store

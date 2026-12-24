@@ -43,6 +43,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Pipeline memakai biaya tetap `demo_fixed_charge` untuk setiap tahap yang benar-benar dijalankan. Nilai ini bukan klaim biaya LLM aktual.
 - `audit/cost_log.json` berisi snapshot dan entries untuk run selesai maupun gagal, termasuk run yang gagal sebelum entry pertama. Kegagalan penulisan cost log mengubah result menjadi `failed` tanpa menutupi error tahap asli.
 
+## F5.2 Plugin marketplace MCP
+
+- `mcp_servers.yaml` mendefinisikan server eksternal dengan name, command, args, env, enabled, timeout_seconds, dan allowlist tools opsional. File aktual diabaikan oleh Git. `OMNIRESEARCH_MCP_CONFIG` harus menunjuk ke file tersebut; tanpa variable ini, plugin tidak dimuat dari CWD.
+- Plugin di-discovery melalui JSON-RPC `initialize` dan `tools/list`. Tool diekspos sebagai `plugin__tool`, sedangkan `plugins/list` menampilkan status tanpa command atau environment.
+- Subprocess dijalankan tanpa shell dengan environment minimal. Timeout dan penutupan process tree diterapkan, error tidak memuat command atau environment, dan kegagalan satu plugin tidak menyembunyikan tool core.
+- Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Registry saat ini single-threaded dan interop baru diuji dengan fixture plugin Python; plugin non-Python dan host multi-threaded belum diverifikasi.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
