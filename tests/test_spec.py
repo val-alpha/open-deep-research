@@ -28,3 +28,9 @@ def test_missing_gate_is_rejected(spec_factory):
 def test_blank_topic_is_rejected(spec_factory):
     with pytest.raises(ValidationError):
         spec_factory(topic="   ")
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_budget_limit_is_rejected(spec_factory, value):
+    with pytest.raises(ValidationError):
+        spec_factory(budget={"usd_max": value})

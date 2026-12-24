@@ -1,7 +1,9 @@
 import copy
 import json
 
-from omniresearch.pipeline import ResearchPipeline
+import pytest
+
+from omniresearch.pipeline import ResearchPipeline, STAGES
 from omniresearch.store import ArtifactStore
 
 
@@ -109,6 +111,63 @@ def test_budget_hard_stop(spec_factory, valid_context, tmp_path, pipeline_factor
     result = pipeline_factory(ArtifactStore(tmp_path), copy.deepcopy(valid_context)).run(spec)
     assert result["status"] == "failed"
     assert result["failed_stage"] == "S0"
+    cost_log = json.loads((tmp_path / "test-run" / "audit" / "cost_log.json").read_text(encoding="utf-8"))
+    assert cost_log["entry_count"] == 0
+    assert cost_log["spent_tokens"] == 0
+
+
+def test_cost_log_records_each_executed_stage(spec_factory, valid_context, tmp_path, pipeline_factory):
+    result = pipeline_factory(ArtifactStore(tmp_path), copy.deepcopy(valid_context)).run(
+        spec_factory(run_id="cost-ledger")
+    )
+    assert result["status"] == "done"
+
+    cost_log = json.loads((tmp_path / "cost-ledger" / "audit" / "cost_log.json").read_text(encoding="utf-8"))
+    assert cost_log["entry_count"] == len(STAGES)
+    assert [entry["stage"] for entry in cost_log["entries"]] == [stage for stage, _ in STAGES]
+    assert all(entry["operation"] == "pipeline_stage" for entry in cost_log["entries"])
+    assert all(entry["cost_basis"] == "demo_fixed_charge" for entry in cost_log["entries"])
+    assert cost_log["spent_tokens"] == 10 * len(STAGES)
+    assert cost_log["spent_usd"] == pytest.approx(0.001 * len(STAGES))
+    assert any(
+        artifact["path"] == "audit/cost_log.json"
+        for artifact in result["manifest"]["artifacts"]
+    )
+
+
+def test_cost_log_write_failure_returns_failed_result(spec_factory, valid_context, tmp_path, pipeline_factory, monkeypatch):
+    pipeline = pipeline_factory(ArtifactStore(tmp_path), copy.deepcopy(valid_context))
+    original_write = pipeline.store.write_artifact
+
+    def fail_cost_log(run_id, relative_path, *args, **kwargs):
+        if relative_path == "audit/cost_log.json":
+            raise OSError("disk full")
+        return original_write(run_id, relative_path, *args, **kwargs)
+
+    monkeypatch.setattr(pipeline.store, "write_artifact", fail_cost_log)
+    result = pipeline.run(spec_factory(run_id="cost-io"))
+    assert result["status"] == "failed"
+    assert result["failed_stage"] == "S15"
+    assert "cost log write failed" in result["error"]
+
+
+def test_cost_log_failure_preserves_original_stage_error(spec_factory, valid_context, tmp_path, pipeline_factory, monkeypatch):
+    context = copy.deepcopy(valid_context)
+    context["citations"] = [{"title": "Unverified", "verified": False}]
+    pipeline = pipeline_factory(ArtifactStore(tmp_path), context, max_review_rounds=0)
+    original_write = pipeline.store.write_artifact
+
+    def fail_cost_log(run_id, relative_path, *args, **kwargs):
+        if relative_path == "audit/cost_log.json":
+            raise OSError("disk full")
+        return original_write(run_id, relative_path, *args, **kwargs)
+
+    monkeypatch.setattr(pipeline.store, "write_artifact", fail_cost_log)
+    result = pipeline.run(spec_factory(run_id="cost-io-failed"))
+    assert result["status"] == "failed"
+    assert result["failed_stage"] == "S11"
+    assert "unverified citation" in result["error"]
+    assert "cost log write failed" in result["error"]
 
 
 def test_paper_requires_data_for_result_fitness(spec_factory, valid_context, tmp_path, pipeline_factory):

@@ -88,6 +88,22 @@ Live verification used Tectonic 0.17.0 and the `elsarticle` document class. CI t
 
 Human visual preview of the journal PDF, DOCX, and PPTX has not been performed. Validation covered PDF headers, text extraction, ZIP structure, XML parsing, a `python-pptx` round-trip, and manifest SHA-256 verification.
 
+## F5.1 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover the F5.1 budget and cost ledger.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.1 tests | `python -m pytest tests/test_store_budget.py tests/test_pipeline.py tests/test_spec.py -vv` | 35 passed in 21.77s |
+| Full test suite | `python -m pytest tests -vv` | 123 passed in 54.10s with 1 warning |
+| Reviewer regressions | Exact USD boundaries with `Decimal`, read-only properties, opening balance, non-finite spec values, and cost log I/O failures | Regression tests were added for every medium and low review finding |
+| Cost ledger | `audit/cost_log.json` on a successful run | Per-stage entries with sequence, UTC timestamp, operation, cost_basis, cost, tokens, and totals |
+| Failed run | Run with `tokens_max=5` | Failed at S0 and `audit/cost_log.json` was still written with `entry_count=0` |
+| F5.1 CLI smoke | CLI `--mode report --run-id f5-ledger-smoke --formats md` | Status `done`; 16 entries matched 16 `done` stages; spending was 0.016 USD and 160 tokens; cost log manifest hash matched |
+| Negative validation | Tests for NaN, infinity, boolean tokens, float tokens, and invalid initial state | Rejected without changing spending or the ledger |
+
+Pipeline costs still use `demo_fixed_charge`, not actual LLM costs. The matplotlib glyph `U+FFFE` warning in `test_load` already appeared on the baseline before the F5.1 changes; warning counts can vary during parallel tests.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
@@ -109,7 +125,7 @@ This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control char
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
-- Web UI, plugin marketplace, production resume checkpoint, and TeX compilation with venue templates other than elsarticle have not been tested.
+- The Web UI is still a static prototype. The MCP plugin marketplace, actual multilingual paraphrasing, production resume checkpoint, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.
 - Human visual preview of the journal PDF, DOCX, and PPTX has not been performed.

@@ -86,7 +86,13 @@ class ResearchPipeline:
                 index += 1
                 continue
             try:
-                self.budget.record(0.001, 10)
+                self.budget.record(
+                    0.001,
+                    10,
+                    stage=stage_id,
+                    operation="pipeline_stage",
+                    cost_basis="demo_fixed_charge",
+                )
                 self._execute(stage_id)
                 self.store.mark_stage(spec.run_id, stage_id, "done")
             except GateFailed as exc:
@@ -114,15 +120,34 @@ class ResearchPipeline:
 
     def _result(self, status: str, failed_stage: str | None, error: str | None) -> dict[str, Any]:
         assert self.spec is not None and self.budget is not None
+        try:
+            self._write_cost_log(failed_stage or "S15")
+        except Exception as exc:
+            log_error = f"cost log write failed: {exc}"
+            status = "failed"
+            failed_stage = failed_stage or "S15"
+            error = f"{error}; {log_error}" if error else log_error
+        try:
+            manifest = self.store.read_manifest(self.spec.run_id)
+        except Exception as exc:
+            status = "failed"
+            failed_stage = failed_stage or "S15"
+            manifest_error = f"manifest read failed: {exc}"
+            error = f"{error}; {manifest_error}" if error else manifest_error
+            manifest = {}
         return {
             "run_id": self.spec.run_id,
             "status": status,
             "failed_stage": failed_stage,
             "error": error,
             "review_rounds": self.review_rounds,
-            "manifest": self.store.read_manifest(self.spec.run_id),
+            "manifest": manifest,
             "budget": self.budget.snapshot(),
         }
+
+    def _write_cost_log(self, stage: str) -> None:
+        assert self.spec is not None and self.budget is not None
+        self._write("audit/cost_log.json", json.dumps(self.budget.snapshot(), indent=2), stage, "json")
 
     def _write(self, relative_path: str, content: str | bytes, stage: str, kind: str = "text") -> None:
         assert self.spec is not None
@@ -522,7 +547,6 @@ class ResearchPipeline:
                 raise ValueError(f"unsupported export format: {output_format}")
 
     def _archive(self) -> None:
-        assert self.spec is not None and self.budget is not None
-        self._write("audit/cost_log.json", json.dumps(self.budget.snapshot(), indent=2), "S15", "json")
+        assert self.spec is not None
         summary = {"run_id": self.spec.run_id, "mode": self.spec.mode, "topic": self.spec.topic, "status": "done"}
         self._write("audit/run_summary.json", json.dumps(summary, indent=2), "S15", "json")

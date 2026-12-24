@@ -6,6 +6,8 @@ OmniResearch adalah repositori untuk merancang dan menguji alur riset otonom bil
 
 Implementasi saat ini adalah MVP dan scaffold pengujian, bukan integrasi produksi lengkap dengan semua API penerbit. Pipeline canonical memiliki tahap S0 sampai S15. Artefak run disimpan dengan manifest SHA-256, batas anggaran, gate integritas, dan ekspor Markdown, TeX, PDF, DOCX, serta PPTX.
 
+F5.1 menambahkan ledger biaya per tahap di `audit/cost_log.json`, termasuk untuk run yang gagal. Pipeline masih memakai `demo_fixed_charge`, bukan klaim biaya LLM aktual. Plugin marketplace dan parafrase multibahasa aktual tetap menjadi bagian F5 berikutnya.
+
 ## Menjalankan pengujian
 
 Persyaratan: Python 3.10 atau lebih baru. Instalasi package juga memasang `python-pptx` untuk export PPTX yang kompatibel dengan OOXML.

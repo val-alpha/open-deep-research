@@ -35,6 +35,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 
 `ArtifactStore` membuat direktori run, menulis artefak, menghitung SHA-256, dan mencegah path traversal. `BudgetTracker` menolak pelampauan batas USD atau token. Gate S11 menghasilkan `audit/gates.json`; kegagalan dapat memicu review loop sebelum run dinyatakan gagal.
 
+## F5.1 Budget dan cost ledger
+
+- `BudgetTracker` mempertahankan hard stop USD dan token, memakai `Decimal` untuk perbandingan USD, serta mengekspos spending dan entries melalui properti read-only.
+- Setiap `record` menulis entry append-only dengan sequence, timestamp UTC, stage, operation, cost_basis, biaya, token, dan total setelah pencatatan. Pencatatan yang melampaui batas tidak mengubah spending atau ledger. Spending awal yang dipulihkan dicatat sebagai entry `opening_balance`.
+- `BudgetSpec` menolak `usd_max` non-finite agar validasi spec dan tracker konsisten.
+- Pipeline memakai biaya tetap `demo_fixed_charge` untuk setiap tahap yang benar-benar dijalankan. Nilai ini bukan klaim biaya LLM aktual.
+- `audit/cost_log.json` berisi snapshot dan entries untuk run selesai maupun gagal, termasuk run yang gagal sebelum entry pertama. Kegagalan penulisan cost log mengubah result menjadi `failed` tanpa menutupi error tahap asli.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

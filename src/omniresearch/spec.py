@@ -17,7 +17,7 @@ class SectionSpec(BaseModel):
 class BudgetSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    usd_max: float = Field(default=5.0, gt=0)
+    usd_max: float = Field(default=5.0, gt=0, allow_inf_nan=False)
     tokens_max: int = Field(default=4_000_000, gt=0)
 
 

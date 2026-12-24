@@ -88,6 +88,22 @@ Verifikasi live memakai Tectonic 0.17.0 dan document class `elsarticle`. Tes CI 
 
 Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan. Validasi yang dilakukan mencakup header PDF, ekstraksi teks, struktur ZIP, parsing XML, round-trip `python-pptx`, dan verifikasi SHA-256 manifest.
 
+## Pembaruan verifikasi F5.1
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup budget dan cost ledger F5.1.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.1 | `python -m pytest tests/test_store_budget.py tests/test_pipeline.py tests/test_spec.py -vv` | 35 passed in 21.77s |
+| Tes lengkap | `python -m pytest tests -vv` | 123 passed in 54.10s dengan 1 warning |
+| Regresi review | Batas USD tepat dengan `Decimal`, properti read-only, opening balance, spec non-finite, dan kegagalan I/O cost log | Seluruh temuan review medium dan low telah ditambahkan regresinya |
+| Cost ledger | `audit/cost_log.json` pada run sukses | Entry per tahap dengan sequence, timestamp UTC, operation, cost_basis, biaya, token, dan total |
+| Failed run | Run dengan `tokens_max=5` | Status gagal pada S0 dan `audit/cost_log.json` tetap ditulis dengan `entry_count=0` |
+| Smoke CLI F5.1 | CLI `--mode report --run-id f5-ledger-smoke --formats md` | Status `done`; 16 entry sesuai 16 stage `done`; spending 0,016 USD dan 160 token; hash manifest cost log cocok |
+| Validasi negatif | Tes NaN, infinity, token boolean, token float, dan initial state tidak valid | Ditolak tanpa mengubah spending atau ledger |
+
+Biaya pipeline masih berbasis `demo_fixed_charge`, bukan biaya LLM aktual. Warning glyph `U+FFFE` dari matplotlib pada `test_load` sudah muncul pada baseline sebelum perubahan F5.1; jumlah warning pada test parallel dapat bervariasi.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
@@ -109,7 +125,7 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
-- Web UI, plugin marketplace, resume checkpoint produksi, dan kompilasi TeX dengan template venue selain elsarticle belum diuji.
+- Web UI masih prototype statis. Plugin marketplace, parafrase multibahasa aktual, resume checkpoint produksi, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.
 - Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan.

@@ -35,6 +35,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 
 `ArtifactStore` creates run directories, writes artifacts, calculates SHA-256 hashes, and prevents path traversal. `BudgetTracker` rejects spending or token limit overruns. The S11 gate produces `audit/gates.json`; failures can trigger the review loop before a run is marked failed.
 
+## F5.1 Budget and cost ledger
+
+- `BudgetTracker` keeps the USD and token hard stops, uses `Decimal` for USD comparisons, and exposes spending and entries through read-only properties.
+- Every `record` appends an entry with a sequence, UTC timestamp, stage, operation, cost_basis, cost, tokens, and totals after the record. A record that exceeds the limit does not change spending or the ledger. Restored initial spending is recorded as an `opening_balance` entry.
+- `BudgetSpec` rejects non-finite `usd_max` values so spec and tracker validation stay consistent.
+- The pipeline uses a fixed `demo_fixed_charge` for each stage that actually runs. This value is not a claim of actual LLM cost.
+- `audit/cost_log.json` contains the snapshot and entries for successful and failed runs, including runs that fail before the first entry. A cost log write failure changes the result to `failed` without masking the original stage error.
+
 ## Live metadata, verification, and screening
 
 - Crossref, OpenAlex, and arXiv adapters store the endpoint, timestamp, HTTP status, and license when available. URL errors are sanitized so credentials do not enter code, provenance, or run artifacts.
