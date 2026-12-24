@@ -52,9 +52,25 @@ Verification date: 2026-12-24 UTC. The following results cover MCP search, fetch
 
 Tectonic 0.17.0 was downloaded to a temporary directory only for verification. The TeX engine is not a Python dependency and must be installed in the production environment. The final run `f1-final-report` also returned `done` with BERT-ATTACK verified through Crossref HTTP 200.
 
+## F2/M2 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover paper mode, data-backed artifacts, integrity gates, the review loop, and PDF compilation with an external TeX engine.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F2 tests | `python -m pytest tests/test_pipeline.py tests/test_compiler.py tests/test_tools.py tests/test_e2e.py -vv` | 41 passed in 14.98s |
+| Full test suite | `python -m pytest tests -vv` | 98 passed in 19.79s |
+| Live paper | CLI `--live --mode paper --run-id f2-live-paper-final --data 1,2,3,4 --formats md,tex,pdf` | Status `done`; all gates passed; `paper.md`, `paper.tex`, and `paper.pdf` with `%PDF` header were created |
+| Data artifacts | `data/values.json`, SVG/PDF/PNG figures, `reproduce_figure.py`, Markdown/booktabs/CSV tables | Created from numeric input and reproducible |
+| Bibliography | `references.bib` and run manifest | Canonical references and verification status were recorded |
+| Review loop | `review/reviews.json` plus unresolved/resolved tests | Major comments return to the related section; notes are removed after gates pass; failed runs still record review items |
+| Reviewer regressions | TeX asset bypass, CLI data, demo PDF, figure reproduction, SVG fallback, and non-finite value tests | 41 focused tests passed; asset bypass variants were rejected |
+
+The template is a generic conference LaTeX template with a TeX denylist, not an official NeurIPS, ICML, ICLR, or IEEE template. CI tests use an injected `pdf_compiler` and do not require an external TeX engine. Live verification used Tectonic 0.17.0 in a temporary directory.
+
 ## Document and PDF audit
 
-The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 65 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
+The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 67 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
 
 | PDF | Pages | U+2014 | U+FFFD | Control characters | Text blocks outside page |
 |---|---:|---:|---:|---:|---:|
@@ -67,7 +83,7 @@ The previous checkpoint scanned 47 text files and six PDFs. In this session, the
 
 Total: 38 pages. This session's audit again found 0 U+2014, 0 U+FFFD, and 0 control characters in the text and metadata of all six PDFs. Contact sheets for all pages were visually inspected at the previous checkpoint. No clear clipping or garbled characters were seen. Some pages have large whitespace and small diagrams; this is recorded as a readability note for a later layout improvement, not as an extraction failure. Visual inspection and text-block-outside-page checks were not rerun in this session. A spelling error in Markdown and PDF was corrected to `parafrase` at the previous checkpoint; affected PDF pages were re-rendered and inspected. Character comparison against the backup confirmed that no other characters were lost.
 
-This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control characters in 65 text files and six PDFs. At the previous checkpoint, the bilingual structural check found the same number of sections, FR identifiers, and stages in Indonesian and English. Paraphrase was reviewed manually and structurally; this audit is not a formal plagiarism test or AI detector.
+This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control characters in 67 text files and six PDFs. At the previous checkpoint, the bilingual structural check found the same number of sections, FR identifiers, and stages in Indonesian and English. Paraphrase was reviewed manually and structurally; this audit is not a formal plagiarism test or AI detector.
 
 ## Unmet criteria
 

@@ -29,6 +29,14 @@ Contoh laporan live dengan screening dan ranking judul:
 PYTHONPATH=src python -m omniresearch.cli --live --topic "BERT" --run-id live-bert --output /tmp/omni-live-bert --max-sources 1 --candidate-limit 10 --formats md,pdf
 ```
 
+Contoh paper live dengan data dan ekspor TeX/PDF:
+
+```bash
+PYTHONPATH=src python -m omniresearch.cli --live --mode paper --topic "BERT" --run-id live-paper --output /tmp/omni-live-paper --data "1,2,3,4" --formats md,tex,pdf
+```
+
+Paper live memerlukan engine TeX untuk PDF dan dependensi `figures` untuk figure. Demo dan tes menggunakan compiler PDF injeksi.
+
 Runner live mencatat keputusan screening di `literature/screening.json`. Provenance pencarian saja tidak dianggap sebagai verifikasi sitasi. Sumber yang gagal verifikasi tetap dipertahankan agar gate dapat menolaknya.
 
 ## MCP F1

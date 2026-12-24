@@ -49,6 +49,16 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Selected sources that pass screening but fail verification remain in the run so the S11 gate can reject them. Screened artifacts do not enter `sources.json`, but remain recorded in `screening.json`.
 - The live CLI accepts `--max-sources` and `--candidate-limit`. Example commands and actual results are recorded in `docs/markdown/verification/acceptance-criteria.en.md` and its Indonesian version.
 
+## Paper mode F2
+
+- Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.
+- Paper S8 writes `data/values.json`, SVG/PDF/PNG figures, `figures/reproduce_figure.py`, `figures/figure.json`, and Markdown, booktabs, CSV, and JSON tables. Report mode can use a stdlib SVG fallback when the `figures` extra is unavailable.
+- The figure reproduction script is standalone, embeds the values passed to `make_figure`, and does not depend on the run layout or an `omniresearch` import.
+- `templates.py` renders the manuscript as a generic conference LaTeX document with a figure, booktabs table, and bibliography. Markdown table lines in sections are preserved as text. `manuscript/references.bib` contains canonical references and verification status.
+- Paper PDFs are compiled through `compile_tex_document` with confined figure and bibliography assets. Validation fails closed for whitespace or comment variants that could bypass the allowlist. Demos and tests inject `pdf_compiler`.
+- The review loop writes `review/reviews.json`. After gates pass, review notes are removed from sections and the manuscript, and TeX is regenerated after paraphrase. Failed runs still retain review items.
+- Demo and live CLI runs use the same `--data` option and accept only finite numbers. Paper mode requires `figures` dependencies for PDF/PNG figures and a TeX engine for the paper PDF.
+
 ## Exports
 
 Markdown and TeX are generated without additional dependencies. DOCX and PPTX use minimal implementations in `export.py`. PDF uses ReportLab when the optional `pdf` or `dev` dependency is installed. Minimal exports do not yet guarantee full academic layout for every document.

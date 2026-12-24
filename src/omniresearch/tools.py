@@ -1,8 +1,12 @@
 """Safe MVP tools and a canonical tool registry."""
 
 from dataclasses import dataclass, field
+from io import StringIO
 from pathlib import Path
 from typing import Any, Callable, Iterable
+import csv
+import json
+import math
 import re
 import statistics
 
@@ -100,51 +104,155 @@ def make_table(rows: list[dict[str, Any]], output_format: str = "markdown") -> s
             )
         return "\n".join(lines) + "\n"
     if output_format == "booktabs":
+        from .export import latex_escape
+
         lines = [
             "\\begin{table}",
             "\\centering",
             "\\begin{tabular}{" + "l" * len(headers) + "}",
             "\\toprule",
-            " & ".join(headers) + " \\\\",
+            " & ".join(latex_escape(str(header)) for header in headers) + " \\\\",
             "\\midrule",
         ]
         for row in rows:
-            lines.append(" & ".join(str(row.get(header, "")) for header in headers) + " \\\\")
+            lines.append(
+                " & ".join(latex_escape(str(row.get(header, ""))) for header in headers) + " \\\\"
+            )
         lines.extend(["\\bottomrule", "\\end{tabular}", "\\end{table}"])
         return "\n".join(lines) + "\n"
+    if output_format == "csv":
+        output = StringIO()
+        writer = csv.DictWriter(output, fieldnames=headers)
+        writer.writeheader()
+        writer.writerows(rows)
+        return output.getvalue()
     raise ValueError(f"unsupported table format: {output_format}")
 
 
-def make_figure(values: list[float], output_path: str | Path) -> dict[str, str]:
-    if not values:
-        raise ValueError("figure data must not be empty")
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _validate_numeric_values(values: list[float], label: str) -> None:
+    if any(not isinstance(value, (int, float)) for value in values):
+        raise TypeError(f"{label} values must be numeric")
+    if any(not math.isfinite(float(value)) for value in values):
+        raise ValueError(f"{label} values must be finite")
+
+
+def _fallback_svg(values: list[float]) -> str:
     width, height = 640, 360
-    minimum, maximum = min(values), max(values)
-    span = maximum - minimum or 1
+    low, high = min(values), max(values)
+    span = high - low or 1.0
     points = []
     for index, value in enumerate(values):
-        x = 50 + index * (width - 100) / max(1, len(values) - 1)
-        y = height - 50 - (value - minimum) * (height - 100) / span
+        x = 40 + 560 * index / max(len(values) - 1, 1)
+        y = 320 - 290 * (float(value) - low) / span
         points.append(f"{x:.2f},{y:.2f}")
-    svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
-        '<rect width="100%" height="100%" fill="white"/>'
-        '<line x1="50" y1="50" x2="50" y2="310" stroke="black"/>'
-        '<line x1="50" y1="310" x2="590" y2="310" stroke="black"/>'
-        f'<polyline points="{" ".join(points)}" fill="none" stroke="#1f77b4" stroke-width="2"/>'
-        "</svg>"
+    point_text = " ".join(points)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">\n'
+        '<rect width="100%" height="100%" fill="white"/>\n'
+        f'<polyline points="{point_text}" fill="none" stroke="#1f77b4" stroke-width="2"/>\n'
+        '</svg>\n'
     )
-    path.write_text(svg, encoding="utf-8")
-    return {"path": str(path), "format": "svg"}
+
+
+def _reproduction_script(path: Path, values: list[float], *, svg_only: bool) -> str:
+    values_literal = json.dumps(values)
+    output_literal = json.dumps(path.name)
+    if svg_only:
+        lines = [
+            "from pathlib import Path",
+            "",
+            f"values = {values_literal}",
+            f"output = Path(__file__).resolve().with_name({output_literal})",
+            "width, height = 640, 360",
+            "low, high = min(values), max(values)",
+            "span = high - low or 1.0",
+            "points = []",
+            "for index, value in enumerate(values):",
+            "    x = 40 + 560 * index / max(len(values) - 1, 1)",
+            "    y = 320 - 290 * (value - low) / span",
+            "    points.append(f'{x:.2f},{y:.2f}')",
+            "point_text = ' '.join(points)",
+            "svg = (",
+            "    f'<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" '",
+            "    f'viewBox=\"0 0 {width} {height}\">\\n'",
+            "    '<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\\n'",
+            "    f'<polyline points=\"{point_text}\" fill=\"none\" stroke=\"#1f77b4\" stroke-width=\"2\"/>\\n'",
+            "    '</svg>\\n'",
+            ")",
+            "output.write_text(svg, encoding='utf-8')",
+            "",
+        ]
+        return "\n".join(lines)
+    lines = [
+        "from pathlib import Path",
+        "from matplotlib.backends.backend_agg import FigureCanvasAgg",
+        "from matplotlib.figure import Figure",
+        "",
+        f"values = {values_literal}",
+        f"output = Path(__file__).resolve().with_name({output_literal})",
+        "figure = Figure(figsize=(6.4, 3.6))",
+        "FigureCanvasAgg(figure)",
+        "axis = figure.add_subplot(111)",
+        "axis.plot(range(1, len(values) + 1), values, marker='o')",
+        "axis.set_xlabel('Index')",
+        "axis.set_ylabel('Value')",
+        "axis.set_title('OmniResearch figure')",
+        "figure.tight_layout()",
+        "for suffix in ('.svg', '.pdf', '.png'):",
+        "    figure.savefig(output.with_suffix(suffix))",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def make_figure(
+    values: list[float], output_path: str | Path, *, require_full: bool = True
+) -> dict[str, str]:
+    if not values:
+        raise ValueError("figure data must not be empty")
+    _validate_numeric_values(values, "figure")
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from matplotlib.figure import Figure
+    except ImportError as exc:
+        if require_full:
+            raise RuntimeError("figure export requires matplotlib; install omniresearch[figures]") from exc
+        path.write_text(_fallback_svg(values), encoding="utf-8")
+        script = path.with_name("reproduce_figure.py")
+        script.write_text(_reproduction_script(path, values, svg_only=True), encoding="utf-8")
+        return {"path": str(path), "format": "svg", "script": str(script)}
+
+    figure = Figure(figsize=(6.4, 3.6))
+    FigureCanvasAgg(figure)
+    axis = figure.add_subplot(111)
+    axis.plot(range(1, len(values) + 1), values, marker="o")
+    axis.set_xlabel("Index")
+    axis.set_ylabel("Value")
+    axis.set_title("OmniResearch figure")
+    figure.tight_layout()
+    outputs = {}
+    for suffix in (".svg", ".pdf", ".png"):
+        target = path.with_suffix(suffix)
+        figure.savefig(target)
+        outputs[suffix] = target
+    script = path.with_name("reproduce_figure.py")
+    script.write_text(_reproduction_script(path, values, svg_only=False), encoding="utf-8")
+    return {
+        "path": str(path),
+        "format": "svg",
+        "pdf": str(outputs[".pdf"]),
+        "png": str(outputs[".png"]),
+        "script": str(script),
+    }
 
 
 def run_analysis(values: list[float]) -> dict[str, float | int]:
     if not values:
         raise ValueError("analysis data must not be empty")
-    if any(not isinstance(value, (int, float)) for value in values):
-        raise TypeError("analysis values must be numeric")
+    _validate_numeric_values(values, "analysis")
     return {
         "count": len(values),
         "sum": sum(values),

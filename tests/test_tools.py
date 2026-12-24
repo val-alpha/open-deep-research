@@ -1,4 +1,9 @@
+import builtins
+import subprocess
+import sys
 import zipfile
+
+import pytest
 
 from omniresearch.export import export_docx, export_pdf, export_pptx
 from omniresearch.tools import (
@@ -67,11 +72,16 @@ def test_table_figure_and_analysis(tmp_path):
     rows = [{"name": "A", "value": 1}, {"name": "B", "value": 2}]
     markdown = make_table(rows)
     booktabs = make_table(rows, output_format="booktabs")
+    csv_text = make_table(rows, output_format="csv")
     assert "| name | value |" in markdown
     assert "\\begin{table}" in booktabs
+    assert "name,value" in csv_text
     figure = make_figure([1, 2, 3], tmp_path / "figure.svg")
-    assert (tmp_path / "figure.svg").read_text(encoding="utf-8").startswith("<svg")
+    assert "<svg" in (tmp_path / "figure.svg").read_text(encoding="utf-8")
     assert figure["format"] == "svg"
+    assert (tmp_path / "figure.pdf").exists()
+    assert (tmp_path / "figure.png").exists()
+    assert (tmp_path / "reproduce_figure.py").exists()
     metrics = run_analysis([1, 2, 3])
     assert metrics["mean"] == 2
     assert metrics["count"] == 3
@@ -102,3 +112,46 @@ def test_registry_aliases_and_exports(tmp_path):
     with zipfile.ZipFile(pptx) as archive:
         assert "ppt/slides/slide2.xml" in archive.namelist()
     assert pdf.read_bytes().startswith(b"%PDF")
+
+
+def test_figure_reproduction_is_standalone_and_uses_passed_values(tmp_path):
+    output = tmp_path / "nested" / "custom.svg"
+    make_figure([4, 5, 6], output)
+    script = output.with_name("reproduce_figure.py")
+    script_text = script.read_text(encoding="utf-8")
+    assert "values = [4, 5, 6]" in script_text
+    assert "values.json" not in script_text
+
+    subprocess.run([sys.executable, str(script)], cwd=tmp_path, check=True)
+
+    assert output.exists()
+    assert output.with_suffix(".pdf").exists()
+    assert output.with_suffix(".png").exists()
+
+
+def test_figure_svg_fallback_without_matplotlib(tmp_path, monkeypatch):
+    original_import = builtins.__import__
+
+    def without_matplotlib(name, *args, **kwargs):
+        if name.startswith("matplotlib"):
+            raise ImportError("matplotlib unavailable")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_matplotlib)
+    output = tmp_path / "figure.svg"
+    figure = make_figure([1, 2], output, require_full=False)
+
+    assert "<svg" in output.read_text(encoding="utf-8")
+    assert "pdf" not in figure
+    assert not output.with_suffix(".pdf").exists()
+    subprocess.run([sys.executable, str(output.with_name("reproduce_figure.py"))], check=True)
+    with pytest.raises(RuntimeError, match="matplotlib"):
+        make_figure([1, 2], tmp_path / "full.svg")
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_analysis_and_figure_values_are_rejected(value, tmp_path):
+    with pytest.raises(ValueError, match="finite"):
+        run_analysis([value])
+    with pytest.raises(ValueError, match="finite"):
+        make_figure([value], tmp_path / "figure.svg")

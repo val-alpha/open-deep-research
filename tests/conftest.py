@@ -39,15 +39,16 @@ def offline_verifier():
 
 @pytest.fixture
 def pipeline_factory(offline_verifier):
+    from omniresearch.export import export_pdf_base64
     from omniresearch.pipeline import ResearchPipeline
 
+    def fake_pdf_compiler(source, **kwargs):
+        return {"status": "success", "pdf_base64": export_pdf_base64(kwargs.get("markdown", source))}
+
     def factory(store, context, **kwargs):
-        return ResearchPipeline(
-            store,
-            context,
-            citation_verifier=offline_verifier,
-            **kwargs,
-        )
+        kwargs.setdefault("pdf_compiler", fake_pdf_compiler)
+        kwargs.setdefault("citation_verifier", offline_verifier)
+        return ResearchPipeline(store, context, **kwargs)
 
     return factory
 

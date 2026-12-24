@@ -16,9 +16,13 @@ from typing import Any, Callable
 EngineRunner = Callable[..., Any]
 _ENGINE_NAMES = {"tectonic", "pdflatex", "xelatex", "lualatex"}
 _UNSAFE_TEX = re.compile(
-    r"\\(?:input|include|includegraphics|read|openin|openout|write|immediate|special|write18|ShellEscape|system|csname|endcsname)\b",
+    r"\\(?:input|include|read|openin|openout|write|immediate|special|write18|ShellEscape|system|csname|endcsname)\b",
     re.IGNORECASE,
 )
+_GRAPHICS = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
+_BIBLIOGRAPHY = re.compile(r"\\bibliography\{([^}]+)\}")
+_GRAPHICS_COMMAND = re.compile(r"\\includegraphics\b")
+_BIBLIOGRAPHY_COMMAND = re.compile(r"\\bibliography\b")
 
 
 def _resolve_engine(engine: str | None, runner: EngineRunner | None) -> str | None:
@@ -40,6 +44,26 @@ def _command(engine: str) -> list[str]:
     if "tectonic" in Path(engine).name.lower():
         return [engine, "main.tex"]
     return [engine, "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", "main.tex"]
+
+
+def _validate_asset_references(source: str, assets: dict[str, Path] | None) -> bool:
+    allowed = set((assets or {}).keys())
+    graphics_commands = list(_GRAPHICS_COMMAND.finditer(source))
+    graphics_references = list(_GRAPHICS.finditer(source))
+    if len(graphics_commands) != len(graphics_references):
+        return False
+    for match in graphics_references:
+        if match.group(1) not in allowed:
+            return False
+    bibliography_commands = list(_BIBLIOGRAPHY_COMMAND.finditer(source))
+    bibliography_references = list(_BIBLIOGRAPHY.finditer(source))
+    if len(bibliography_commands) != len(bibliography_references):
+        return False
+    for match in bibliography_references:
+        name = match.group(1)
+        if name not in allowed and f"{name}.bib" not in allowed:
+            return False
+    return True
 
 
 def _kill_process_tree(process: subprocess.Popen) -> None:
@@ -93,8 +117,13 @@ def compile_tex_document(
     max_retries: int = 3,
     timeout: float = 60.0,
     runner: EngineRunner | None = None,
+    assets: dict[str, Path] | None = None,
+    markdown: str | None = None,
 ) -> dict[str, Any]:
-    """Normalize and compile TeX without writing outside a temporary directory."""
+    """Normalize and compile TeX without writing outside a temporary directory.
+
+    ``markdown`` is optional source metadata for alternative demo compilers.
+    """
 
     from .tools import compile_tex
 
@@ -114,6 +143,15 @@ def compile_tex_document(
             "errors": [{
                 "stage": "unsafe_tex",
                 "message": "TeX contains disabled file access or shell commands",
+            }],
+        }
+
+    if not _validate_asset_references(source, assets):
+        return {
+            **base,
+            "errors": [{
+                "stage": "unsafe_tex",
+                "message": "graphics or bibliography path is not present in assets",
             }],
         }
 
@@ -142,7 +180,22 @@ def compile_tex_document(
 
     try:
         with tempfile.TemporaryDirectory(prefix="omniresearch-tex-") as temporary:
-            work_dir = Path(temporary)
+            work_dir = Path(temporary).resolve()
+            for relative, source_path in (assets or {}).items():
+                destination = (work_dir / relative).resolve()
+                if destination != work_dir and work_dir not in destination.parents:
+                    return {
+                        **base,
+                        "errors": [{"stage": "assets", "message": "asset path escapes the build directory"}],
+                    }
+                source = Path(source_path)
+                if not source.is_file():
+                    return {
+                        **base,
+                        "errors": [{"stage": "assets", "message": f"asset not found: {relative}"}],
+                    }
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
             (work_dir / "main.tex").write_text(normalized["tex"], encoding="utf-8")
             command = _command(engine_path)
             if runner is not None:

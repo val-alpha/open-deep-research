@@ -139,6 +139,7 @@ class LiveResearchRunner:
         max_sources: int = 2,
         candidate_limit: int = 10,
         relevance_threshold: float = 0.5,
+        data: Iterable[float] | None = None,
     ) -> None:
         if max_sources < 1:
             raise ValueError("max_sources must be positive")
@@ -150,6 +151,7 @@ class LiveResearchRunner:
         self.max_sources = max_sources
         self.candidate_limit = candidate_limit
         self.relevance_threshold = relevance_threshold
+        self.data = list(data or [])
 
     def _verify(self, source: SourceRecord) -> dict[str, Any]:
         return verify_citation(source, adapters=self.adapters)
@@ -234,7 +236,7 @@ class LiveResearchRunner:
             ],
             "numeric_claims": [{"value": len(checked_sources), "provenance": "literature/sources.json"}],
             "retrieval_errors": errors,
-            "data": [],
+            "data": self.data,
             "result_fitness": True,
         }
 

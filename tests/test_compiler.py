@@ -108,3 +108,47 @@ def test_compile_tex_document_rejects_csname_commands():
 def test_mcp_compile_rejects_client_numeric_bounds():
     with pytest.raises(TypeError):
         compile_tex_tool("Hello", timeout=10**9)
+
+
+def test_compile_tex_document_allows_declared_assets(tmp_path):
+    figure = tmp_path / "figure.pdf"
+    export_pdf("Figure", figure)
+    bibliography = tmp_path / "references.bib"
+    bibliography.write_text("@misc{example, title={Example}}\n", encoding="utf-8")
+
+    def runner(command, cwd, timeout):
+        assert (cwd / "figures" / "figure.pdf").exists()
+        assert (cwd / "references.bib").exists()
+        return successful_runner(command, cwd, timeout)
+
+    source = "\\documentclass{article}\n\\begin{document}\n\\includegraphics{figures/figure.pdf}\n\\bibliography{references}\n\\end{document}\n"
+    result = compile_tex_document(
+        source,
+        runner=runner,
+        assets={"figures/figure.pdf": figure, "references.bib": bibliography},
+    )
+
+    assert result["status"] == "success"
+
+
+def test_compile_tex_document_rejects_undeclared_graphics():
+    result = compile_tex_document("\\includegraphics{figures/figure.pdf}", runner=successful_runner)
+
+    assert result["status"] == "error"
+    assert result["errors"][0]["stage"] == "unsafe_tex"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "\\includegraphics {/etc/secret.pdf}",
+        "\\includegraphics[width=1cm] {/etc/secret.pdf}",
+        "\\includegraphics% comment\n{/etc/secret.pdf}",
+        "\\bibliography {/etc/secret}",
+    ],
+)
+def test_compile_tex_document_rejects_asset_command_bypasses(source):
+    result = compile_tex_document(source, runner=successful_runner)
+
+    assert result["status"] == "error"
+    assert result["errors"][0]["stage"] == "unsafe_tex"

@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
+from .export import export_pdf_base64
 from .pipeline import ResearchPipeline
 from .research import LiveResearchRunner
 from .spec import BudgetSpec, ResearchSpec, SectionSpec
@@ -32,6 +34,23 @@ def _formats(value: str | None) -> list[str] | None:
     return formats or None
 
 
+def _numbers(value: str | None) -> list[float] | None:
+    if value is None:
+        return None
+    try:
+        values = [float(item.strip()) for item in value.split(",") if item.strip()]
+    except ValueError as exc:
+        raise ValueError("data must be comma-separated numbers") from exc
+    if not all(math.isfinite(item) for item in values):
+        raise ValueError("data must contain only finite numbers")
+    return values
+
+
+def _demo_pdf_compiler(source: str, **kwargs) -> dict:
+    markdown = kwargs.get("markdown", source)
+    return {"status": "success", "pdf_base64": export_pdf_base64(markdown)}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run an OmniResearch report or MVP demo")
     parser.add_argument("--mode", choices=["report", "paper", "journal"], default="report")
@@ -42,20 +61,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--live", action="store_true", help="Use live metadata adapters for a report")
     parser.add_argument("--max-sources", type=int, default=2)
     parser.add_argument("--candidate-limit", type=int, default=10, help="Records requested per adapter before screening")
+    parser.add_argument("--data", default=None, help="Comma-separated numeric values for paper mode")
     args = parser.parse_args(argv)
-    if args.live and args.mode != "report":
-        parser.error("--live currently supports report mode only")
+    if args.live and args.mode == "paper" and not args.data:
+        parser.error("--live paper requires --data")
     spec = demo_spec(args.run_id, args.mode, args.topic)
     formats = _formats(args.formats)
     try:
+        data = _numbers(args.data)
         if args.live:
             result = LiveResearchRunner(
                 max_sources=args.max_sources,
                 candidate_limit=args.candidate_limit,
+                data=data,
             ).run(
                 spec,
                 Path(args.output),
-                export_formats=formats or ["md", "pdf"],
+                export_formats=formats or (["md", "tex", "pdf"] if args.mode == "paper" else ["md", "pdf"]),
             )
         else:
             verified_source = {
@@ -70,17 +92,22 @@ def main(argv: list[str] | None = None) -> int:
                     "method": "demo_fixture",
                 },
             }
+            demo_data = data if data is not None else [1, 2, 3]
             context = {
                 "sources": [verified_source],
                 "citations": [verified_source],
-                "numeric_claims": [{"value": 3, "provenance": "analysis/metrics.json"}],
+                "numeric_claims": [{"value": demo_data[-1] if demo_data else 0, "provenance": "analysis/metrics.json"}],
                 "claims": [{"text": "Example claim", "evidence_artifact": "analysis/metrics.json"}],
-                "data": [1, 2, 3],
+                "data": demo_data,
                 "result_fitness": True,
             }
             if formats is not None:
                 context["export_formats"] = formats
-            result = ResearchPipeline(ArtifactStore(Path(args.output)), context).run(spec)
+            result = ResearchPipeline(
+                ArtifactStore(Path(args.output)),
+                context,
+                pdf_compiler=_demo_pdf_compiler,
+            ).run(spec)
     except Exception as exc:
         print(json.dumps({"status": "failed", "error": str(exc)}, indent=2))
         return 1

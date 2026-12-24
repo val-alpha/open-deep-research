@@ -52,9 +52,25 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup MCP search, fetch, c
 
 Tectonic 0.17.0 diunduh ke folder sementara hanya untuk verifikasi. Engine TeX bukan dependensi Python dan harus dipasang pada environment produksi. Run final `f1-final-report` juga berstatus `done` dengan `BERT-ATTACK` terverifikasi melalui Crossref HTTP 200.
 
+## Pembaruan verifikasi F2/M2
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup paper mode, artifact berbasis data, integrity gate, review loop, dan kompilasi PDF dengan engine TeX eksternal.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F2 | `python -m pytest tests/test_pipeline.py tests/test_compiler.py tests/test_tools.py tests/test_e2e.py -vv` | 41 passed in 14.98s |
+| Tes lengkap | `python -m pytest tests -vv` | 98 passed in 19.79s |
+| Paper live | CLI `--live --mode paper --run-id f2-live-paper-final --data 1,2,3,4 --formats md,tex,pdf` | Status `done`; seluruh gate lulus; `paper.md`, `paper.tex`, dan `paper.pdf` dengan header `%PDF` terbentuk |
+| Artifact data | `data/values.json`, figure SVG/PDF/PNG, `reproduce_figure.py`, tabel Markdown/booktabs/CSV | Terbentuk dari input numerik dan dapat direproduksi |
+| Bibliografi | `references.bib` dan manifest run | Referensi kanonik serta status verifikasi tercatat |
+| Review loop | `review/reviews.json` dan tes unresolved/resolved | Major comment kembali ke section terkait; catatan dihapus setelah gate lulus; run gagal tetap mencatat review item |
+| Regresi reviewer | Tes bypass aset TeX, CLI data, PDF demo, reproduksi figure, fallback SVG, dan nilai non-finite | 41 tes fokus lulus; variasi bypass aset ditolak |
+
+Template yang digunakan adalah konferensi LaTeX generik dengan denylist TeX, bukan template resmi NeurIPS, ICML, ICLR, atau IEEE. Tes CI memakai `pdf_compiler` injeksi dan tidak memerlukan engine TeX eksternal. Verifikasi live memakai Tectonic 0.17.0 di folder sementara.
+
 ## Audit dokumen dan PDF
 
-Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 65 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
+Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 67 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
 
 | PDF | Halaman | U+2014 | U+FFFD | Control characters | Text block di luar halaman |
 |---|---:|---:|---:|---:|---:|
@@ -67,7 +83,7 @@ Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit u
 
 Total: 38 halaman. Audit sesi ini kembali menemukan 0 U+2014, 0 U+FFFD, dan 0 control character pada teks serta metadata keenam PDF. Contact sheet seluruh halaman telah diperiksa secara visual pada checkpoint sebelumnya. Tidak terlihat clipping atau karakter rusak yang jelas. Beberapa halaman memiliki whitespace besar dan diagram kecil; ini dicatat sebagai catatan keterbacaan untuk perbaikan layout berikutnya, bukan sebagai kegagalan ekstraksi. Inspeksi visual dan pemeriksaan text block di luar halaman tidak dijalankan ulang pada sesi ini. Ejaan yang salah pada Markdown dan PDF sudah diperbaiki menjadi `parafrase`; halaman PDF yang terpengaruh telah dirender ulang dan diperiksa pada checkpoint sebelumnya. Perbandingan karakter terhadap backup menunjukkan tidak ada karakter lain yang hilang.
 
-Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character pada 65 file teks serta enam PDF. Pada checkpoint sebelumnya, pemeriksaan struktur bilingual menemukan jumlah bagian, FR, dan tahap yang sama pada versi Indonesia dan Inggris. Parafrase diperiksa secara manual dan struktural; audit ini bukan tes plagiarisme formal atau detektor AI.
+Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character pada 67 file teks serta enam PDF. Pada checkpoint sebelumnya, pemeriksaan struktur bilingual menemukan jumlah bagian, FR, dan tahap yang sama pada versi Indonesia dan Inggris. Parafrase diperiksa secara manual dan struktural; audit ini bukan tes plagiarisme formal atau detektor AI.
 
 ## Kriteria yang belum terpenuhi
 

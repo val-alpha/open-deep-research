@@ -1,8 +1,26 @@
 """Minimal export helpers for Markdown, TeX, DOCX, PPTX, and optional PDF."""
 
+import base64
 from pathlib import Path
+import tempfile
 from xml.sax.saxutils import escape
 import zipfile
+
+
+def latex_escape(text: str) -> str:
+    replacements = {
+        "\\": r"\textbackslash{}",
+        "&": r"\&",
+        "%": r"\%",
+        "$": r"\$",
+        "#": r"\#",
+        "_": r"\_",
+        "{": r"\{",
+        "}": r"\}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+    }
+    return "".join(replacements.get(char, char) for char in text)
 
 
 def wrap_tex(markdown: str) -> str:
@@ -105,3 +123,10 @@ def export_pdf(text: str, destination: str | Path) -> Path:
     document = SimpleDocTemplate(str(path), pagesize=A4)
     document.build(story)
     return path
+
+
+def export_pdf_base64(text: str) -> str:
+    with tempfile.TemporaryDirectory(prefix="omniresearch-pdf-") as temporary:
+        path = Path(temporary) / "paper.pdf"
+        export_pdf(text, path)
+        return base64.b64encode(path.read_bytes()).decode("ascii")

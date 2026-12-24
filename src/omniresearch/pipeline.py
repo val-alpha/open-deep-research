@@ -1,12 +1,16 @@
 """Canonical S0-S15 research pipeline for the OmniResearch MVP."""
 
+import base64
 import json
 from pathlib import Path
 from typing import Any, Callable
 
 from .budget import BudgetTracker
+from .compiler import compile_tex_document
 from .export import export_docx, export_pdf, export_pptx, wrap_tex
+from .references import sources_to_bib
 from .spec import ResearchSpec
+from .templates import render_conference_tex
 from .store import ArtifactStore
 from .tools import (
     SourceRecord,
@@ -50,11 +54,13 @@ class ResearchPipeline:
         context: dict[str, Any] | None = None,
         max_review_rounds: int = 3,
         citation_verifier: Callable[[Any], dict[str, Any]] | None = None,
+        pdf_compiler: Callable[..., dict[str, Any]] | None = None,
     ) -> None:
         self.store = store
         self.context = context or {}
         self.max_review_rounds = max_review_rounds
         self.citation_verifier = citation_verifier or verify_citation
+        self.pdf_compiler = pdf_compiler or compile_tex_document
         self.review_rounds = 0
         self.spec: ResearchSpec | None = None
         self.budget: BudgetTracker | None = None
@@ -203,25 +209,112 @@ class ResearchPipeline:
         self._write("analysis/metrics.json", json.dumps(metrics, indent=2), "S7", "json")
 
     def _figures_tables(self) -> None:
+        assert self.spec is not None
         data = self.context.get("data", [])
         rows = [{"index": index, "value": value} for index, value in enumerate(data, 1)]
+        self.context["table_rows"] = rows
+        self._write("data/values.json", json.dumps({"values": data}, indent=2), "S8", "json")
         self._write("figures/table.md", make_table(rows), "S8")
+        self._write("figures/table.tex", make_table(rows, "booktabs"), "S8", "tex")
+        self._write("figures/table.csv", make_table(rows, "csv"), "S8", "csv")
+        table = {
+            "path": "figures/table.tex",
+            "data_artifact": "data/values.json",
+            "caption": f"Data table for {self.spec.topic}",
+        }
+        self._write("figures/table.json", json.dumps(table, indent=2), "S8", "json")
+        self.context["table"] = table
         if data:
             run_dir = self.store.root / self.spec.run_id
-            figure = make_figure(data, run_dir / "figures/figure.svg")
-            self.store.register_artifact(self.spec.run_id, "figures/figure.svg", "S8", "svg")
+            make_figure(
+                data,
+                run_dir / "figures/figure.svg",
+                require_full=self.spec.mode == "paper",
+            )
+            figure = {
+                "run_id": self.spec.run_id,
+                "path": "figures/figure.svg",
+                "script_path": "figures/reproduce_figure.py",
+                "data_artifact": "data/values.json",
+                "caption": f"Figure for {self.spec.topic}",
+            }
+            for key, relative in (("pdf", "figures/figure.pdf"), ("png", "figures/figure.png")):
+                if (run_dir / relative).is_file():
+                    figure[key] = relative
+            self._write("figures/figure.json", json.dumps(figure, indent=2), "S8", "json")
+            for relative, kind in [
+                ("figures/figure.svg", "svg"),
+                ("figures/figure.pdf", "pdf"),
+                ("figures/figure.png", "png"),
+                ("figures/reproduce_figure.py", "py"),
+            ]:
+                if (run_dir / relative).is_file():
+                    self.store.register_artifact(self.spec.run_id, relative, "S8", kind)
             self.context["figure"] = figure
         else:
             self._write("figures/figure.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"></svg>', "S8", "svg")
+            self.context["figure"] = None
+
+    @staticmethod
+    def _strip_review_notes(content: str) -> str:
+        return "".join(
+            line
+            for line in content.splitlines(keepends=True)
+            if not line.lstrip().startswith("> Review note:")
+        )
+
+    def _review_section_ids(self, comments: str) -> list[str]:
+        assert self.spec is not None
+        lowered = comments.lower()
+        preferred = "method" if any(word in lowered for word in ("number", "numeric", "result")) else "intro"
+        section_ids = {section.id for section in self.spec.sections}
+        if preferred in section_ids:
+            return [preferred]
+        return [self.spec.sections[0].id]
 
     def _section_writing(self) -> None:
         assert self.spec is not None
         drafts = self.context.get("section_drafts", {})
+        comments = self.context.get("review_comments", "")
+        for section_id in drafts:
+            drafts[section_id] = self._strip_review_notes(drafts[section_id])
+        if comments:
+            reviews = self.context.setdefault("reviews", [])
+            for section_id in self._review_section_ids(comments):
+                section = next(item for item in self.spec.sections if item.id == section_id)
+                content = drafts.get(section.id, f"# {section.title}\n\n{self.spec.topic}\n")
+                if comments not in content:
+                    drafts[section.id] = content + f"\n\n> Review note: {comments}\n"
+                if not any(
+                    item.get("section") == section_id and item.get("comment") == comments
+                    for item in reviews
+                ):
+                    reviews.append({
+                        "run_id": self.spec.run_id,
+                        "reviewer": "deterministic-reviewer",
+                        "severity": "major",
+                        "section": section_id,
+                        "comment": comments,
+                        "resolved": False,
+                    })
+            self.context["section_drafts"] = drafts
+            self._write("review/reviews.json", json.dumps(reviews, indent=2), "S9", "json")
         for section in self.spec.sections:
             content = drafts.get(section.id, f"# {section.title}\n\n{self.spec.topic}\n")
             self._write(f"sections/{section.id}.md", content, "S9")
 
-    def _assemble(self) -> None:
+    def _paper_tex(self, markdown: str) -> str:
+        assert self.spec is not None
+        return render_conference_tex(
+            markdown,
+            title=self.spec.topic,
+            figure=self.context.get("figure"),
+            table=self.context.get("table"),
+            table_rows=self.context.get("table_rows", []),
+            references=bool(self.context.get("sources")),
+        )
+
+    def _assemble(self, stage: str = "S10") -> None:
         assert self.spec is not None
         drafts = self.context.get("section_drafts", {})
         parts = []
@@ -230,8 +323,14 @@ class ResearchPipeline:
         if self.context.get("references_block"):
             parts.append(self.context["references_block"])
         self.manuscript = "\n\n".join(parts)
-        self._write("manuscript/paper.md", self.manuscript, "S10")
-        self._write("manuscript/paper.tex", wrap_tex(self.manuscript), "S10", "tex")
+        self._write("manuscript/paper.md", self.manuscript, stage)
+        if self.spec.mode == "paper":
+            sources = self.context.get("sources", [])
+            self._write("manuscript/references.bib", sources_to_bib(sources), stage)
+            self.context["final_tex"] = self._paper_tex(self.manuscript)
+            self._write("manuscript/paper.tex", self.context["final_tex"], stage, "tex")
+        else:
+            self._write("manuscript/paper.tex", wrap_tex(self.manuscript), stage, "tex")
 
     def _integrity_gates(self) -> None:
         citations = self.context.get("citations", self.context.get("sources", []))
@@ -244,6 +343,13 @@ class ResearchPipeline:
             claim for claim in self.context.get("claims", []) if not claim.get("evidence_artifact")
         ]
         result_fitness = bool(self.context.get("result_fitness", True))
+        if self.spec and self.spec.mode == "paper":
+            result_fitness = result_fitness and all([
+                self.context.get("data"),
+                self.context.get("figure"),
+                self.context.get("table"),
+                self.context.get("sources"),
+            ])
         gates = {
             "citation": {"passed": not citation_failures, "failures": citation_failures},
             "numeric": {"passed": not numeric_failures, "failures": numeric_failures},
@@ -262,19 +368,42 @@ class ResearchPipeline:
             failures.append("result does not fit requested mode")
         if failures:
             raise GateFailed("; ".join(failures))
+        self.context["review_comments"] = ""
 
     def _review_loop(self) -> None:
-        comments = self.context.get("review_comments", "No major comments")
-        self._write("review/review_report.md", f"# Review report\n\n{comments}\n", "S12")
+        assert self.spec is not None
+        comments = self.context.get("review_comments", "")
+        reviews = self.context.get("reviews", [])
+        if not comments and reviews:
+            for item in reviews:
+                item["resolved"] = True
+            drafts = self.context.get("section_drafts", {})
+            for section_id in drafts:
+                drafts[section_id] = self._strip_review_notes(drafts[section_id])
+            self.context["section_drafts"] = drafts
+            for section in self.spec.sections:
+                content = drafts.get(section.id, f"# {section.title}\n\n{self.spec.topic}\n")
+                self._write(f"sections/{section.id}.md", content, "S12")
+            self._assemble(stage="S12")
+        self._write("review/reviews.json", json.dumps(reviews, indent=2), "S12", "json")
+        report = comments or "No major comments"
+        self._write("review/review_report.md", f"# Review report\n\n{report}\n", "S12")
 
     def _style_paraphrase(self) -> None:
+        assert self.spec is not None
         self.manuscript = naturalize_text(self.manuscript)
         self.context["final_markdown"] = self.manuscript
         self._write("manuscript/paper.natural.md", self.manuscript, "S13")
+        if self.spec.mode == "paper":
+            self.context["final_tex"] = self._paper_tex(self.manuscript)
+            self._write("manuscript/paper.tex", self.context["final_tex"], "S13", "tex")
 
     def _export(self) -> None:
         assert self.spec is not None and self.budget is not None
         final_markdown = self.context.get("final_markdown", self.manuscript)
+        final_tex = self.context.get("final_tex") if self.spec.mode == "paper" else None
+        if final_tex is None:
+            final_tex = wrap_tex(final_markdown)
         formats = self.context.get("export_formats")
         if formats is None:
             formats = ["md", "tex"] if self.spec.mode == "report" else ["md", "tex", "pdf", "docx", "pptx"]
@@ -285,7 +414,7 @@ class ResearchPipeline:
             if output_format == "md":
                 self._write("export/paper.md", final_markdown, "S14")
             elif output_format == "tex":
-                self._write("export/paper.tex", wrap_tex(final_markdown), "S14", "tex")
+                self._write("export/paper.tex", final_tex, "S14", "tex")
             elif output_format == "docx":
                 target = export_dir / "paper.docx"
                 export_docx(final_markdown, target)
@@ -296,7 +425,19 @@ class ResearchPipeline:
                 self.store.register_artifact(self.spec.run_id, "export/slides.pptx", "S14", "pptx")
             elif output_format == "pdf":
                 target = export_dir / "paper.pdf"
-                export_pdf(final_markdown, target)
+                if self.spec.mode == "paper":
+                    assets = {}
+                    if self.context.get("figure"):
+                        assets["figures/figure.pdf"] = run_dir / "figures/figure.pdf"
+                    bibliography = run_dir / "manuscript/references.bib"
+                    if bibliography.is_file():
+                        assets["references.bib"] = bibliography
+                    result = self.pdf_compiler(final_tex, assets=assets, markdown=final_markdown)
+                    if result.get("status") != "success":
+                        raise ValueError(f"TeX compilation failed: {result.get('errors')}")
+                    target.write_bytes(base64.b64decode(result["pdf_base64"]))
+                else:
+                    export_pdf(final_markdown, target)
                 self.store.register_artifact(self.spec.run_id, "export/paper.pdf", "S14", "pdf")
             else:
                 raise ValueError(f"unsupported export format: {output_format}")

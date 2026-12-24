@@ -35,6 +35,16 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 
 `ArtifactStore` membuat direktori run, menulis artefak, menghitung SHA-256, dan mencegah path traversal. `BudgetTracker` menolak pelampauan batas USD atau token. Gate S11 menghasilkan `audit/gates.json`; kegagalan dapat memicu review loop sebelum run dinyatakan gagal.
 
+## Paper mode F2
+
+- Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
+- Paper S8 menulis `data/values.json`, figure SVG/PDF/PNG, `figures/reproduce_figure.py`, `figures/figure.json`, serta tabel Markdown, booktabs, CSV, dan JSON. Report mode dapat memakai fallback SVG stdlib bila dependensi `figures` tidak tersedia.
+- Script reproduksi figure mandiri, memakai nilai yang benar-benar diberikan ke `make_figure`, dan tidak bergantung pada layout run atau impor `omniresearch`.
+- `templates.py` merender manuscript menjadi konferensi LaTeX generik dengan figure, table booktabs, dan bibliography. Baris tabel Markdown di section dipertahankan sebagai teks. `manuscript/references.bib` berisi referensi kanonik dan status verifikasi.
+- PDF paper dikompilasi melalui `compile_tex_document` dengan asset figure dan bibliography yang dibatasi. Validasi gagal tertutup untuk variasi spasi atau komentar yang dapat melewati allowlist. Demo dan tes memakai `pdf_compiler` injeksi.
+- Review loop menulis `review/reviews.json`. Setelah gate lulus, catatan review dihapus dari section dan manuscript, lalu TeX diregenerasi setelah paraphrase. Run gagal tetap menyimpan review item.
+- CLI demo dan live memakai `--data` yang sama, hanya menerima angka finite. Paper memerlukan dependensi `figures` untuk PDF/PNG figure dan engine TeX untuk PDF paper.
+
 ## Ekspor
 
 Markdown dan TeX dihasilkan tanpa dependensi tambahan. DOCX dan PPTX memakai implementasi minimal dalam `export.py`. PDF menggunakan ReportLab bila dependensi optional `pdf` atau `dev` terpasang. Ekspor minimal belum menjamin tata letak akademik penuh untuk semua dokumen.

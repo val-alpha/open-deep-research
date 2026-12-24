@@ -23,6 +23,20 @@ def test_paper_export_and_journal_prisma(spec_factory, valid_context, tmp_path, 
     assert paper["status"] == "done"
     for name in ("paper.pdf", "paper.docx", "slides.pptx"):
         assert (tmp_path / "paper" / "paper" / "export" / name).exists()
+    run_dir = tmp_path / "paper" / "paper"
+    for name in (
+        "figure.svg", "figure.pdf", "figure.png", "reproduce_figure.py",
+        "table.md", "table.tex", "table.csv", "figure.json", "table.json",
+    ):
+        assert (run_dir / "figures" / name).exists()
+    assert (run_dir / "data" / "values.json").exists()
+    bibliography = (run_dir / "manuscript" / "references.bib").read_text(encoding="utf-8")
+    assert "10.0000/example" in bibliography
+    tex = (run_dir / "manuscript" / "paper.tex").read_text(encoding="utf-8")
+    assert "\\begin{figure}" in tex
+    assert "\\begin{table}" in tex
+    assert "\\bibliography{references}" in tex
+    assert (run_dir / "export" / "paper.tex").exists()
     journal = pipeline_factory(ArtifactStore(tmp_path / "journal"), copy.deepcopy(valid_context)).run(
         spec_factory(run_id="journal", mode="journal")
     )
@@ -73,3 +87,106 @@ def test_budget_hard_stop(spec_factory, valid_context, tmp_path, pipeline_factor
     result = pipeline_factory(ArtifactStore(tmp_path), copy.deepcopy(valid_context)).run(spec)
     assert result["status"] == "failed"
     assert result["failed_stage"] == "S0"
+
+
+def test_paper_requires_data_for_result_fitness(spec_factory, valid_context, tmp_path, pipeline_factory):
+    context = copy.deepcopy(valid_context)
+    context["data"] = []
+    context["export_formats"] = ["md", "tex"]
+
+    result = pipeline_factory(ArtifactStore(tmp_path), context, max_review_rounds=0).run(
+        spec_factory(run_id="paper-no-data", mode="paper")
+    )
+
+    assert result["status"] == "failed"
+    assert result["failed_stage"] == "S11"
+    gates = json.loads((tmp_path / "paper-no-data" / "audit" / "gates.json").read_text(encoding="utf-8"))
+    assert gates["result_fitness"]["passed"] is False
+
+
+def test_review_loop_records_unresolved_and_resolved_items(spec_factory, valid_context, tmp_path, pipeline_factory):
+    failing_context = copy.deepcopy(valid_context)
+    failing_context["citations"] = [{"title": "Unverified", "verified": False}]
+    failing_context["export_formats"] = ["md", "tex"]
+    failed = pipeline_factory(
+        ArtifactStore(tmp_path / "review-failed"),
+        failing_context,
+        max_review_rounds=1,
+    ).run(spec_factory(run_id="review-failed", mode="paper"))
+
+    assert failed["status"] == "failed"
+    run_dir = tmp_path / "review-failed" / "review-failed"
+    reviews = json.loads((run_dir / "review" / "reviews.json").read_text(encoding="utf-8"))
+    assert reviews[0]["severity"] == "major"
+    assert reviews[0]["resolved"] is False
+    intro = (run_dir / "sections" / "intro.md").read_text(encoding="utf-8")
+    assert "Review note" in intro
+
+    resolved_context = copy.deepcopy(valid_context)
+    resolved_context["reviews"] = [{
+        "run_id": "review-resolved",
+        "reviewer": "deterministic-reviewer",
+        "severity": "major",
+        "section": "intro",
+        "comment": "old comment",
+        "resolved": False,
+    }]
+    resolved_context["export_formats"] = ["md", "tex"]
+    resolved = pipeline_factory(ArtifactStore(tmp_path / "review-resolved"), resolved_context).run(
+        spec_factory(run_id="review-resolved", mode="paper")
+    )
+
+    assert resolved["status"] == "done"
+    resolved_reviews = json.loads(
+        (tmp_path / "review-resolved" / "review-resolved" / "review" / "reviews.json").read_text(encoding="utf-8")
+    )
+    assert resolved_reviews[0]["resolved"] is True
+
+
+def test_successful_review_removes_notes_from_shipped_artifacts(spec_factory, valid_context, tmp_path, pipeline_factory):
+    calls = {"count": 0}
+
+    def fail_once(value):
+        calls["count"] += 1
+        return {"status": "not_found" if calls["count"] == 1 else "verified"}
+
+    context = copy.deepcopy(valid_context)
+    context["citations"] = [{"title": "Unverified", "verified": False}]
+    context["export_formats"] = ["md", "tex"]
+    result = pipeline_factory(
+        ArtifactStore(tmp_path / "review-recovered"),
+        context,
+        max_review_rounds=1,
+        citation_verifier=fail_once,
+    ).run(spec_factory(run_id="review-recovered", mode="paper"))
+
+    assert result["status"] == "done"
+    run_dir = tmp_path / "review-recovered" / "review-recovered"
+    reviews = json.loads((run_dir / "review" / "reviews.json").read_text(encoding="utf-8"))
+    assert reviews[0]["resolved"] is True
+    for relative in (
+        "sections/intro.md",
+        "manuscript/paper.md",
+        "manuscript/paper.tex",
+        "export/paper.md",
+        "export/paper.tex",
+    ):
+        assert "Review note" not in (run_dir / relative).read_text(encoding="utf-8")
+
+
+def test_paper_tex_is_regenerated_after_paraphrase(spec_factory, valid_context, tmp_path, pipeline_factory):
+    context = copy.deepcopy(valid_context)
+    context["section_drafts"] = {
+        "intro": "# Introduction\n\nA claim \u2014 with dash",
+        "method": "# Method\n\nA method \u2014 with dash",
+    }
+    context["export_formats"] = ["md", "tex"]
+    result = pipeline_factory(ArtifactStore(tmp_path / "paraphrase"), context).run(
+        spec_factory(run_id="paraphrase", mode="paper")
+    )
+
+    assert result["status"] == "done"
+    tex = (tmp_path / "paraphrase" / "paraphrase" / "export" / "paper.tex").read_text(encoding="utf-8")
+    assert "\u2014" not in tex
+    assert "A claim - with dash" in tex
+    assert "A method - with dash" in tex
