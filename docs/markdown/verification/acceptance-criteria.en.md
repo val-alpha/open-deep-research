@@ -36,9 +36,25 @@ The reproduction before the fix selected `Table 3: Hyperparameters for BERT, CNN
 
 An independent review also verified that search provenance no longer automatically becomes `verified`. Negative tests prove that a source without lookup still fails at S11 and is not exported.
 
+## F1 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover MCP search, fetch, compile, and the F1 report pipeline.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Full test suite | `python -m pytest tests -vv` | 80 passed in 4.07s |
+| Live Exa search | MCP `tools/call` `search_web` | Passed; found `BERT-ATTACK: Adversarial Attack Against BERT Using BERT` |
+| Live fulltext fetch | MCP `tools/call` `fetch_fulltext` on the ACL page | Passed; 14,240 characters of text were extracted |
+| Live TeX compile | MCP `tools/call` `compile_tex` with Tectonic 0.17.0 | Status `success`; a PDF with `%PDF` header was created |
+| MCP security boundaries | Regression tests and MCP `fetch_fulltext "../secret.txt"` | Path traversal, SSRF targets, and client numeric arguments were rejected; compile output was confined to the allowed root |
+| Live literature search | `search_literature` for the BERT topic | Status `partial`; two sources succeeded and OpenAlex HTTP 429 was recorded |
+| Live F1 report | Run `f1-live-report-ranked` | Status `done`; selected `Revisiting Few-sample BERT Fine-tuning`, arXiv `2006.05987`, verified through arXiv; all gates passed; Markdown and PDF were created |
+
+Tectonic 0.17.0 was downloaded to a temporary directory only for verification. The TeX engine is not a Python dependency and must be installed in the production environment. The final run `f1-final-report` also returned `done` with BERT-ATTACK verified through Crossref HTTP 200.
+
 ## Document and PDF audit
 
-The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 59 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
+The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 65 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
 
 | PDF | Pages | U+2014 | U+FFFD | Control characters | Text blocks outside page |
 |---|---:|---:|---:|---:|---:|
@@ -51,14 +67,15 @@ The previous checkpoint scanned 47 text files and six PDFs. In this session, the
 
 Total: 38 pages. This session's audit again found 0 U+2014, 0 U+FFFD, and 0 control characters in the text and metadata of all six PDFs. Contact sheets for all pages were visually inspected at the previous checkpoint. No clear clipping or garbled characters were seen. Some pages have large whitespace and small diagrams; this is recorded as a readability note for a later layout improvement, not as an extraction failure. Visual inspection and text-block-outside-page checks were not rerun in this session. A spelling error in Markdown and PDF was corrected to `parafrase` at the previous checkpoint; affected PDF pages were re-rendered and inspected. Character comparison against the backup confirmed that no other characters were lost.
 
-This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control characters in 59 text files and six PDFs. At the previous checkpoint, the bilingual structural check found the same number of sections, FR identifiers, and stages in Indonesian and English. Paraphrase was reviewed manually and structurally; this audit is not a formal plagiarism test or AI detector.
+This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control characters in 65 text files and six PDFs. At the previous checkpoint, the bilingual structural check found the same number of sections, FR identifiers, and stages in Indonesian and English. Paraphrase was reviewed manually and structurally; this audit is not a formal plagiarism test or AI detector.
 
 ## Unmet criteria
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
 - Web UI, plugin marketplace, production resume checkpoint, and venue TeX engine compilation have not been tested.
+- TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, PRISMA quality, latency, and throughput have not been defined.
-- Relevance ranking is still deterministic and title-based, without semantic similarity or a citation graph.
+- Relevance ranking is still deterministic and based on titles plus abstracts or summaries, without a semantic similarity model or citation graph.
 
 Source access details are in `docs/markdown/verification/source-access.md` and its English version.

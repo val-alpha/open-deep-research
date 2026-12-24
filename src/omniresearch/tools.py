@@ -194,11 +194,10 @@ def style_check(text: str) -> dict[str, Any]:
     return {"score": max(0, 100 - 10 * len(issues)), "issues": issues}
 
 
-def fetch_fulltext(path: str | Path) -> str:
-    source = Path(path)
-    if not source.is_file():
-        raise FileNotFoundError(source)
-    return source.read_text(encoding="utf-8")
+def fetch_fulltext(source: str | Path, **kwargs: Any) -> str:
+    from .fetcher import fetch_fulltext as fetch
+
+    return fetch(source, **kwargs)
 
 
 class ToolRegistry:
@@ -219,14 +218,18 @@ class ToolRegistry:
 
 
 def build_default_registry() -> ToolRegistry:
+    from .compiler import compile_tex_tool
+    from .fetcher import fetch_fulltext_tool
+    from .search import search_literature, search_web
+
     registry = ToolRegistry()
-    registry.register("search_web", lambda values: deduplicate_sources(values))
-    registry.register("search_literature", lambda values: deduplicate_sources(values))
-    registry.register("fetch_fulltext", fetch_fulltext)
+    registry.register("search_web", search_web)
+    registry.register("search_literature", search_literature)
+    registry.register("fetch_fulltext", fetch_fulltext_tool)
     registry.register("verify_citation", verify_citation)
     registry.register("run_analysis", run_analysis)
     registry.register("make_figure", make_figure)
     registry.register("make_table", make_table)
-    registry.register("compile_tex", compile_tex)
+    registry.register("compile_tex", compile_tex_tool)
     registry.register("style_check", style_check)
     return registry

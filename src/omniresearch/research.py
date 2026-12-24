@@ -40,9 +40,19 @@ def _contains_phrase(tokens: list[str], phrase: list[str]) -> bool:
     return any(tokens[index:index + len(phrase)] == phrase for index in range(len(tokens) - len(phrase) + 1))
 
 
-def _relevance_score(topic: str, title: str) -> float:
-    raw_topic_tokens = _tokens(topic)
-    topic_tokens = [token for token in raw_topic_tokens if token not in _STOPWORDS] or raw_topic_tokens
+def _topic_tokens(topic: str) -> tuple[list[str], list[str]]:
+    raw = _tokens(topic)
+    meaningful = [token for token in raw if token not in _STOPWORDS] or raw
+    return raw, meaningful
+
+
+def _metadata_text(metadata: dict[str, Any] | None) -> str:
+    metadata = metadata or {}
+    return " ".join(str(metadata.get(key) or "") for key in ("abstract", "summary"))
+
+
+def _relevance_score(topic: str, title: str, metadata: dict[str, Any] | None = None) -> float:
+    raw_topic_tokens, topic_tokens = _topic_tokens(topic)
     title_tokens = _tokens(title)
     if not topic_tokens or not title_tokens:
         return 0.0
@@ -50,10 +60,17 @@ def _relevance_score(topic: str, title: str) -> float:
     coverage = len(overlap) / len(topic_tokens)
     phrase = _contains_phrase(title_tokens, raw_topic_tokens)
     prefix = title_tokens[:len(raw_topic_tokens)] == raw_topic_tokens
-    return coverage + (0.25 if phrase else 0.0) + (0.25 if prefix else 0.0)
+    evidence_overlap = set(topic_tokens) & set(_tokens(_metadata_text(metadata)))
+    evidence_coverage = len(evidence_overlap) / len(topic_tokens)
+    return (
+        coverage
+        + (0.25 if phrase else 0.0)
+        + (0.25 if prefix else 0.0)
+        + evidence_coverage * 0.5
+    )
 
 
-def _screening_reasons(source: SourceRecord, score: float, threshold: float) -> list[str]:
+def _screening_reasons(source: SourceRecord, score: float, threshold: float, topic: str) -> list[str]:
     reasons: list[str] = []
     title = source.title.strip()
     metadata_type = str((source.metadata or {}).get("type") or "").lower()
@@ -67,6 +84,14 @@ def _screening_reasons(source: SourceRecord, score: float, threshold: float) -> 
         reasons.append("non_research_metadata_type")
     if score <= threshold:
         reasons.append("low_topic_relevance")
+    else:
+        _, topic_tokens = _topic_tokens(topic)
+        if len(topic_tokens) == 1:
+            title_tokens = _tokens(title)
+            prefix = title_tokens[:1] == topic_tokens
+            evidence_match = topic_tokens[0] in set(_tokens(_metadata_text(source.metadata)))
+            if not prefix and not evidence_match:
+                reasons.append("insufficient_topic_evidence")
     return reasons
 
 
@@ -119,8 +144,8 @@ class LiveResearchRunner:
             raise ValueError("max_sources must be positive")
         if candidate_limit < 1:
             raise ValueError("candidate_limit must be positive")
-        if not 0 < relevance_threshold <= 1.5:
-            raise ValueError("relevance_threshold must be greater than 0 and at most 1.5")
+        if not 0 < relevance_threshold < 2.0:
+            raise ValueError("relevance_threshold must be greater than 0 and less than 2.0")
         self.adapters = list(adapters) if adapters is not None else default_adapters()
         self.max_sources = max_sources
         self.candidate_limit = candidate_limit
@@ -135,8 +160,8 @@ class LiveResearchRunner:
         decisions: list[dict[str, Any]] = []
         ranked: list[tuple[float, int, SourceRecord, dict[str, Any]]] = []
         for index, source in enumerate(sources):
-            score = _relevance_score(topic, source.title)
-            reasons = _screening_reasons(source, score, self.relevance_threshold)
+            score = _relevance_score(topic, source.title, source.metadata)
+            reasons = _screening_reasons(source, score, self.relevance_threshold, topic)
             decision = {
                 "title": source.title,
                 "identifier": source.dedup_key(),
@@ -162,7 +187,7 @@ class LiveResearchRunner:
                 continue
             try:
                 records.extend(adapter.search(spec.topic, limit=self.candidate_limit))
-            except AdapterError as exc:
+            except Exception as exc:
                 errors.append({"adapter": getattr(adapter, "name", adapter.__class__.__name__), "error": str(exc)})
         if not records:
             detail = "; ".join(error["error"] for error in errors) or "no records returned"

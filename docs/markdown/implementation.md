@@ -43,9 +43,13 @@ Markdown dan TeX dihasilkan tanpa dependensi tambahan. DOCX dan PPTX memakai imp
 
 - Adapter Crossref, OpenAlex, dan arXiv menyimpan endpoint, timestamp, HTTP status, dan license bila tersedia. Error URL disanitasi agar kredensial tidak masuk ke kode, provenance, atau artefak run.
 - Verifikasi sitasi tidak menerima flag `verified=True` atau provenance pencarian `metadata_retrieved` sebagai bukti verifikasi. DOI dan arXiv diverifikasi melalui lookup API yang cocok identifier, title lookup memakai kecocokan judul eksak, evidence placeholder ditolak, dan kegagalan jaringan dicatat secara eksplisit.
-- MCP server memakai JSON-RPC 2.0 melalui stdio untuk `initialize`, `tools/list`, `tools/call`, `ping`, dan notifikasi `exit`.
-- `LiveResearchRunner` meminta `candidate_limit` record per adapter, melakukan deduplikasi, menyaring artifact dan reference entry, lalu memberi peringkat berdasarkan kecocokan token judul dengan topik sebelum memilih `max_sources`.
-- Skor relevansi bersifat deterministik dan berbasis judul, bukan similaritas semantik. Keputusan screening ditulis ke `literature/screening.json` dengan field `relevant`, `included`, `score`, dan `reasons`.
+- MCP server memakai JSON-RPC 2.0 melalui stdio untuk `initialize`, `tools/list`, `tools/call`, `ping`, dan notifikasi `exit`. Keluaran JSON di-escape menjadi ASCII agar aman pada stream Windows cp1252.
+- `search_web` memakai Exa REST dengan `EXA_API_KEY`. `search_literature` memakai adapter akademik dan mengembalikan `sources` serta `errors` dengan status `success`, `partial`, atau `error`.
+- `fetch_fulltext` mendukung file lokal dan HTTP dengan ekstraksi PDF melalui pypdf serta HTML menjadi teks. Path lokal dibatasi oleh `OMNIRESEARCH_INPUT_DIR`, target private atau link-local diblokir termasuk redirect, dan error URL tersanitasi.
+- Tool MCP `compile_tex` menormalkan TeX dan memanggil hanya tectonic, pdflatex, xelatex, atau lualatex berdasarkan basename. `output_path` dibatasi oleh `OMNIRESEARCH_OUTPUT_DIR`. Perintah file dan shell berbahaya ditolak, serta process tree dihentikan pada timeout. Engine TeX harus terpasang.
+- Schema MCP untuk tool F1 menolak properti tambahan. Batas ukuran, timeout, retry, dan jumlah hasil search ditetapkan oleh server, bukan klien.
+- `LiveResearchRunner` meminta `candidate_limit` record per adapter, melakukan deduplikasi, menyaring artifact dan reference entry, lalu memberi peringkat berdasarkan judul dan abstract atau summary sebelum memilih `max_sources`.
+- Skor relevansi bersifat deterministik, bukan similaritas semantik. Kandidat single-token tanpa prefix judul atau bukti abstract/summary ditolak dengan `insufficient_topic_evidence`. Keputusan screening ditulis ke `literature/screening.json` dengan field `relevant`, `included`, `score`, dan `reasons`.
 - Sumber yang lolos screening tetapi gagal verifikasi tetap dipertahankan agar gate S11 dapat menolaknya. Artifact yang tersaring tidak masuk ke `sources.json`, tetapi tetap tercatat di `screening.json`.
 - CLI live menerima `--max-sources` dan `--candidate-limit`. Contoh perintah dan hasil aktual dicatat di `docs/markdown/verification/acceptance-criteria.md` beserta versi English-nya.
 

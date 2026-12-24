@@ -31,6 +31,10 @@ PYTHONPATH=src python -m omniresearch.cli --live --topic "BERT" --run-id live-be
 
 Runner live mencatat keputusan screening di `literature/screening.json`. Provenance pencarian saja tidak dianggap sebagai verifikasi sitasi. Sumber yang gagal verifikasi tetap dipertahankan agar gate dapat menolaknya.
 
+## MCP F1
+
+Jalankan server dengan `PYTHONPATH=src python -m omniresearch.mcp_server`. Tool `search_web` memerlukan `EXA_API_KEY` dari environment. Tool `fetch_fulltext` mendukung file lokal, URL, PDF, dan HTML dengan jail path melalui `OMNIRESEARCH_INPUT_DIR` serta pemblokiran target SSRF. Tool `compile_tex` memerlukan engine `tectonic`, `pdflatex`, `xelatex`, atau `lualatex` dan membatasi `output_path` melalui `OMNIRESEARCH_OUTPUT_DIR`.
+
 Hasil demo ditulis ke direktori sementara. CLI demo tidak mengklaim telah mengambil sumber live dari penerbit.
 
 ## Dokumentasi

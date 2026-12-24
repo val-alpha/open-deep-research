@@ -36,9 +36,25 @@ Reproduksi sebelum perbaikan memilih `Table 3: Hyperparameters for BERT, CNN, an
 
 Review independen juga memverifikasi bahwa provenance pencarian tidak lagi otomatis menjadi `verified`. Tes negatif membuktikan sumber tanpa lookup tetap gagal pada S11 dan tidak diekspor.
 
+## Pembaruan verifikasi F1
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup MCP search, fetch, compile, dan pipeline report F1.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes lengkap | `python -m pytest tests -vv` | 80 passed in 4.07s |
+| Exa search live | MCP `tools/call` `search_web` | Berhasil; menemukan `BERT-ATTACK: Adversarial Attack Against BERT Using BERT` |
+| Fetch fulltext live | MCP `tools/call` `fetch_fulltext` pada halaman ACL | Berhasil; 14.240 karakter teks diekstrak |
+| Compile TeX live | MCP `tools/call` `compile_tex` dengan Tectonic 0.17.0 | Status `success`; PDF dengan header `%PDF` terbentuk |
+| Boundary keamanan MCP | Tes regresi serta MCP `fetch_fulltext "../secret.txt"` | Path traversal, target SSRF, dan argumen numeric klien ditolak; output compile dibatasi root yang diizinkan |
+| Literature search live | `search_literature` untuk topik BERT | Status `partial`; dua sumber berhasil dan OpenAlex HTTP 429 tercatat |
+| F1 report live | Run `f1-live-report-ranked` | Status `done`; memilih `Revisiting Few-sample BERT Fine-tuning`, arXiv `2006.05987`, terverifikasi melalui arXiv; seluruh gate lulus; MD dan PDF terbentuk |
+
+Tectonic 0.17.0 diunduh ke folder sementara hanya untuk verifikasi. Engine TeX bukan dependensi Python dan harus dipasang pada environment produksi. Run final `f1-final-report` juga berstatus `done` dengan `BERT-ATTACK` terverifikasi melalui Crossref HTTP 200.
+
 ## Audit dokumen dan PDF
 
-Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 59 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
+Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 65 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
 
 | PDF | Halaman | U+2014 | U+FFFD | Control characters | Text block di luar halaman |
 |---|---:|---:|---:|---:|---:|
@@ -51,14 +67,15 @@ Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit u
 
 Total: 38 halaman. Audit sesi ini kembali menemukan 0 U+2014, 0 U+FFFD, dan 0 control character pada teks serta metadata keenam PDF. Contact sheet seluruh halaman telah diperiksa secara visual pada checkpoint sebelumnya. Tidak terlihat clipping atau karakter rusak yang jelas. Beberapa halaman memiliki whitespace besar dan diagram kecil; ini dicatat sebagai catatan keterbacaan untuk perbaikan layout berikutnya, bukan sebagai kegagalan ekstraksi. Inspeksi visual dan pemeriksaan text block di luar halaman tidak dijalankan ulang pada sesi ini. Ejaan yang salah pada Markdown dan PDF sudah diperbaiki menjadi `parafrase`; halaman PDF yang terpengaruh telah dirender ulang dan diperiksa pada checkpoint sebelumnya. Perbandingan karakter terhadap backup menunjukkan tidak ada karakter lain yang hilang.
 
-Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character pada 59 file teks serta enam PDF. Pada checkpoint sebelumnya, pemeriksaan struktur bilingual menemukan jumlah bagian, FR, dan tahap yang sama pada versi Indonesia dan Inggris. Parafrase diperiksa secara manual dan struktural; audit ini bukan tes plagiarisme formal atau detektor AI.
+Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character pada 65 file teks serta enam PDF. Pada checkpoint sebelumnya, pemeriksaan struktur bilingual menemukan jumlah bagian, FR, dan tahap yang sama pada versi Indonesia dan Inggris. Parafrase diperiksa secara manual dan struktural; audit ini bukan tes plagiarisme formal atau detektor AI.
 
 ## Kriteria yang belum terpenuhi
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
 - Web UI, plugin marketplace, resume checkpoint produksi, dan kompilasi TeX dengan engine venue belum diuji.
+- Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, PRISMA quality, latency, dan throughput belum ditentukan.
-- Ranking relevansi masih deterministik berbasis judul dan belum memakai semantic similarity atau citation graph.
+- Ranking relevansi masih deterministik berbasis judul dan abstract/summary, belum memakai model semantic similarity atau citation graph.
 
 Detail akses sumber terdapat di `docs/markdown/verification/source-access.md` dan versi English-nya.

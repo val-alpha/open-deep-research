@@ -7,7 +7,7 @@ name = "omniresearch"
 version = "0.1.0"
 description = "MVP backend for the OmniResearch autonomous research platform"
 requires-python = ">=3.10"
-dependencies = ["pydantic>=2,<3"]
+dependencies = ["pydantic>=2,<3", "pypdf>=4,<6"]
 
 [project.optional-dependencies]
 pdf = ["reportlab>=4"]

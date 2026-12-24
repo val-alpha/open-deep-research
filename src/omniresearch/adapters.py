@@ -82,16 +82,7 @@ class HttpClient:
         self.opener = opener or urlopen
         self.user_agent = user_agent
 
-    def get(self, url: str, params: dict[str, Any] | None = None) -> HttpResponse:
-        if params:
-            query = {key: value for key, value in params.items() if value is not None}
-            if query:
-                separator = "&" if urlsplit(url).query else "?"
-                url = f"{url}{separator}{urlencode(query, doseq=True)}"
-        request = Request(
-            url,
-            headers={"User-Agent": self.user_agent, "Accept": "application/json, application/xml, text/xml"},
-        )
+    def _send(self, request: Request, url: str) -> HttpResponse:
         try:
             with self.opener(request, timeout=self.timeout) as response:
                 status = int(getattr(response, "status", None) or response.getcode())
@@ -107,8 +98,8 @@ class HttpClient:
             raise AdapterError(f"HTTP {status} from {_redact_url(url)}", status=status, url=_redact_url(url))
         return HttpResponse(status=status, body=body, headers=headers)
 
-    def get_json(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        response = self.get(url, params)
+    @staticmethod
+    def _parse_json(response: HttpResponse, url: str) -> dict[str, Any]:
         try:
             payload = json.loads(response.body)
         except json.JSONDecodeError as exc:
@@ -116,6 +107,41 @@ class HttpClient:
         if not isinstance(payload, dict):
             raise AdapterError(f"expected JSON object from {_redact_url(url)}", status=response.status, url=_redact_url(url))
         return payload
+
+    def get(self, url: str, params: dict[str, Any] | None = None) -> HttpResponse:
+        if params:
+            query = {key: value for key, value in params.items() if value is not None}
+            if query:
+                separator = "&" if urlsplit(url).query else "?"
+                url = f"{url}{separator}{urlencode(query, doseq=True)}"
+        request = Request(
+            url,
+            headers={"User-Agent": self.user_agent, "Accept": "application/json, application/xml, text/xml"},
+        )
+        return self._send(request, url)
+
+    def get_json(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._parse_json(self.get(url, params), url)
+
+    def post_json(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        request_headers = {
+            "User-Agent": self.user_agent,
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        request_headers.update(headers or {})
+        request = Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=request_headers,
+            method="POST",
+        )
+        return self._parse_json(self._send(request, url), url)
 
     def get_text(self, url: str, params: dict[str, Any] | None = None) -> str:
         return self.get(url, params).body
@@ -147,6 +173,41 @@ def _first_title(value: Any) -> str:
     if isinstance(value, list):
         return str(value[0]) if value else ""
     return str(value or "")
+
+
+_TAG_CANDIDATE = re.compile(r"</?([A-Za-z][A-Za-z0-9_.:-]*)(?:\s+([^>]*))?\s*>")
+_QUOTED_ATTRIBUTE = re.compile(r"[A-Za-z_][\w:.-]*\s*=\s*(['\"]).*?\1")
+
+
+def _clean_text(value: Any) -> str | None:
+    if not value:
+        return None
+
+    def replace_tag(match: re.Match) -> str:
+        whole = match.group(0)
+        if not whole.startswith("</"):
+            attributes = match.group(2) or ""
+            if attributes and not _QUOTED_ATTRIBUTE.search(attributes):
+                return whole
+        return " "
+
+    text = _TAG_CANDIDATE.sub(replace_tag, str(value))
+    return " ".join(text.split()) or None
+
+
+def _openalex_abstract(index: Any) -> str | None:
+    if not isinstance(index, dict):
+        return None
+    positions: dict[int, str] = {}
+    for word, indexes in index.items():
+        if not isinstance(indexes, list):
+            continue
+        for position in indexes:
+            if isinstance(position, int):
+                positions[position] = str(word)
+    if not positions:
+        return None
+    return " ".join(positions[position] for position in sorted(positions))
 
 
 def _normalise_doi(value: str | None) -> str | None:
@@ -217,6 +278,7 @@ class CrossrefAdapter:
             "metadata": {
                 "authors": [author for author in authors if author],
                 "published": item.get("published", {}),
+                "abstract": _clean_text(item.get("abstract")),
                 "licenses": licenses,
                 "type": item.get("type"),
                 "publisher": item.get("publisher"),
@@ -276,6 +338,7 @@ class OpenAlexAdapter:
             "metadata": {
                 "openalex_id": item.get("id"),
                 "publication_year": item.get("publication_year"),
+                "abstract": _openalex_abstract(item.get("abstract_inverted_index")),
                 "oa_status": open_access.get("oa_status"),
                 "authors": [author for author in authors if author],
                 "best_oa_url": best_oa.get("landing_page_url") or best_oa.get("pdf_url"),

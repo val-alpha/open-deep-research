@@ -39,9 +39,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 
 - Crossref, OpenAlex, and arXiv adapters store the endpoint, timestamp, HTTP status, and license when available. URL errors are sanitized so credentials do not enter code, provenance, or run artifacts.
 - Citation verification does not accept `verified=True` or search provenance with status `metadata_retrieved` as verification evidence. DOIs and arXiv identifiers require a matching API lookup, title lookup requires an exact title match, placeholder evidence is rejected, and network failures are recorded explicitly.
-- The MCP server uses JSON-RPC 2.0 over stdio for `initialize`, `tools/list`, `tools/call`, `ping`, and the `exit` notification.
-- `LiveResearchRunner` requests `candidate_limit` records per adapter, deduplicates them, screens artifacts and reference entries, and ranks title-topic token matches before selecting `max_sources`.
-- Relevance scoring is deterministic and title-based, not semantic similarity. Screening decisions are written to `literature/screening.json` with `relevant`, `included`, `score`, and `reasons` fields.
+- The MCP server uses JSON-RPC 2.0 over stdio for `initialize`, `tools/list`, `tools/call`, `ping`, and the `exit` notification. JSON output is ASCII-escaped for safe Windows cp1252 streams.
+- `search_web` uses the Exa REST API with `EXA_API_KEY`. `search_literature` uses scholarly adapters and returns `sources` and `errors` with status `success`, `partial`, or `error`.
+- `fetch_fulltext` supports local files and HTTP with PDF extraction through pypdf and HTML-to-text conversion. Local paths are confined by `OMNIRESEARCH_INPUT_DIR`, private and link-local targets are blocked including redirects, and URL errors are sanitized.
+- The MCP `compile_tex` tool normalizes TeX and calls only tectonic, pdflatex, xelatex, or lualatex by basename. `output_path` is confined by `OMNIRESEARCH_OUTPUT_DIR`. Unsafe file and shell commands are rejected, and the process tree is terminated on timeout. A TeX engine must be installed.
+- MCP schemas for F1 tools reject additional properties. Size limits, timeouts, retries, and search result counts are fixed by the server rather than the client.
+- `LiveResearchRunner` requests `candidate_limit` records per adapter, deduplicates them, screens artifacts and reference entries, and ranks titles plus abstracts or summaries before selecting `max_sources`.
+- Relevance scoring is deterministic, not semantic similarity. Single-token candidates without a title prefix or abstract/summary evidence are rejected with `insufficient_topic_evidence`. Screening decisions are written to `literature/screening.json` with `relevant`, `included`, `score`, and `reasons` fields.
 - Selected sources that pass screening but fail verification remain in the run so the S11 gate can reject them. Screened artifacts do not enter `sources.json`, but remain recorded in `screening.json`.
 - The live CLI accepts `--max-sources` and `--candidate-limit`. Example commands and actual results are recorded in `docs/markdown/verification/acceptance-criteria.en.md` and its Indonesian version.
 

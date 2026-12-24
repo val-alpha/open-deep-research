@@ -102,11 +102,15 @@ def test_live_runner_ranks_topic_and_screens_artifacts(spec_factory, tmp_path):
     artifact["metadata"]["type"] = "component"
     reference = source_record(title=reference_title, doi="10.1093/gmo/9781561592630.article.a2284797")
     reference["metadata"]["type"] = "reference-book"
+    later_relevant = source_record(title=later_relevant_title, doi="10.1000/bert-study")
+    later_relevant["metadata"]["summary"] = "A study of BERT methods"
+    relevant = source_record(title=relevant_title, doi="10.18653/v1/2020.emnlp-main.500")
+    relevant["metadata"]["summary"] = "BERT adversarial attacks"
     records = [
         artifact,
         reference,
-        source_record(title=later_relevant_title, doi="10.1000/bert-study"),
-        source_record(title=relevant_title, doi="10.18653/v1/2020.emnlp-main.500"),
+        later_relevant,
+        relevant,
         source_record(title=unrelated_title, doi="10.1000/quantum"),
     ]
     runner = LiveResearchRunner(adapters=[FakeAdapter(records)], max_sources=1)
@@ -144,6 +148,18 @@ def test_live_runner_rejects_when_only_artifacts_match(spec_factory):
         runner.build_context(spec_factory(mode="report", topic="BERT"))
 
 
+def test_live_runner_rejects_single_token_match_without_topic_evidence(spec_factory):
+    record = source_record(
+        title="Taxonomia e biologia da reproducao de Stevia rebaudiana (Bert.) Bert",
+        doi="10.47749/t/unicamp.1980.48636",
+    )
+    record["metadata"]["type"] = "dissertation"
+    runner = LiveResearchRunner(adapters=[FakeAdapter([record])], max_sources=1)
+
+    with pytest.raises(RuntimeError, match="No relevant metadata records"):
+        runner.build_context(spec_factory(mode="report", topic="BERT"))
+
+
 def test_unverified_lookup_is_retained_and_gate_fails(spec_factory, tmp_path):
     runner = LiveResearchRunner(
         adapters=[FakeAdapter([source_record()], lookup_records=[])],
@@ -175,3 +191,28 @@ def test_half_topic_match_is_not_relevant(spec_factory):
 
     with pytest.raises(RuntimeError, match="No relevant metadata records"):
         runner.build_context(spec_factory(mode="report", topic="quantum computing"))
+
+
+def test_relevance_threshold_cannot_equal_maximum_score():
+    with pytest.raises(ValueError, match="less than 2.0"):
+        LiveResearchRunner(relevance_threshold=2.0)
+
+
+def test_live_runner_retains_unexpected_adapter_errors(spec_factory):
+    class BrokenAdapter:
+        name = "broken"
+
+        def search(self, query, limit=3):
+            raise AttributeError("bad payload")
+
+        def get_by_doi(self, doi):
+            return None
+
+    runner = LiveResearchRunner(
+        adapters=[BrokenAdapter(), FakeAdapter([source_record()])],
+        max_sources=1,
+    )
+
+    context = runner.build_context(spec_factory(mode="report", topic="Example paper"))
+
+    assert context["retrieval_errors"] == [{"adapter": "broken", "error": "bad payload"}]

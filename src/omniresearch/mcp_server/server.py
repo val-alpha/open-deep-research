@@ -12,6 +12,36 @@ from ..tools import ToolRegistry, build_default_registry
 registry = build_default_registry()
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "omni-core", "version": "0.1.0"}
+TOOL_INPUT_SCHEMAS = {
+    "search_web": {
+        "type": "object",
+        "properties": {"query": {"type": "string"}, "num_results": {"type": "integer"}},
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+    "search_literature": {
+        "type": "object",
+        "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}},
+        "required": ["query"],
+        "additionalProperties": False,
+    },
+    "fetch_fulltext": {
+        "type": "object",
+        "properties": {"source": {"type": "string"}},
+        "required": ["source"],
+        "additionalProperties": False,
+    },
+    "compile_tex": {
+        "type": "object",
+        "properties": {
+            "source": {"type": "string"},
+            "output_path": {"type": "string"},
+            "engine": {"type": "string"},
+        },
+        "required": ["source"],
+        "additionalProperties": False,
+    },
+}
 
 
 def list_tools() -> list[str]:
@@ -71,11 +101,11 @@ class McpServer:
             {
                 "name": name,
                 "description": f"OmniResearch tool: {name}",
-                "inputSchema": {
+                "inputSchema": TOOL_INPUT_SCHEMAS.get(name, {
                     "type": "object",
                     "properties": {},
                     "additionalProperties": True,
-                },
+                }),
             }
             for name in self.registry.names()
         ]
@@ -92,6 +122,9 @@ class McpServer:
             result = self.registry.call(name, **arguments)
         except Exception as exc:
             return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+        is_error = isinstance(result, dict) and (
+            result.get("isError") is True or result.get("status") in {"error", "failed"}
+        )
         return {
             "content": [
                 {
@@ -99,10 +132,12 @@ class McpServer:
                     "text": json.dumps(result, ensure_ascii=False, default=str),
                 }
             ],
-            "isError": False,
+            "isError": is_error,
         }
 
     def serve_stdio(self, stdin: TextIO | None = None, stdout: TextIO | None = None) -> None:
+        if stdin is None or stdout is None:
+            _configure_standard_streams()
         input_stream = stdin or sys.stdin
         output_stream = stdout or sys.stdout
         for line in input_stream:
@@ -116,10 +151,20 @@ class McpServer:
             else:
                 response = self.handle(message)
             if response is not None:
-                output_stream.write(json.dumps(response, ensure_ascii=False, default=str) + "\n")
+                output_stream.write(json.dumps(response, ensure_ascii=True, default=str) + "\n")
                 output_stream.flush()
             if isinstance(message, dict) and message.get("method") == "exit":
                 break
+
+
+def _configure_standard_streams() -> None:
+    for stream in (sys.stdin, sys.stdout):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
 
 
 def main() -> int:

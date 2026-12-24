@@ -9,6 +9,7 @@ from omniresearch.adapters import (
     CrossrefAdapter,
     HttpClient,
     OpenAlexAdapter,
+    _clean_text,
     _normalise_arxiv_id,
     _redact_url,
 )
@@ -38,6 +39,7 @@ def test_crossref_adapter_maps_metadata_and_provenance():
                         "DOI": "10.1000/XYZ",
                         "title": ["Example paper"],
                         "URL": "https://doi.org/10.1000/xyz",
+                        "abstract": "<jats:p>Example abstract</jats:p>",
                         "author": [{"given": "Ada", "family": "Lovelace"}],
                         "license": [{"URL": "https://creativecommons.org/licenses/by/4.0/"}],
                     }
@@ -50,6 +52,7 @@ def test_crossref_adapter_maps_metadata_and_provenance():
     assert record["title"] == "Example paper"
     assert record["license"] == "https://creativecommons.org/licenses/by/4.0/"
     assert record["metadata"]["adapter"] == "crossref"
+    assert record["metadata"]["abstract"] == "Example abstract"
     assert record["verification"]["status"] == "metadata_retrieved"
     assert record["metadata"]["http_status"] == 200
 
@@ -62,6 +65,7 @@ def test_openalex_adapter_maps_oa_metadata_without_leaking_key():
                     "id": "https://openalex.org/W1",
                     "doi": "https://doi.org/10.1000/xyz",
                     "title": "Open example",
+                    "abstract_inverted_index": {"BERT": [0], "paper": [1]},
                     "primary_location": {"landing_page_url": "https://example.org/paper"},
                     "best_oa_location": {"license": "cc-by", "pdf_url": "https://example.org/paper.pdf"},
                     "open_access": {"oa_status": "gold"},
@@ -74,6 +78,7 @@ def test_openalex_adapter_maps_oa_metadata_without_leaking_key():
     assert record["doi"] == "10.1000/xyz"
     assert record["license"] == "cc-by"
     assert record["metadata"]["oa_status"] == "gold"
+    assert record["metadata"]["abstract"] == "BERT paper"
     assert "secret-key" not in record["metadata"]["api_endpoint"]
     assert client.calls[0][1]["api_key"] == "secret-key"
 
@@ -125,3 +130,12 @@ def test_redact_url_covers_mailto_path_fragment_and_userinfo():
     assert "secret" not in variants
     assert "abc" not in variants
     assert "rows=1" in variants
+
+
+def test_clean_text_preserves_comparison_operators():
+    value = "We show p < 0.05 differs from z > 2"
+
+    assert _clean_text(value) == value
+    assert _clean_text("x <b and z > 2") == "x <b and z > 2"
+    assert _clean_text("<jats:p>Example abstract</jats:p>") == "Example abstract"
+    assert _clean_text('<p class="x">Hello <a href="http://e.org">link</a></p>') == "Hello link"

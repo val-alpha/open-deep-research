@@ -3,6 +3,7 @@ import zipfile
 from omniresearch.export import export_docx, export_pdf, export_pptx
 from omniresearch.tools import (
     SourceRecord,
+    ToolRegistry,
     build_default_registry,
     compile_tex,
     deduplicate_sources,
@@ -90,7 +91,9 @@ def test_compile_tex_fix_loop_and_style_check():
 def test_registry_aliases_and_exports(tmp_path):
     registry = build_default_registry()
     assert "search_web" in registry.names()
-    assert registry.call("search_web_multi", [{"title": "A"}])[0].title == "A"
+    alias_registry = ToolRegistry()
+    alias_registry.register("search_web", lambda values: deduplicate_sources(values))
+    assert alias_registry.call("search_web_multi", [{"title": "A"}])[0].title == "A"
     docx = export_docx("Hello", tmp_path / "paper.docx")
     pptx = export_pptx(["One", "Two"], tmp_path / "slides.pptx")
     pdf = export_pdf("Hello", tmp_path / "paper.pdf")

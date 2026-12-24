@@ -1,7 +1,8 @@
 import io
 import json
 
-from omniresearch.mcp_server.server import McpServer
+from omniresearch.mcp_server.server import McpServer, _configure_standard_streams
+from omniresearch.tools import ToolRegistry
 
 
 def test_initialize_list_and_tool_call():
@@ -79,3 +80,56 @@ def test_stdio_invalid_params_returns_error_and_keeps_server_alive():
     assert responses[0]["error"]["code"] == -32602
     assert responses[1]["id"] == 2
     assert responses[1]["result"] == {}
+
+
+def test_tool_status_error_marks_mcp_result_as_error():
+    registry = ToolRegistry()
+    registry.register("compile_tex", lambda **kwargs: {"status": "error", "errors": ["bad"]})
+    server = McpServer(registry)
+
+    response = server.handle({
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {"name": "compile_tex", "arguments": {"source": "Hello"}},
+    })
+
+    assert response["result"]["isError"] is True
+    assert "bad" in response["result"]["content"][0]["text"]
+
+
+def test_stdio_output_is_ascii_escaped():
+    registry = ToolRegistry()
+    registry.register("search_web", lambda **kwargs: [{"title": "Café’s"}])
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search_web", "arguments": {}}},
+        {"jsonrpc": "2.0", "method": "exit"},
+    ]
+    input_stream = io.StringIO("\n".join(json.dumps(message) for message in messages) + "\n")
+    output_stream = io.StringIO()
+
+    McpServer(registry).serve_stdio(input_stream, output_stream)
+
+    assert output_stream.getvalue().isascii()
+    response = json.loads(output_stream.getvalue())
+    payload = json.loads(response["result"]["content"][0]["text"])
+    assert payload[0]["title"] == "Café’s"
+
+
+def test_standard_streams_are_configured_for_utf8(monkeypatch):
+    class FakeStream:
+        def __init__(self):
+            self.options = None
+
+        def reconfigure(self, **kwargs):
+            self.options = kwargs
+
+    stdin = FakeStream()
+    stdout = FakeStream()
+    monkeypatch.setattr("sys.stdin", stdin)
+    monkeypatch.setattr("sys.stdout", stdout)
+
+    _configure_standard_streams()
+
+    assert stdin.options == {"encoding": "utf-8"}
+    assert stdout.options == {"encoding": "utf-8"}
