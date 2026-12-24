@@ -15,9 +15,9 @@ The current implementation is an MVP scaffold. Local results support claims abou
 | Unit and integration tests | `python -m pytest tests -vv` | 22 passed in 2.43s |
 | Report smoke test | CLI `--mode report` | Status `done` |
 | Paper smoke test | CLI `--mode paper --formats md,tex,pdf,docx,pptx` | Status `done`; all five export files were created |
-| CI configuration | Parsed `.github/workflows/ci.yml` with PyYAML | Valid YAML locally; GitHub Actions execution has not been performed |
+| CI workflow | Parsed `.github/workflows/ci.yml` with PyYAML and checked GitHub Actions | Valid YAML locally; run `51525334258` on the first commit returned `success` |
 
-The explicit test command used here is `python -m pytest tests -vv`. Do not replace this result with a claim that the entire remote CI is green.
+The explicit test command used here is `python -m pytest tests -vv`. Local test results and remote CI results are recorded separately.
 
 ## Document and PDF audit
 
@@ -42,6 +42,5 @@ The text audit found 0 occurrences of U+2014 and 0 U+FFFD in scanned text files.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
 - Web UI, plugin marketplace, production resume checkpoint, and venue TeX engine compilation have not been tested.
 - Thresholds for similarity, PRISMA quality, latency, and throughput have not been defined.
-- GitHub Actions CI execution will be verified after push.
 
 Source access details are in `docs/verification/source-access.md` and its English version.

@@ -15,9 +15,9 @@ Implementasi sekarang adalah MVP scaffold. Hasil lokal mendukung klaim pipeline,
 | Unit dan integrasi | `python -m pytest tests -vv` | 22 passed in 2.43s |
 | Smoke report | CLI `--mode report` | Status `done` |
 | Smoke paper | CLI `--mode paper --formats md,tex,pdf,docx,pptx` | Status `done`; kelima file ekspor terbentuk |
-| CI configuration | Parse `.github/workflows/ci.yml` dengan PyYAML | YAML valid secara lokal; eksekusi GitHub Actions belum dilakukan |
+| CI workflow | Parse `.github/workflows/ci.yml` dengan PyYAML dan periksa GitHub Actions | YAML valid lokal; run `51525334258` pada commit pertama kembali `success` |
 
-Perintah tes yang dipakai secara eksplisit adalah `python -m pytest tests -vv`. Jangan mengganti hasil ini dengan klaim bahwa seluruh CI remote sudah hijau.
+Perintah tes yang dipakai secara eksplisit adalah `python -m pytest tests -vv`. Hasil tes lokal dan hasil CI remote dicatat terpisah.
 
 ## Audit dokumen dan PDF
 
@@ -42,6 +42,5 @@ Audit teks menemukan 0 kemunculan U+2014 dan 0 U+FFFD pada file teks yang dipind
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
 - Web UI, plugin marketplace, resume checkpoint produksi, dan kompilasi TeX dengan engine venue belum diuji.
 - Threshold similarity, PRISMA quality, latency, dan throughput belum ditentukan.
-- Eksekusi CI GitHub Actions akan diverifikasi setelah push.
 
 Detail akses sumber terdapat di `docs/verification/source-access.md` dan versi English-nya.
