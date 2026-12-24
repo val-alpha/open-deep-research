@@ -179,6 +179,9 @@ class LiveResearchRunner:
         selected = ranked[: self.max_sources]
         for _, _, _, decision in selected:
             decision["included"] = True
+        for decision in decisions:
+            if decision["relevant"] and not decision["included"] and not decision["reasons"]:
+                decision["reasons"].append("not_selected_quota")
         return [item[2] for item in selected], decisions
 
     def build_context(self, spec: ResearchSpec) -> dict[str, Any]:

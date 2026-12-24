@@ -7,10 +7,18 @@ from typing import Any, Callable
 
 from .budget import BudgetTracker
 from .compiler import compile_tex_document
-from .export import export_docx, export_pdf, export_pptx, wrap_tex
-from .references import sources_to_bib
+from .export import export_docx, export_journal_docx, export_pdf, export_pptx, wrap_tex
+from .journal import (
+    build_prisma_checklist,
+    build_prisma_flow,
+    journal_slide_content,
+    normalize_screening_decisions,
+    prisma_checklist_markdown,
+    score_journal_quality,
+)
+from .references import source_keys, sources_to_bib
 from .spec import ResearchSpec
-from .templates import render_conference_tex
+from .templates import render_conference_tex, render_journal_tex
 from .store import ArtifactStore
 from .tools import (
     SourceRecord,
@@ -167,28 +175,24 @@ class ResearchPipeline:
             )
 
     def _screening(self) -> None:
+        assert self.spec is not None
         sources = self.context.get("sources", [])
-        screening = self.context.get("screening")
-        if screening is None:
-            screened = [{"title": source.title, "relevant": True} for source in sources]
-            identification = len(sources)
-            screening_count = len(sources)
-            included = len(sources)
-        else:
-            screened = screening
-            identification = self.context.get("identified_count", len(screened))
-            screening_count = len(screened)
-            included = sum(1 for item in screened if item.get("included", item.get("relevant", False)))
+        screened = normalize_screening_decisions(sources, self.context.get("screening"))
+        self.context["screening"] = screened
+        identification = self.context.get("identified_count", len(screened))
         self._write("literature/screening.json", json.dumps(screened, indent=2), "S4", "json")
-        if self.spec and self.spec.mode == "journal":
-            prisma_flow = {
-                "identification": identification,
-                "screening": screening_count,
-                "included": included,
-            }
+        if self.spec.mode == "journal":
+            prisma_flow = build_prisma_flow(
+                screened,
+                identification,
+                deduplication_complete=self.context.get("deduplication_complete", True),
+            )
+            self.context["prisma_flow"] = prisma_flow
             self._write("literature/prisma_flow.json", json.dumps(prisma_flow, indent=2), "S4", "json")
-            checklist = "# PRISMA checklist\n\n- [x] Identification recorded\n- [x] Screening recorded\n- [x] Inclusion criteria recorded\n"
-            self._write("literature/prisma_checklist.md", checklist, "S4")
+            checklist = build_prisma_checklist(prisma_flow)
+            self.context["prisma_checklist"] = checklist
+            self._write("literature/prisma_checklist.json", json.dumps(checklist, indent=2), "S4", "json")
+            self._write("literature/prisma_checklist.md", prisma_checklist_markdown(checklist), "S4")
 
     def _knowledge_extract(self) -> None:
         cards = [
@@ -312,6 +316,27 @@ class ResearchPipeline:
             table=self.context.get("table"),
             table_rows=self.context.get("table_rows", []),
             references=bool(self.context.get("sources")),
+            reference_keys=source_keys(self.context.get("sources", [])),
+        )
+
+    def _journal_tex(self, markdown: str) -> str:
+        assert self.spec is not None
+        abstract = self.context.get("abstract") or (
+            f"Metadata-based systematic review of {self.spec.topic}. "
+            "Fulltext eligibility assessment was not performed."
+        )
+        return render_journal_tex(
+            markdown,
+            title=self.spec.topic,
+            abstract=abstract,
+            keywords=["systematic review", "PRISMA", self.spec.topic],
+            figure=self.context.get("figure"),
+            table=self.context.get("table"),
+            table_rows=self.context.get("table_rows", []),
+            references=bool(self.context.get("sources")),
+            quality=self.context.get("journal_quality"),
+            prisma=self.context.get("prisma_flow"),
+            reference_keys=source_keys(self.context.get("sources", [])),
         )
 
     def _assemble(self, stage: str = "S10") -> None:
@@ -324,15 +349,19 @@ class ResearchPipeline:
             parts.append(self.context["references_block"])
         self.manuscript = "\n\n".join(parts)
         self._write("manuscript/paper.md", self.manuscript, stage)
-        if self.spec.mode == "paper":
+        if self.spec.mode in {"paper", "journal"}:
             sources = self.context.get("sources", [])
             self._write("manuscript/references.bib", sources_to_bib(sources), stage)
-            self.context["final_tex"] = self._paper_tex(self.manuscript)
+            if self.spec.mode == "paper":
+                self.context["final_tex"] = self._paper_tex(self.manuscript)
+            else:
+                self.context["final_tex"] = self._journal_tex(self.manuscript)
             self._write("manuscript/paper.tex", self.context["final_tex"], stage, "tex")
         else:
             self._write("manuscript/paper.tex", wrap_tex(self.manuscript), stage, "tex")
 
     def _integrity_gates(self) -> None:
+        assert self.spec is not None
         citations = self.context.get("citations", self.context.get("sources", []))
         citation_results = [self.citation_verifier(citation) for citation in citations]
         citation_failures = [result for result in citation_results if result["status"] != "verified"]
@@ -343,7 +372,7 @@ class ResearchPipeline:
             claim for claim in self.context.get("claims", []) if not claim.get("evidence_artifact")
         ]
         result_fitness = bool(self.context.get("result_fitness", True))
-        if self.spec and self.spec.mode == "paper":
+        if self.spec.mode == "paper":
             result_fitness = result_fitness and all([
                 self.context.get("data"),
                 self.context.get("figure"),
@@ -356,7 +385,6 @@ class ResearchPipeline:
             "claim_evidence": {"passed": not claim_failures, "failures": claim_failures},
             "result_fitness": {"passed": result_fitness, "failures": [] if result_fitness else ["result_mismatch"]},
         }
-        self._write("audit/gates.json", json.dumps(gates, indent=2, default=str), "S11", "json")
         failures = []
         if citation_failures:
             failures.append("unverified citation")
@@ -366,6 +394,37 @@ class ResearchPipeline:
             failures.append("claim without evidence")
         if not result_fitness:
             failures.append("result does not fit requested mode")
+        if self.spec.mode == "journal":
+            quality = score_journal_quality(
+                citations,
+                citation_results,
+                self.context.get("screening", []),
+                threshold=self.spec.quality_threshold,
+            )
+            self.context["journal_quality"] = quality
+            flow = self.context.get("prisma_flow") or build_prisma_flow(
+                self.context.get("screening", []),
+                self.context.get("identified_count"),
+                deduplication_complete=self.context.get("deduplication_complete", True),
+            )
+            self.context["prisma_flow"] = flow
+            min_included = max(1, int((self.spec.required_sources or {}).get("min_papers", 1)))
+            prisma_failures = list(flow.get("issues", []))
+            if flow.get("included", 0) < min_included:
+                prisma_failures.append("insufficient_included_records")
+            quality_failures = list(quality.get("issues", []))
+            gates["prisma"] = {"passed": not prisma_failures, "failures": prisma_failures}
+            gates["quality"] = {"passed": quality["passed"], "failures": quality_failures}
+            self._write("literature/quality.json", json.dumps(quality, indent=2), "S11", "json")
+            checklist = build_prisma_checklist(flow, quality)
+            self.context["prisma_checklist"] = checklist
+            self._write("literature/prisma_checklist.json", json.dumps(checklist, indent=2), "S11", "json")
+            self._write("literature/prisma_checklist.md", prisma_checklist_markdown(checklist), "S11")
+            if prisma_failures:
+                failures.append("PRISMA workflow incomplete")
+            if not quality["passed"]:
+                failures.append("journal quality gate failed")
+        self._write("audit/gates.json", json.dumps(gates, indent=2, default=str), "S11", "json")
         if failures:
             raise GateFailed("; ".join(failures))
         self.context["review_comments"] = ""
@@ -394,14 +453,17 @@ class ResearchPipeline:
         self.manuscript = naturalize_text(self.manuscript)
         self.context["final_markdown"] = self.manuscript
         self._write("manuscript/paper.natural.md", self.manuscript, "S13")
-        if self.spec.mode == "paper":
-            self.context["final_tex"] = self._paper_tex(self.manuscript)
+        if self.spec.mode in {"paper", "journal"}:
+            if self.spec.mode == "paper":
+                self.context["final_tex"] = self._paper_tex(self.manuscript)
+            else:
+                self.context["final_tex"] = self._journal_tex(self.manuscript)
             self._write("manuscript/paper.tex", self.context["final_tex"], "S13", "tex")
 
     def _export(self) -> None:
         assert self.spec is not None and self.budget is not None
         final_markdown = self.context.get("final_markdown", self.manuscript)
-        final_tex = self.context.get("final_tex") if self.spec.mode == "paper" else None
+        final_tex = self.context.get("final_tex") if self.spec.mode in {"paper", "journal"} else None
         if final_tex is None:
             final_tex = wrap_tex(final_markdown)
         formats = self.context.get("export_formats")
@@ -417,17 +479,34 @@ class ResearchPipeline:
                 self._write("export/paper.tex", final_tex, "S14", "tex")
             elif output_format == "docx":
                 target = export_dir / "paper.docx"
-                export_docx(final_markdown, target)
+                if self.spec.mode == "journal":
+                    export_journal_docx(
+                        final_markdown,
+                        target,
+                        title=self.spec.topic,
+                        quality=self.context.get("journal_quality"),
+                        prisma=self.context.get("prisma_flow"),
+                    )
+                else:
+                    export_docx(final_markdown, target)
                 self.store.register_artifact(self.spec.run_id, "export/paper.docx", "S14", "docx")
             elif output_format == "pptx":
                 target = export_dir / "slides.pptx"
-                export_pptx([self.spec.topic, "Research summary", "Evidence and audit"], target)
+                if self.spec.mode == "journal":
+                    slides = journal_slide_content(
+                        self.spec.topic,
+                        self.context.get("journal_quality"),
+                        self.context.get("prisma_flow"),
+                    )
+                else:
+                    slides = [self.spec.topic, "Research summary", "Evidence and audit"]
+                export_pptx(slides, target)
                 self.store.register_artifact(self.spec.run_id, "export/slides.pptx", "S14", "pptx")
             elif output_format == "pdf":
                 target = export_dir / "paper.pdf"
-                if self.spec.mode == "paper":
+                if self.spec.mode in {"paper", "journal"}:
                     assets = {}
-                    if self.context.get("figure"):
+                    if (run_dir / "figures/figure.pdf").is_file():
                         assets["figures/figure.pdf"] = run_dir / "figures/figure.pdf"
                     bibliography = run_dir / "manuscript/references.bib"
                     if bibliography.is_file():

@@ -4,7 +4,7 @@ Verification date: 2026-12-24 UTC. This document separates results actually exec
 
 ## Summary
 
-The current implementation is an MVP with live metadata adapters for Crossref, OpenAlex, and arXiv. Local results support claims about the pipeline, artifacts, budget, gates, basic exports, DOI and arXiv verification, and live end-to-end runs with title screening. They do not support claims of complete production integration, a Web UI, live fulltext from every publisher, or venue template compilation.
+The current implementation is an MVP with live metadata adapters for Crossref, OpenAlex, and arXiv. Local results support claims about report, paper, and journal pipelines, artifacts, budgets, integrity gates including metadata PRISMA and journal quality, Markdown, TeX, PDF, DOCX, and PPTX exports, DOI and arXiv verification, and live end-to-end runs. They do not support claims of complete production integration, a Web UI, live fulltext from every publisher, an official Elsevier CSL, or other venue templates.
 
 ## Local execution results
 
@@ -68,9 +68,29 @@ Verification date: 2026-12-24 UTC. The following results cover paper mode, data-
 
 The template is a generic conference LaTeX template with a TeX denylist, not an official NeurIPS, ICML, ICLR, or IEEE template. CI tests use an injected `pdf_compiler` and do not require an external TeX engine. Live verification used Tectonic 0.17.0 in a temporary directory.
 
+## F3/M3 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover journal mode, PRISMA metadata screening, quality scoring, elsarticle PDF, DOCX, and PPTX.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F3 tests | `python -m pytest tests/test_journal.py -vv` | 7 passed in 6.56s |
+| Full test suite | `python -m pytest tests -vv` | 107 passed in 35.63s |
+| Journal live | CLI `--live --mode journal --run-id f3-live-journal-release --max-sources 1 --candidate-limit 10 --quality-threshold 0.6` | Status `done`; all six gates passed; an elsarticle PDF with `%PDF` header was created |
+| PRISMA artifact | `literature/prisma_flow.json` and `literature/prisma_checklist.json` | 20 identified, 20 screened, 1 included; status `metadata_only`; fulltext `not_performed`; quota exclusions have reasons |
+| Quality artifact | `literature/quality.json` | Aggregate 0.967 with threshold 0.6; all sources verified; quality gate passed |
+| DOCX and PPTX | ZIP/XML validation and `python-pptx` round-trip on the live run | DOCX contains styles and review audits; PPTX opens with four slides and complete relationships and masters |
+| Citations and integrity | TeX, PDF, and release-run manifest | `\cite` and References `[1]` were rendered; 34 unique manifest entries had matching SHA-256 hashes; PDF text extraction had 0 U+FFFD |
+| Negative gates | Low-quality and missing-exclusion-reason tests | Both runs failed at S11 with the corresponding gate |
+| F2 regression | Run `f2-live-paper-verified` | Status `done`; References `[1]` were rendered; 32 unique manifest entries had matching hashes |
+
+Live verification used Tectonic 0.17.0 and the `elsarticle` document class. CI tests do not require an external TeX engine. The implemented PRISMA workflow is metadata screening, not a claim of full PRISMA 2020 compliance. Quality scoring is metadata-based. Journal DOCX has an academic structure but does not use an official Elsevier CSL because Pandoc and CSL were unavailable in the verification environment.
+
+Human visual preview of the journal PDF, DOCX, and PPTX has not been performed. Validation covered PDF headers, text extraction, ZIP structure, XML parsing, a `python-pptx` round-trip, and manifest SHA-256 verification.
+
 ## Document and PDF audit
 
-The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 67 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
+The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
 
 | PDF | Pages | U+2014 | U+FFFD | Control characters | Text blocks outside page |
 |---|---:|---:|---:|---:|---:|
@@ -83,15 +103,17 @@ The previous checkpoint scanned 47 text files and six PDFs. In this session, the
 
 Total: 38 pages. This session's audit again found 0 U+2014, 0 U+FFFD, and 0 control characters in the text and metadata of all six PDFs. Contact sheets for all pages were visually inspected at the previous checkpoint. No clear clipping or garbled characters were seen. Some pages have large whitespace and small diagrams; this is recorded as a readability note for a later layout improvement, not as an extraction failure. Visual inspection and text-block-outside-page checks were not rerun in this session. A spelling error in Markdown and PDF was corrected to `parafrase` at the previous checkpoint; affected PDF pages were re-rendered and inspected. Character comparison against the backup confirmed that no other characters were lost.
 
-This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control characters in 67 text files and six PDFs. At the previous checkpoint, the bilingual structural check found the same number of sections, FR identifiers, and stages in Indonesian and English. Paraphrase was reviewed manually and structurally; this audit is not a formal plagiarism test or AI detector.
+This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control characters in 69 text files and six PDFs. At the previous checkpoint, the bilingual structural check found the same number of sections, FR identifiers, and stages in Indonesian and English. Paraphrase was reviewed manually and structurally; this audit is not a formal plagiarism test or AI detector.
 
 ## Unmet criteria
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
-- Web UI, plugin marketplace, production resume checkpoint, and venue TeX engine compilation have not been tested.
+- Web UI, plugin marketplace, production resume checkpoint, and TeX compilation with venue templates other than elsarticle have not been tested.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
-- Thresholds for similarity, PRISMA quality, latency, and throughput have not been defined.
+- Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.
+- Human visual preview of the journal PDF, DOCX, and PPTX has not been performed.
+- Journal DOCX does not use an official Elsevier CSL.
 - Relevance ranking is still deterministic and based on titles plus abstracts or summaries, without a semantic similarity model or citation graph.
 
 Source access details are in `docs/markdown/verification/source-access.md` and its English version.

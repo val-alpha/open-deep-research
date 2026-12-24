@@ -134,6 +134,7 @@ def test_live_runner_ranks_topic_and_screens_artifacts(spec_factory, tmp_path):
     assert "non_research_metadata_type" in by_title[reference_title]["reasons"]
     assert by_title[later_relevant_title]["relevant"] is True
     assert by_title[later_relevant_title]["included"] is False
+    assert "not_selected_quota" in by_title[later_relevant_title]["reasons"]
     assert by_title[relevant_title]["included"] is True
     assert by_title[unrelated_title]["reasons"] == ["low_topic_relevance"]
     assert sum(1 for item in screening if item["included"]) == 1

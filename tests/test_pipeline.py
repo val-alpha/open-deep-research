@@ -36,6 +36,8 @@ def test_paper_export_and_journal_prisma(spec_factory, valid_context, tmp_path, 
     assert "\\begin{figure}" in tex
     assert "\\begin{table}" in tex
     assert "\\bibliography{references}" in tex
+    assert "Evidence sources" in tex
+    assert "\\cite{" in tex
     assert (run_dir / "export" / "paper.tex").exists()
     journal = pipeline_factory(ArtifactStore(tmp_path / "journal"), copy.deepcopy(valid_context)).run(
         spec_factory(run_id="journal", mode="journal")
@@ -48,8 +50,22 @@ def test_paper_export_and_journal_prisma(spec_factory, valid_context, tmp_path, 
 def test_prisma_uses_identified_count_before_deduplication(spec_factory, valid_context, tmp_path, pipeline_factory):
     context = copy.deepcopy(valid_context)
     context["screening"] = [
-        {"title": "Included", "relevant": True, "included": True},
-        {"title": "Excluded", "relevant": False, "included": False},
+        {
+            "title": "Verified example source",
+            "identifier": "doi:10.0000/example",
+            "relevant": True,
+            "included": True,
+            "score": 1.0,
+            "reasons": [],
+        },
+        {
+            "title": "Excluded",
+            "identifier": "title:excluded",
+            "relevant": False,
+            "included": False,
+            "score": 0.0,
+            "reasons": ["low_topic_relevance"],
+        },
     ]
     context["identified_count"] = 5
 
@@ -61,7 +77,13 @@ def test_prisma_uses_identified_count_before_deduplication(spec_factory, valid_c
     flow = json.loads(
         (tmp_path / "prisma" / "prisma-journal" / "literature" / "prisma_flow.json").read_text(encoding="utf-8")
     )
-    assert flow == {"identification": 5, "screening": 2, "included": 1}
+    assert flow["identification"] == 5
+    assert flow["screening"] == 2
+    assert flow["included"] == 1
+    assert flow["duplicates_removed"] == 3
+    assert flow["records_excluded"] == 1
+    assert flow["fulltext_status"] == "not_performed"
+    assert flow["valid"] is True
 
 
 def test_gate_failure_is_not_silently_dropped(spec_factory, valid_context, tmp_path, pipeline_factory):

@@ -24,7 +24,7 @@ def latex_escape(text: str) -> str:
 
 
 def wrap_tex(markdown: str) -> str:
-    body = markdown.replace("\\", "\\textbackslash{}")
+    body = latex_escape(markdown)
     return "\\documentclass{article}\n\\begin{document}\n" + body + "\n\\end{document}\n"
 
 
@@ -58,50 +58,137 @@ def export_docx(text: str, destination: str | Path) -> Path:
     return path
 
 
+def _journal_paragraph(text: str, style: str = "Normal") -> str:
+    return (
+        f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>'
+        f'<w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p>'
+    )
+
+
+def _journal_styles() -> str:
+    return '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+  <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>
+</w:styles>'''
+
+
+def export_journal_docx(
+    text: str,
+    destination: str | Path,
+    *,
+    title: str = "Journal review",
+    quality: dict | None = None,
+    prisma: dict | None = None,
+) -> Path:
+    """Write a structured academic DOCX with an explicit review audit section."""
+
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    paragraphs = [_journal_paragraph(title, "Title")]
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("# "):
+            paragraphs.append(_journal_paragraph(stripped[2:], "Heading1"))
+        elif stripped.startswith("## "):
+            paragraphs.append(_journal_paragraph(stripped[3:], "Heading2"))
+        elif stripped.startswith("- "):
+            paragraphs.append(_journal_paragraph("• " + stripped[2:]))
+        else:
+            paragraphs.append(_journal_paragraph(stripped))
+    if prisma is not None:
+        paragraphs.append(_journal_paragraph("PRISMA review audit", "Heading1"))
+        paragraphs.append(_journal_paragraph(
+            f"Identified={prisma.get('identification', 0)}; screened={prisma.get('screening', 0)}; "
+            f"included={prisma.get('included', 0)}; fulltext=not_performed"
+        ))
+    if quality is not None:
+        paragraphs.append(_journal_paragraph("Quality review audit", "Heading1"))
+        paragraphs.append(_journal_paragraph(
+            f"Aggregate={quality.get('aggregate', 'not available')}; "
+            f"threshold={quality.get('threshold', 'not available')}; passed={quality.get('passed', False)}"
+        ))
+        paragraphs.append(_journal_paragraph(quality.get("limitations", "")))
+    document = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body>' + ''.join(paragraphs) +
+        '<w:sectPr><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>'
+        '</w:body></w:document>'
+    )
+    content_types = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>'''
+    root_rels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>'''
+    document_rels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>'''
+    core = f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>{escape(title)}</dc:title><dc:creator>OmniResearch</dc:creator>
+</cp:coreProperties>'''
+    app = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>OmniResearch</Application></Properties>'''
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", content_types)
+        archive.writestr("_rels/.rels", root_rels)
+        archive.writestr("word/document.xml", document)
+        archive.writestr("word/styles.xml", _journal_styles())
+        archive.writestr("word/_rels/document.xml.rels", document_rels)
+        archive.writestr("docProps/core.xml", core)
+        archive.writestr("docProps/app.xml", app)
+    return path
+
+
 def export_pptx(slides: list[str], destination: str | Path) -> Path:
     if not slides:
         raise ValueError("at least one slide is required")
+    try:
+        from pptx import Presentation
+        from pptx.util import Inches, Pt
+    except ImportError as exc:
+        raise RuntimeError("PPTX export requires python-pptx; install the project dependencies") from exc
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
-    content_types = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-        '<Default Extension="xml" ContentType="application/xml"/>'
-        '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'
-        + "".join(
-            f'<Override PartName="/ppt/slides/slide{index}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>'
-            for index in range(1, len(slides) + 1)
-        )
-        + "</Types>"
-    )
-    rels = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>'
-        "</Relationships>"
-    )
-    presentation = (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
-        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        "<p:sldIdLst>"
-        + "".join(f'<p:sldId id="{255 + index}" r:id="rId{index}"/>' for index in range(1, len(slides) + 1))
-        + "</p:sldIdLst></p:presentation>"
-    )
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml", content_types)
-        archive.writestr("_rels/.rels", rels)
-        archive.writestr("ppt/presentation.xml", presentation)
-        for index, slide in enumerate(slides, 1):
-            slide_xml = (
-                '<?xml version="1.0" encoding="UTF-8"?>'
-                '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
-                'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
-                f"<p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>{escape(slide)}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld>"
-                "</p:sld>"
-            )
-            archive.writestr(f"ppt/slides/slide{index}.xml", slide_xml)
+    presentation = Presentation()
+    blank_layout = presentation.slide_layouts[6]
+    for slide_text in slides:
+        slide = presentation.slides.add_slide(blank_layout)
+        lines = slide_text.splitlines() or [""]
+        title_box = slide.shapes.add_textbox(Inches(0.6), Inches(0.4), Inches(8.8), Inches(1.0))
+        title_frame = title_box.text_frame
+        title_frame.text = lines[0]
+        title_frame.word_wrap = True
+        for paragraph in title_frame.paragraphs:
+            for run in paragraph.runs:
+                run.font.size = Pt(28)
+                run.font.bold = True
+        if len(lines) > 1:
+            body_box = slide.shapes.add_textbox(Inches(0.6), Inches(1.6), Inches(8.8), Inches(5.2))
+            body_frame = body_box.text_frame
+            body_frame.text = "\n".join(lines[1:])
+            body_frame.word_wrap = True
+            for paragraph in body_frame.paragraphs:
+                for run in paragraph.runs:
+                    run.font.size = Pt(18)
+    presentation.save(str(path))
     return path
 
 

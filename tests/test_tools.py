@@ -4,8 +4,9 @@ import sys
 import zipfile
 
 import pytest
+from pptx import Presentation
 
-from omniresearch.export import export_docx, export_pdf, export_pptx
+from omniresearch.export import export_docx, export_pdf, export_pptx, wrap_tex
 from omniresearch.tools import (
     SourceRecord,
     ToolRegistry,
@@ -106,6 +107,7 @@ def test_registry_aliases_and_exports(tmp_path):
     assert alias_registry.call("search_web_multi", [{"title": "A"}])[0].title == "A"
     docx = export_docx("Hello", tmp_path / "paper.docx")
     pptx = export_pptx(["One", "Two"], tmp_path / "slides.pptx")
+    assert len(Presentation(str(pptx)).slides) == 2
     pdf = export_pdf("Hello", tmp_path / "paper.pdf")
     with zipfile.ZipFile(docx) as archive:
         assert "word/document.xml" in archive.namelist()
@@ -155,3 +157,12 @@ def test_nonfinite_analysis_and_figure_values_are_rejected(value, tmp_path):
         run_analysis([value])
     with pytest.raises(ValueError, match="finite"):
         make_figure([value], tmp_path / "figure.svg")
+
+
+def test_wrap_tex_escapes_special_characters():
+    tex = wrap_tex("R&D 100% _ {x}")
+
+    assert "R\\&D" in tex
+    assert "100\\%" in tex
+    assert "\\_" in tex
+    assert "\\{x\\}" in tex

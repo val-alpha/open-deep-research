@@ -45,9 +45,20 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Review loop menulis `review/reviews.json`. Setelah gate lulus, catatan review dihapus dari section dan manuscript, lalu TeX diregenerasi setelah paraphrase. Run gagal tetap menyimpan review item.
 - CLI demo dan live memakai `--data` yang sama, hanya menerima angka finite. Paper memerlukan dependensi `figures` untuk PDF/PNG figure dan engine TeX untuk PDF paper.
 
+## Journal mode F3
+
+- Journal menormalkan decision screening dan mencatat `not_selected_quota` untuk kandidat relevan yang tidak terpilih karena quota. Exclusion tanpa reason membuat gate PRISMA gagal.
+- S4 menulis `literature/prisma_flow.json` dengan identifikasi, deduplikasi, screening, eksklusi, dan inclusion. Flow berstatus `metadata_only`; fulltext retrieval dan eligibility assessment ditandai `not_performed`, bukan diklaim selesai. Parameter `deduplication_complete=false` menandai daftar parsial dengan `duplicates_removed=null` dan status `not_assessed`.
+- Checklist PRISMA ditulis dalam JSON dan Markdown dengan evidence untuk setiap item. Status keseluruhan tetap `partial` karena fulltext appraisal belum dilakukan.
+- S11 menulis `literature/quality.json` dan menambahkan gate `prisma` serta `quality`. Quality score memakai verifikasi sitasi aktual, relevansi, kelengkapan metadata, dan provenance dengan bobot 40/30/20/10 persen. Threshold default 0,6 dapat diubah melalui `--quality-threshold`.
+- Journal TeX memakai document class `elsarticle` dan bibliography `elsarticle-num`. Key BibTeX dihubungkan dengan `\cite` agar References terrender. PDF jurnal dikompilasi melalui `compile_tex_document`; tes CI tetap memakai compiler injeksi.
+- DOCX jurnal memiliki heading, style Times New Roman, serta audit PRISMA dan quality. PPTX jurnal dibuat dari artifact aktual dengan `python-pptx` agar paket OOXML lengkap. DOCX ini bukan klaim CSL Elsevier resmi.
+- ArtifactStore melakukan upsert per path sehingga penulisan ulang memperbarui SHA-256 dan stage tanpa entry duplikat.
+- Quality score bersifat metadata-based dan tidak menggantikan penilaian metodologis fulltext.
+
 ## Ekspor
 
-Markdown dan TeX dihasilkan tanpa dependensi tambahan. DOCX dan PPTX memakai implementasi minimal dalam `export.py`. PDF menggunakan ReportLab bila dependensi optional `pdf` atau `dev` terpasang. Ekspor minimal belum menjamin tata letak akademik penuh untuk semua dokumen.
+Markdown dan TeX dihasilkan tanpa dependensi tambahan. DOCX dan PPTX untuk report dan paper memakai implementasi minimal dalam `export.py`; jurnal memakai struktur audit yang dijelaskan pada bagian F3. PDF menggunakan ReportLab untuk report atau compiler TeX untuk paper dan journal. Ekspor minimal belum menjamin tata letak akademik penuh untuk semua dokumen.
 
 ## Live metadata, verifikasi, dan screening
 

@@ -1,4 +1,4 @@
-"""Canonical BibTeX references for paper mode."""
+"""Canonical BibTeX references for paper and journal modes."""
 
 from __future__ import annotations
 
@@ -31,6 +31,10 @@ def _key(source: SourceRecord, index: int) -> str:
         return "arxiv_" + re.sub(r"[^A-Za-z0-9]+", "_", source.arxiv_id).strip("_")
     slug = re.sub(r"[^A-Za-z0-9]+", "_", source.title).strip("_")[:40]
     return slug or f"source_{index}"
+
+
+def source_keys(values: Iterable[SourceRecord | dict[str, Any]]) -> list[str]:
+    return [_key(coerce_source(value), index) for index, value in enumerate(values, 1)]
 
 
 def sources_to_bib(values: Iterable[SourceRecord | dict[str, Any]]) -> str:

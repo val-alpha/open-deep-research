@@ -59,9 +59,20 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The review loop writes `review/reviews.json`. After gates pass, review notes are removed from sections and the manuscript, and TeX is regenerated after paraphrase. Failed runs still retain review items.
 - Demo and live CLI runs use the same `--data` option and accept only finite numbers. Paper mode requires `figures` dependencies for PDF/PNG figures and a TeX engine for the paper PDF.
 
+## Journal mode F3
+
+- Journal normalizes screening decisions and records `not_selected_quota` for relevant candidates not selected because of the quota. An exclusion without a reason fails the PRISMA gate.
+- S4 writes `literature/prisma_flow.json` with identification, deduplication, screening, exclusions, and inclusion. The flow has status `metadata_only`; fulltext retrieval and eligibility assessment are marked `not_performed`, not claimed complete. Setting `deduplication_complete=false` marks a partial list with `duplicates_removed=null` and status `not_assessed`.
+- The PRISMA checklist is written in JSON and Markdown with evidence for each item. Overall status remains `partial` because fulltext appraisal has not been performed.
+- S11 writes `literature/quality.json` and adds `prisma` and `quality` gates. Quality scoring uses actual citation verification, relevance, metadata completeness, and provenance with 40/30/20/10 percent weights. The default threshold is 0.6 and can be changed with `--quality-threshold`.
+- Journal TeX uses the `elsarticle` document class and `elsarticle-num` bibliography style. BibTeX keys are connected with `\cite` so References are rendered. Journal PDFs are compiled through `compile_tex_document`; CI tests still use an injected compiler.
+- Journal DOCX files have headings, Times New Roman styles, and PRISMA and quality audit sections. Journal PPTX files are generated from actual artifacts with `python-pptx` to produce complete OOXML packages. This DOCX does not claim an official Elsevier CSL.
+- ArtifactStore upserts each path so rewrites update SHA-256 and the stage without duplicate entries.
+- Quality scoring is metadata-based and does not replace fulltext methodological appraisal.
+
 ## Exports
 
-Markdown and TeX are generated without additional dependencies. DOCX and PPTX use minimal implementations in `export.py`. PDF uses ReportLab when the optional `pdf` or `dev` dependency is installed. Minimal exports do not yet guarantee full academic layout for every document.
+Markdown and TeX are generated without additional dependencies. DOCX and PPTX for report and paper modes use minimal implementations in `export.py`; journal mode uses the audit structure described in F3. PDF uses ReportLab for report mode or the TeX compiler for paper and journal modes. Minimal exports do not yet guarantee full academic layout for every document.
 
 ## Testing
 

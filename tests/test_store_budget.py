@@ -17,6 +17,27 @@ def test_artifact_store_writes_manifest_and_hash(tmp_path):
     assert store.read_manifest("run-1")["stages"]["S10"]["status"] == "done"
 
 
+def test_artifact_store_upserts_rewritten_artifacts(tmp_path):
+    store = ArtifactStore(tmp_path)
+    store.init_run("run-1")
+    store.write_artifact("run-1", "manuscript/paper.tex", "old", "S10", "tex")
+    store.write_artifact("run-1", "manuscript/paper.tex", "new", "S13", "tex")
+
+    manifest = store.read_manifest("run-1")
+    assert len(manifest["artifacts"]) == 1
+    artifact = manifest["artifacts"][0]
+    assert artifact["sha256"] == hashlib.sha256(b"new").hexdigest()
+    assert artifact["produced_by_stage"] == "S13"
+    assert artifact["size"] == 3
+
+    target = tmp_path / "run-1" / "manuscript" / "paper.tex"
+    target.write_bytes(b"registered")
+    store.register_artifact("run-1", "manuscript/paper.tex", "S14", "tex")
+    manifest = store.read_manifest("run-1")
+    assert len(manifest["artifacts"]) == 1
+    assert manifest["artifacts"][0]["sha256"] == hashlib.sha256(b"registered").hexdigest()
+
+
 def test_artifact_store_rejects_path_traversal(tmp_path):
     store = ArtifactStore(tmp_path)
     store.init_run("run-1")

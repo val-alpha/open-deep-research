@@ -8,7 +8,7 @@ Implementasi saat ini adalah MVP dan scaffold pengujian, bukan integrasi produks
 
 ## Menjalankan pengujian
 
-Persyaratan: Python 3.10 atau lebih baru.
+Persyaratan: Python 3.10 atau lebih baru. Instalasi package juga memasang `python-pptx` untuk export PPTX yang kompatibel dengan OOXML.
 
 ```bash
 python -m pip install -e '.[dev]'
@@ -36,6 +36,14 @@ PYTHONPATH=src python -m omniresearch.cli --live --mode paper --topic "BERT" --r
 ```
 
 Paper live memerlukan engine TeX untuk PDF dan dependensi `figures` untuk figure. Demo dan tes menggunakan compiler PDF injeksi.
+
+Contoh jurnal live dengan PRISMA metadata, quality score, elsarticle PDF, DOCX, dan PPTX:
+
+```bash
+PYTHONPATH=src python -m omniresearch.cli --live --mode journal --topic "BERT" --run-id live-journal --output /tmp/omni-live-journal --max-sources 1 --candidate-limit 10 --quality-threshold 0.6 --formats md,tex,pdf,docx,pptx
+```
+
+Jurnal live memerlukan engine TeX dengan package `elsarticle` untuk PDF. PRISMA yang dihasilkan bersifat metadata-only; fulltext eligibility assessment tidak diklaim dilakukan.
 
 Runner live mencatat keputusan screening di `literature/screening.json`. Provenance pencarian saja tidak dianggap sebagai verifikasi sitasi. Sumber yang gagal verifikasi tetap dipertahankan agar gate dapat menolaknya.
 

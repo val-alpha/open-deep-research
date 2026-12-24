@@ -29,6 +29,7 @@ class ResearchSpec(BaseModel):
     topic: str = Field(min_length=1)
     language: Literal["en", "id"] = "en"
     venue: str = "none"
+    quality_threshold: float = Field(default=0.6, ge=0, le=1)
     sections: list[SectionSpec] = Field(min_length=1)
     required_sources: dict[str, Any] = Field(
         default_factory=lambda: {

@@ -7,6 +7,12 @@ from pathlib import Path
 from typing import Any
 
 
+def _upsert_artifact(manifest: dict[str, Any], artifact: dict[str, Any]) -> None:
+    artifacts = manifest.setdefault("artifacts", [])
+    artifacts[:] = [item for item in artifacts if item.get("path") != artifact["path"]]
+    artifacts.append(artifact)
+
+
 class ArtifactStore:
     def __init__(self, root: str | Path):
         self.root = Path(root).resolve()
@@ -62,7 +68,7 @@ class ArtifactStore:
             "sha256": digest,
             "size": len(data),
         }
-        manifest["artifacts"].append(artifact)
+        _upsert_artifact(manifest, artifact)
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return artifact
 
@@ -90,7 +96,7 @@ class ArtifactStore:
             "sha256": hashlib.sha256(data).hexdigest(),
             "size": len(data),
         }
-        manifest["artifacts"].append(artifact)
+        _upsert_artifact(manifest, artifact)
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return artifact
 

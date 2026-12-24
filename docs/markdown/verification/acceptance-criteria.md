@@ -4,7 +4,7 @@ Tanggal verifikasi: 2026-12-24 UTC. Dokumen ini memisahkan hasil yang benar-bena
 
 ## Ringkasan
 
-Implementasi sekarang adalah MVP dengan adapter metadata live untuk Crossref, OpenAlex, dan arXiv. Hasil lokal mendukung klaim pipeline, artefak, anggaran, gate, ekspor dasar, verifikasi DOI/arXiv, serta E2E live dengan screening judul. Ia belum mendukung klaim integrasi produksi lengkap, Web UI, live fulltext semua penerbit, atau kompilasi template venue.
+Implementasi sekarang adalah MVP dengan adapter metadata live untuk Crossref, OpenAlex, dan arXiv. Hasil lokal mendukung klaim pipeline report, paper, dan journal, artefak, anggaran, gate integritas termasuk PRISMA metadata dan quality jurnal, ekspor Markdown, TeX, PDF, DOCX, dan PPTX, verifikasi DOI/arXiv, serta E2E live. Ia belum mendukung klaim integrasi produksi lengkap, Web UI, live fulltext semua penerbit, CSL Elsevier resmi, atau template venue lain.
 
 ## Hasil eksekusi lokal
 
@@ -68,9 +68,29 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup paper mode, artifact
 
 Template yang digunakan adalah konferensi LaTeX generik dengan denylist TeX, bukan template resmi NeurIPS, ICML, ICLR, atau IEEE. Tes CI memakai `pdf_compiler` injeksi dan tidak memerlukan engine TeX eksternal. Verifikasi live memakai Tectonic 0.17.0 di folder sementara.
 
+## Pembaruan verifikasi F3/M3
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup journal mode, PRISMA metadata screening, quality scoring, elsarticle PDF, DOCX, dan PPTX.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F3 | `python -m pytest tests/test_journal.py -vv` | 7 passed in 6.56s |
+| Tes lengkap | `python -m pytest tests -vv` | 107 passed in 35.63s |
+| Journal live | CLI `--live --mode journal --run-id f3-live-journal-release --max-sources 1 --candidate-limit 10 --quality-threshold 0.6` | Status `done`; keenam gate lulus; elsarticle PDF dengan header `%PDF` terbentuk |
+| PRISMA artifact | `literature/prisma_flow.json` dan `literature/prisma_checklist.json` | 20 identified, 20 screened, 1 included; status `metadata_only`; fulltext `not_performed`; exclusion quota memiliki reason |
+| Quality artifact | `literature/quality.json` | Aggregate 0,967 dengan threshold 0,6; seluruh sumber terverifikasi; gate quality lulus |
+| DOCX dan PPTX | ZIP/XML validation dan round-trip `python-pptx` pada run live | DOCX memiliki style dan audit review; PPTX terbuka dengan empat slide serta relasi dan master yang lengkap |
+| Sitasi dan integritas | TeX, PDF, dan manifest run release | `\cite` dan References `[1]` terrender; 34 entry manifest unik dengan seluruh SHA-256 cocok; ekstraksi PDF memiliki 0 U+FFFD |
+| Negative gates | Tes low quality dan missing exclusion reason | Kedua run gagal pada S11 dengan gate yang sesuai |
+| Regresi F2 | Run `f2-live-paper-verified` | Status `done`; References `[1]` terrender; 32 entry manifest unik dan seluruh hash cocok |
+
+Verifikasi live memakai Tectonic 0.17.0 dan document class `elsarticle`. Tes CI tidak memerlukan engine TeX eksternal. PRISMA yang diimplementasikan adalah screening metadata, bukan klaim PRISMA 2020 penuh. Quality score bersifat metadata-based. DOCX jurnal memiliki struktur akademik tetapi belum memakai CSL Elsevier resmi karena Pandoc dan CSL tidak tersedia pada environment verifikasi.
+
+Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan. Validasi yang dilakukan mencakup header PDF, ekstraksi teks, struktur ZIP, parsing XML, round-trip `python-pptx`, dan verifikasi SHA-256 manifest.
+
 ## Audit dokumen dan PDF
 
-Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 67 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
+Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
 
 | PDF | Halaman | U+2014 | U+FFFD | Control characters | Text block di luar halaman |
 |---|---:|---:|---:|---:|---:|
@@ -83,15 +103,17 @@ Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit u
 
 Total: 38 halaman. Audit sesi ini kembali menemukan 0 U+2014, 0 U+FFFD, dan 0 control character pada teks serta metadata keenam PDF. Contact sheet seluruh halaman telah diperiksa secara visual pada checkpoint sebelumnya. Tidak terlihat clipping atau karakter rusak yang jelas. Beberapa halaman memiliki whitespace besar dan diagram kecil; ini dicatat sebagai catatan keterbacaan untuk perbaikan layout berikutnya, bukan sebagai kegagalan ekstraksi. Inspeksi visual dan pemeriksaan text block di luar halaman tidak dijalankan ulang pada sesi ini. Ejaan yang salah pada Markdown dan PDF sudah diperbaiki menjadi `parafrase`; halaman PDF yang terpengaruh telah dirender ulang dan diperiksa pada checkpoint sebelumnya. Perbandingan karakter terhadap backup menunjukkan tidak ada karakter lain yang hilang.
 
-Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character pada 67 file teks serta enam PDF. Pada checkpoint sebelumnya, pemeriksaan struktur bilingual menemukan jumlah bagian, FR, dan tahap yang sama pada versi Indonesia dan Inggris. Parafrase diperiksa secara manual dan struktural; audit ini bukan tes plagiarisme formal atau detektor AI.
+Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character pada 69 file teks serta enam PDF. Pada checkpoint sebelumnya, pemeriksaan struktur bilingual menemukan jumlah bagian, FR, dan tahap yang sama pada versi Indonesia dan Inggris. Parafrase diperiksa secara manual dan struktural; audit ini bukan tes plagiarisme formal atau detektor AI.
 
 ## Kriteria yang belum terpenuhi
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
-- Web UI, plugin marketplace, resume checkpoint produksi, dan kompilasi TeX dengan engine venue belum diuji.
+- Web UI, plugin marketplace, resume checkpoint produksi, dan kompilasi TeX dengan template venue selain elsarticle belum diuji.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
-- Threshold similarity, PRISMA quality, latency, dan throughput belum ditentukan.
+- Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.
+- Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan.
+- DOCX jurnal belum memakai CSL Elsevier resmi.
 - Ranking relevansi masih deterministik berbasis judul dan abstract/summary, belum memakai model semantic similarity atau citation graph.
 
 Detail akses sumber terdapat di `docs/markdown/verification/source-access.md` dan versi English-nya.

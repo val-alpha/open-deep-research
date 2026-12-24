@@ -12,13 +12,14 @@ from .spec import BudgetSpec, ResearchSpec, SectionSpec
 from .store import ArtifactStore
 
 
-def demo_spec(run_id: str, mode: str, topic: str) -> ResearchSpec:
+def demo_spec(run_id: str, mode: str, topic: str, quality_threshold: float = 0.6) -> ResearchSpec:
     return ResearchSpec(
         run_id=run_id,
         mode=mode,
         topic=topic,
         language="en",
         venue="none",
+        quality_threshold=quality_threshold,
         sections=[
             SectionSpec(id="intro", title="Introduction", word_target=300),
             SectionSpec(id="method", title="Method", word_target=500, depends_on=["intro"]),
@@ -62,22 +63,36 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-sources", type=int, default=2)
     parser.add_argument("--candidate-limit", type=int, default=10, help="Records requested per adapter before screening")
     parser.add_argument("--data", default=None, help="Comma-separated numeric values for paper mode")
+    parser.add_argument("--quality-threshold", type=float, default=0.6, help="Journal quality gate threshold")
+    parser.add_argument("--relevance-threshold", type=float, default=0.5, help="Live relevance screening threshold")
     args = parser.parse_args(argv)
     if args.live and args.mode == "paper" and not args.data:
         parser.error("--live paper requires --data")
-    spec = demo_spec(args.run_id, args.mode, args.topic)
+    if not 0 <= args.quality_threshold <= 1:
+        parser.error("--quality-threshold must be between 0 and 1")
+    if not 0 < args.relevance_threshold < 2:
+        parser.error("--relevance-threshold must be greater than 0 and less than 2")
+    spec = demo_spec(args.run_id, args.mode, args.topic, args.quality_threshold)
     formats = _formats(args.formats)
     try:
         data = _numbers(args.data)
         if args.live:
+            if formats is None:
+                if args.mode == "paper":
+                    formats = ["md", "tex", "pdf"]
+                elif args.mode == "journal":
+                    formats = ["md", "tex", "pdf", "docx", "pptx"]
+                else:
+                    formats = ["md", "pdf"]
             result = LiveResearchRunner(
                 max_sources=args.max_sources,
                 candidate_limit=args.candidate_limit,
+                relevance_threshold=args.relevance_threshold,
                 data=data,
             ).run(
                 spec,
                 Path(args.output),
-                export_formats=formats or (["md", "tex", "pdf"] if args.mode == "paper" else ["md", "pdf"]),
+                export_formats=formats,
             )
         else:
             verified_source = {
