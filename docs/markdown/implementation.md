@@ -50,6 +50,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Subprocess dijalankan tanpa shell dengan environment minimal. Timeout dan penutupan process tree diterapkan, error tidak memuat command atau environment, dan kegagalan satu plugin tidak menyembunyikan tool core.
 - Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Registry saat ini single-threaded dan interop baru diuji dengan fixture plugin Python; plugin non-Python dan host multi-threaded belum diverifikasi.
 
+## F5.3 Parafrase multibahasa
+
+- `ParaphraseProvider` dapat di-inject ke pipeline dan live runner. `ResearchSpec.source_language` memisahkan bahasa sumber dari target `language`, sehingga cross-language en-ke-id dapat diminta melalui CLI. Provider default `DeterministicParaphraseProvider` hanya menormalkan teks dan mencatat status `normalized_only`.
+- `MistralParaphraseProvider` memakai Mistral chat completions dengan JSON terstruktur. `MISTRAL_API_KEY` dan harga token per juta token wajib dikonfigurasi sebelum API call; harga dapat disetel melalui environment atau injeksi constructor. Transport HTTP dapat di-inject untuk tes offline.
+- S13 menulis `manuscript/paraphrase.json` berisi provider, model, source/target language, detected language, status, usage, biaya, total token, serta SHA-256 input dan output. Usage aktual dicatat ke `BudgetTracker`, termasuk error setelah response HTTP; spend yang melampaui batas tetap tercatat sebelum run gagal.
+- Validasi fail-closed membandingkan token proteksi dua arah termasuk tanda angka dan normalisasi desimal locale. Heading level, bentuk tabel, dan isi code fence termasuk fence berindentasi juga dicek. Normalisasi prose tetap menjaga code block dan indentasi nested list. Output yang menambah atau mengurangi angka, DOI, arXiv, URL, atau mengubah struktur ditolak pada S13.
+- CLI mendukung `--source-language`, `--language`, `--paraphrase-provider`, dan `--mistral-model`. Config Mistral divalidasi sebelum run dimulai. Verifikasi live Mistral belum dilakukan karena kredensial dan harga resmi tidak tersedia pada environment verifikasi.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

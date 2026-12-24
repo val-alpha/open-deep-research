@@ -34,3 +34,9 @@ def test_blank_topic_is_rejected(spec_factory):
 def test_non_finite_budget_limit_is_rejected(spec_factory, value):
     with pytest.raises(ValidationError):
         spec_factory(budget={"usd_max": value})
+
+
+@pytest.mark.parametrize("value", ["fr", ""])
+def test_invalid_source_language_is_rejected(spec_factory, value):
+    with pytest.raises(ValidationError):
+        spec_factory(source_language=value)

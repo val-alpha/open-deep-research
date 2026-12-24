@@ -1,13 +1,15 @@
 """Canonical S0-S15 research pipeline for the OmniResearch MVP."""
 
 import base64
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, Callable
 
-from .budget import BudgetTracker
+from .budget import BudgetExceeded, BudgetTracker
 from .compiler import compile_tex_document
 from .export import export_docx, export_journal_docx, export_pdf, export_pptx, wrap_tex
+from .paraphrase import DeterministicParaphraseProvider, ParaphraseError, ParaphraseProvider, validate_paraphrase
 from .journal import (
     build_prisma_checklist,
     build_prisma_flow,
@@ -28,7 +30,6 @@ from .tools import (
     run_analysis,
     verify_citation,
 )
-from .writing import naturalize_text
 
 
 STAGES = [
@@ -63,12 +64,14 @@ class ResearchPipeline:
         max_review_rounds: int = 3,
         citation_verifier: Callable[[Any], dict[str, Any]] | None = None,
         pdf_compiler: Callable[..., dict[str, Any]] | None = None,
+        paraphrase_provider: ParaphraseProvider | None = None,
     ) -> None:
         self.store = store
         self.context = context or {}
         self.max_review_rounds = max_review_rounds
         self.citation_verifier = citation_verifier or verify_citation
         self.pdf_compiler = pdf_compiler or compile_tex_document
+        self.paraphrase_provider = paraphrase_provider or DeterministicParaphraseProvider()
         self.review_rounds = 0
         self.spec: ResearchSpec | None = None
         self.budget: BudgetTracker | None = None
@@ -86,13 +89,14 @@ class ResearchPipeline:
                 index += 1
                 continue
             try:
-                self.budget.record(
-                    0.001,
-                    10,
-                    stage=stage_id,
-                    operation="pipeline_stage",
-                    cost_basis="demo_fixed_charge",
-                )
+                if stage_id != "S13":
+                    self.budget.record(
+                        0.001,
+                        10,
+                        stage=stage_id,
+                        operation="pipeline_stage",
+                        cost_basis="demo_fixed_charge",
+                    )
                 self._execute(stage_id)
                 self.store.mark_stage(spec.run_id, stage_id, "done")
             except GateFailed as exc:
@@ -474,10 +478,67 @@ class ResearchPipeline:
         self._write("review/review_report.md", f"# Review report\n\n{report}\n", "S12")
 
     def _style_paraphrase(self) -> None:
-        assert self.spec is not None
-        self.manuscript = naturalize_text(self.manuscript)
+        assert self.spec is not None and self.budget is not None
+        source_text = self.manuscript
+        try:
+            result = self.paraphrase_provider.paraphrase(
+                source_text,
+                source_language=self.spec.source_language,
+                target_language=self.spec.language,
+            )
+        except ParaphraseError as exc:
+            if exc.cost_usd is not None and exc.total_tokens is not None:
+                try:
+                    self.budget.record(
+                        exc.cost_usd,
+                        exc.total_tokens,
+                        stage="S13",
+                        operation="paraphrase",
+                        cost_basis="provider_usage",
+                        allow_exceeded=True,
+                    )
+                except BudgetExceeded:
+                    pass
+            raise
+        if result.status == "normalized_only":
+            self.budget.record(
+                0.001,
+                10,
+                stage="S13",
+                operation="pipeline_stage",
+                cost_basis="demo_fixed_charge",
+            )
+        elif result.status == "paraphrased":
+            if result.total_tokens <= 0 or result.cost_usd < 0:
+                raise ParaphraseError("provider usage and cost are required")
+            self.budget.record(
+                result.cost_usd,
+                result.total_tokens,
+                stage="S13",
+                operation="paraphrase",
+                cost_basis="provider_usage",
+                allow_exceeded=True,
+            )
+        else:
+            raise ParaphraseError("invalid paraphrase provider status")
+        validate_paraphrase(source_text, result.text)
+        self.manuscript = result.text
         self.context["final_markdown"] = self.manuscript
         self._write("manuscript/paper.natural.md", self.manuscript, "S13")
+        provenance = {
+            "provider": result.provider,
+            "model": result.model,
+            "source_language": result.source_language,
+            "target_language": result.target_language,
+            "detected_language": result.detected_language,
+            "status": result.status,
+            "input_sha256": hashlib.sha256(source_text.encode("utf-8")).hexdigest(),
+            "output_sha256": hashlib.sha256(self.manuscript.encode("utf-8")).hexdigest(),
+            "usage": result.usage,
+            "cost_usd": result.cost_usd,
+            "total_tokens": result.total_tokens,
+        }
+        self._write("manuscript/paraphrase.json", json.dumps(provenance, indent=2), "S13", "json")
         if self.spec.mode in {"paper", "journal"}:
             if self.spec.mode == "paper":
                 self.context["final_tex"] = self._paper_tex(self.manuscript)

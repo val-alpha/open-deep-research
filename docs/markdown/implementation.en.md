@@ -64,6 +64,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Subprocesses run without a shell and with a minimal environment. Timeouts and process-tree cleanup are enforced, errors exclude command and environment values, and one failed plugin does not hide core tools.
 - This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. The registry is currently single-threaded and interoperability has only been tested with the Python fixture plugin; non-Python plugins and multithreaded hosts are not verified.
 
+## F5.3 Multilingual paraphrasing
+
+- `ParaphraseProvider` can be injected into the pipeline and live runner. `ResearchSpec.source_language` separates the source language from the target `language`, so cross-language en-to-id requests can be made through the CLI. The default `DeterministicParaphraseProvider` only normalizes text and records `normalized_only`.
+- `MistralParaphraseProvider` uses Mistral chat completions with structured JSON. `MISTRAL_API_KEY` and per-million-token pricing are required before an API call; prices can be set through environment variables or constructor injection. HTTP transport can be injected for offline tests.
+- S13 writes `manuscript/paraphrase.json` with provider, model, source and target languages, detected language, status, usage, cost, total tokens, and SHA-256 hashes for input and output. Actual usage is recorded through `BudgetTracker`, including errors after an HTTP response; spending that exceeds the limit is recorded before the run fails.
+- Fail-closed validation compares protected tokens in both directions, including numeric signs, with locale-aware decimal normalization. Heading levels, table shapes, and exact code blocks, including indented fences, are also checked. Prose normalization preserves code blocks and nested-list indentation. Output that adds or removes numbers, DOIs, arXiv identifiers, URLs, or changes structure is rejected at S13.
+- The CLI supports `--source-language`, `--language`, `--paraphrase-provider`, and `--mistral-model`. Mistral config is validated before a run starts. Live Mistral verification has not been performed because credentials and official pricing are unavailable in the verification environment.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

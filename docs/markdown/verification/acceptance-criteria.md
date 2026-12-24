@@ -118,6 +118,21 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup registry plugin mark
 
 Implementasi ini adalah registry lokal melalui stdio. Katalog marketplace jarak jauh, instalasi plugin otomatis, dan transport HTTP belum diimplementasikan. Warning glyph `U+FFFE` dari matplotlib tetap berasal dari baseline.
 
+## Pembaruan verifikasi F5.3
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup provider parafrase multibahasa dan integrasi S13.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.3 | `python -m pytest tests/test_paraphrase.py tests/test_pipeline.py tests/test_store_budget.py tests/test_spec.py -vv` | 59 passed in 12.88s |
+| Tes lengkap | `python -m pytest tests -vv` | 165 passed in 29.41s dengan 1 warning |
+| Regresi review F5.3 | Code block whitespace, blank line, fence berindentasi, em dash di prose versus code, tanda angka, biaya error provider, fail-fast config, token tambahan, struktur, locale, dan cross-language | Seluruh temuan sebelumnya telah ditambahkan regresinya |
+| Smoke CLI deterministik | CLI `--source-language en --language id --paraphrase-provider deterministic` | Status `done`; provenance mencatat `normalized_only`, source `en`, target `id`, dan S13 memakai `demo_fixed_charge` |
+| Negative config | CLI `--paraphrase-provider mistral` tanpa `MISTRAL_API_KEY` | Exit 2 pada validasi config awal dengan `MISTRAL_API_KEY is not configured`; tidak ada run atau panggilan live |
+| Adapter Mistral offline | HTTP client fake dengan JSON terstruktur dan pricing test | Provider, model, detected language, usage, cost, total token, dan provenance tercatat; error setelah response juga membawa biaya ke ledger |
+
+Verifikasi live Mistral tidak dilakukan karena kredensial dan harga resmi tidak tersedia. Provider default tetap normalisasi deterministik dan tidak diklaim sebagai parafrase LLM.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
@@ -139,7 +154,8 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
-- Web UI masih prototype statis. Parafrase multibahasa aktual, resume checkpoint produksi, katalog marketplace jarak jauh, instalasi plugin otomatis, transport HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
+- Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, katalog marketplace jarak jauh, instalasi plugin otomatis, transport HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
+- Code fence tilde belum didukung oleh normalizer dan validator; gunakan code fence backtick.
 - Interop plugin hanya diverifikasi dengan fixture Python; registry belum thread-safe dan lifecycle shutdown belum diverifikasi penuh.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.

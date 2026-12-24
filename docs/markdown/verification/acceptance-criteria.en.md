@@ -118,6 +118,21 @@ Verification date: 2026-12-24 UTC. The following results cover the local MCP plu
 
 This implementation is a local registry over stdio. A remote marketplace catalog, automatic plugin installation, and HTTP transport have not been implemented. The matplotlib glyph `U+FFFE` warning remains from the baseline.
 
+## F5.3 verification update
+
+Verification date: 2026-12-24 UTC. The following results cover multilingual paraphrase providers and S13 integration.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.3 tests | `python -m pytest tests/test_paraphrase.py tests/test_pipeline.py tests/test_store_budget.py tests/test_spec.py -vv` | 59 passed in 12.88s |
+| Full test suite | `python -m pytest tests -vv` | 165 passed in 29.41s with 1 warning |
+| F5.3 reviewer regressions | Code block whitespace, blank lines, indented fences, prose versus code em dash, numeric signs, provider-error cost, fail-fast config, added tokens, structure, locale, and cross-language | Regression tests were added for the previous findings |
+| Deterministic CLI smoke | CLI `--source-language en --language id --paraphrase-provider deterministic` | Status `done`; provenance recorded `normalized_only`, source `en`, target `id`, and S13 used `demo_fixed_charge` |
+| Negative config | CLI `--paraphrase-provider mistral` without `MISTRAL_API_KEY` | Exit 2 during initial config validation with `MISTRAL_API_KEY is not configured`; no run or live call was made |
+| Offline Mistral adapter | Fake HTTP client with structured JSON and test pricing | Provider, model, detected language, usage, cost, total tokens, and provenance were recorded; errors after a response also carried cost into the ledger |
+
+Live Mistral verification was not performed because credentials and official pricing are unavailable. The default provider remains deterministic normalization and is not claimed to be an LLM paraphrase.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
@@ -139,7 +154,8 @@ This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control char
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
-- The Web UI is still a static prototype. Actual multilingual paraphrasing, the production resume checkpoint, a remote marketplace catalog, automatic plugin installation, plugin HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
+- The Web UI is still a static prototype. Live Mistral paraphrase verification, the production resume checkpoint, a remote marketplace catalog, automatic plugin installation, plugin HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
+- Tilde code fences are not supported by the normalizer and validator; use backtick code fences.
 - Plugin interoperability has only been verified with the Python fixture; the registry is not thread-safe and the shutdown lifecycle is not fully verified.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.

@@ -27,6 +27,7 @@ class ResearchSpec(BaseModel):
     run_id: str = Field(min_length=1)
     mode: Literal["report", "paper", "journal"]
     topic: str = Field(min_length=1)
+    source_language: Literal["auto", "en", "id"] = "auto"
     language: Literal["en", "id"] = "en"
     venue: str = "none"
     quality_threshold: float = Field(default=0.6, ge=0, le=1)

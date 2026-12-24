@@ -6,18 +6,27 @@ import math
 from pathlib import Path
 
 from .export import export_pdf_base64
+from .paraphrase import DeterministicParaphraseProvider, MistralParaphraseProvider, ParaphraseError
 from .pipeline import ResearchPipeline
 from .research import LiveResearchRunner
 from .spec import BudgetSpec, ResearchSpec, SectionSpec
 from .store import ArtifactStore
 
 
-def demo_spec(run_id: str, mode: str, topic: str, quality_threshold: float = 0.6) -> ResearchSpec:
+def demo_spec(
+    run_id: str,
+    mode: str,
+    topic: str,
+    quality_threshold: float = 0.6,
+    language: str = "en",
+    source_language: str = "auto",
+) -> ResearchSpec:
     return ResearchSpec(
         run_id=run_id,
         mode=mode,
         topic=topic,
-        language="en",
+        source_language=source_language,
+        language=language,
         venue="none",
         quality_threshold=quality_threshold,
         sections=[
@@ -65,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data", default=None, help="Comma-separated numeric values for paper mode")
     parser.add_argument("--quality-threshold", type=float, default=0.6, help="Journal quality gate threshold")
     parser.add_argument("--relevance-threshold", type=float, default=0.5, help="Live relevance screening threshold")
+    parser.add_argument("--language", choices=["en", "id"], default="en")
+    parser.add_argument("--source-language", choices=["auto", "en", "id"], default="auto")
+    parser.add_argument("--paraphrase-provider", choices=["deterministic", "mistral"], default="deterministic")
+    parser.add_argument("--mistral-model", default=None)
     args = parser.parse_args(argv)
     if args.live and args.mode == "paper" and not args.data:
         parser.error("--live paper requires --data")
@@ -72,7 +85,22 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--quality-threshold must be between 0 and 1")
     if not 0 < args.relevance_threshold < 2:
         parser.error("--relevance-threshold must be greater than 0 and less than 2")
-    spec = demo_spec(args.run_id, args.mode, args.topic, args.quality_threshold)
+    spec = demo_spec(
+        args.run_id,
+        args.mode,
+        args.topic,
+        args.quality_threshold,
+        language=args.language,
+        source_language=args.source_language,
+    )
+    if args.paraphrase_provider == "mistral":
+        try:
+            paraphrase_provider = MistralParaphraseProvider(model=args.mistral_model)
+            paraphrase_provider.validate_config()
+        except ParaphraseError as exc:
+            parser.error(str(exc))
+    else:
+        paraphrase_provider = DeterministicParaphraseProvider()
     formats = _formats(args.formats)
     try:
         data = _numbers(args.data)
@@ -89,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
                 candidate_limit=args.candidate_limit,
                 relevance_threshold=args.relevance_threshold,
                 data=data,
+                paraphrase_provider=paraphrase_provider,
             ).run(
                 spec,
                 Path(args.output),
@@ -122,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
                 ArtifactStore(Path(args.output)),
                 context,
                 pdf_compiler=_demo_pdf_compiler,
+                paraphrase_provider=paraphrase_provider,
             ).run(spec)
     except Exception as exc:
         print(json.dumps({"status": "failed", "error": str(exc)}, indent=2))

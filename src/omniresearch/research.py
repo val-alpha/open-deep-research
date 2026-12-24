@@ -7,6 +7,7 @@ import re
 from typing import Any, Iterable
 
 from .adapters import AdapterError, default_adapters
+from .paraphrase import ParaphraseProvider
 from .pipeline import ResearchPipeline
 from .spec import ResearchSpec, SectionSpec
 from .store import ArtifactStore
@@ -140,6 +141,7 @@ class LiveResearchRunner:
         candidate_limit: int = 10,
         relevance_threshold: float = 0.5,
         data: Iterable[float] | None = None,
+        paraphrase_provider: ParaphraseProvider | None = None,
     ) -> None:
         if max_sources < 1:
             raise ValueError("max_sources must be positive")
@@ -152,6 +154,7 @@ class LiveResearchRunner:
         self.candidate_limit = candidate_limit
         self.relevance_threshold = relevance_threshold
         self.data = list(data or [])
+        self.paraphrase_provider = paraphrase_provider
 
     def _verify(self, source: SourceRecord) -> dict[str, Any]:
         return verify_citation(source, adapters=self.adapters)
@@ -256,5 +259,6 @@ class LiveResearchRunner:
             ArtifactStore(output),
             context,
             citation_verifier=lambda value: self._verify(coerce_source(value)),
+            paraphrase_provider=self.paraphrase_provider,
         )
         return pipeline.run(spec)

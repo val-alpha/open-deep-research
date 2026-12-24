@@ -99,6 +99,7 @@ class BudgetTracker:
         stage: str | None = None,
         operation: str | None = None,
         cost_basis: str = "unspecified",
+        allow_exceeded: bool = False,
     ) -> None:
         if (
             isinstance(cost_usd, bool)
@@ -121,11 +122,13 @@ class BudgetTracker:
         cost = float(cost_usd)
         next_usd = _decimal(self._spent_usd) + _decimal(cost)
         next_tokens = self._spent_tokens + tokens
-        if next_usd > _decimal(self._usd_max) or next_tokens > self._tokens_max:
-            raise BudgetExceeded(
-                f"budget exceeded: usd={_decimal_text(next_usd)}/{_decimal_text(_decimal(self._usd_max))}, "
-                f"tokens={next_tokens}/{self._tokens_max}"
-            )
+        exceeded = next_usd > _decimal(self._usd_max) or next_tokens > self._tokens_max
+        error = BudgetExceeded(
+            f"budget exceeded: usd={_decimal_text(next_usd)}/{_decimal_text(_decimal(self._usd_max))}, "
+            f"tokens={next_tokens}/{self._tokens_max}"
+        )
+        if exceeded and not allow_exceeded:
+            raise error
 
         self._spent_usd = float(next_usd)
         self._spent_tokens = next_tokens
@@ -142,6 +145,8 @@ class BudgetTracker:
                 "spent_tokens_after": self._spent_tokens,
             }
         )
+        if exceeded:
+            raise error
 
     @property
     def remaining_usd(self) -> float:

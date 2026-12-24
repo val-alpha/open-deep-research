@@ -19,6 +19,21 @@ PYTHONPATH=src python -m omniresearch.mcp_server
 
 Method `plugins/list` menampilkan status server tanpa command atau environment. `tools/list` mengagregasi tool core dan plugin dengan nama `plugin__tool`. `tools/call` meneruskan panggilan ke plugin melalui stdio. Config mendukung allowlist tool, timeout, dan environment eksplisit. Plugin dijalankan tanpa shell dengan environment minimal, dan kegagalan satu plugin tidak menyembunyikan tool core. Katalog marketplace jarak jauh dan transport HTTP belum diimplementasikan.
 
+## F5.3 Parafrase multibahasa
+
+Provider default adalah normalisasi deterministik dengan status `normalized_only`. Untuk parafrase aktual melalui Mistral, atur `MISTRAL_API_KEY`, opsional `OMNIRESEARCH_MISTRAL_MODEL`, serta harga token `OMNIRESEARCH_MISTRAL_PROMPT_PRICE_USD_PER_MILLION` dan `OMNIRESEARCH_MISTRAL_COMPLETION_PRICE_USD_PER_MILLION`. Gunakan `--paraphrase-provider mistral`, `--source-language`, dan target `--language en` atau `--language id`.
+
+```bash
+export MISTRAL_API_KEY=your-key
+export OMNIRESEARCH_MISTRAL_PROMPT_PRICE_USD_PER_MILLION=0.1
+export OMNIRESEARCH_MISTRAL_COMPLETION_PRICE_USD_PER_MILLION=0.3
+PYTHONPATH=src python -m omniresearch.cli --mode report --topic "AI agents" --source-language en --language id --paraphrase-provider mistral --formats md
+```
+
+Nilai harga pada contoh hanya placeholder dan harus diganti dengan harga resmi provider.
+
+Config Mistral divalidasi sebelum run dimulai. Setiap run menulis `manuscript/paraphrase.json` dengan provider, model, source/target language, detected language, status, usage, biaya, token, dan hash input/output. Usage aktual, termasuk error setelah response HTTP, dicatat ke budget. Output ditolak bila menambah atau mengurangi angka, DOI, arXiv, URL, mengubah heading level, bentuk tabel, atau isi code fence. Tanpa kredensial Mistral, verifikasi live parafrase belum dilakukan.
+
 ## Menjalankan pengujian
 
 Persyaratan: Python 3.10 atau lebih baru. Instalasi package juga memasang `python-pptx` untuk export PPTX yang kompatibel dengan OOXML.

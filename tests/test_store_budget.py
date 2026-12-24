@@ -128,3 +128,12 @@ def test_budget_tracker_restored_state_has_opening_balance():
     assert tracker.snapshot()["entry_count"] == 1
     assert tracker.entries[0]["operation"] == "opening_balance"
     assert tracker.entries[0]["cost_basis"] == "restored_state"
+
+
+def test_budget_tracker_allow_exceeded_records_actual_spend():
+    tracker = BudgetTracker(usd_max=1.0, tokens_max=100)
+    with pytest.raises(BudgetExceeded):
+        tracker.record(1.5, 120, allow_exceeded=True)
+    assert tracker.spent_usd == pytest.approx(1.5)
+    assert tracker.spent_tokens == 120
+    assert len(tracker.entries) == 1
