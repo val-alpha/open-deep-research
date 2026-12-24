@@ -48,7 +48,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `mcp_servers.yaml` mendefinisikan server eksternal dengan name, command, args, env, enabled, timeout_seconds, dan allowlist tools opsional. File aktual diabaikan oleh Git. `OMNIRESEARCH_MCP_CONFIG` harus menunjuk ke file tersebut; tanpa variable ini, plugin tidak dimuat dari CWD.
 - Plugin di-discovery melalui JSON-RPC `initialize` dan `tools/list`. Tool diekspos sebagai `plugin__tool`, sedangkan `plugins/list` menampilkan status tanpa command atau environment.
 - Subprocess dijalankan tanpa shell dengan environment minimal. Timeout dan penutupan process tree diterapkan, error tidak memuat command atau environment, dan kegagalan satu plugin tidak menyembunyikan tool core.
-- Implementasi ini adalah registry lokal melalui stdio. Integrasi katalog marketplace jarak jauh dengan registry, instalasi plugin otomatis, dan transport MCP HTTP belum diimplementasikan. Interop baru diuji dengan fixture plugin Python; plugin non-Python belum diverifikasi.
+- Implementasi ini adalah registry lokal melalui stdio. Integrasi katalog marketplace jarak jauh dan klien MCP HTTP dengan registry, serta instalasi plugin otomatis, belum diimplementasikan. Interop baru diuji dengan fixture plugin Python; plugin non-Python belum diverifikasi.
 
 ## F5.3 Parafrase multibahasa
 
@@ -63,7 +63,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `PluginRegistry` melindungi discovery, tool map, status, dan error dengan lock. Discovery konkuren hanya menjalankan satu inisialisasi dan satu `tools/list` untuk setiap plugin.
 - `_PluginConnection` mem serialisasi `start`, `request`, `notify`, dan `close` pada setiap koneksi stdio. Alokasi request ID dan konsumsi response di serialisasi agar tidak dikonsumsi oleh thread yang salah. Panggilan ke plugin yang sama diproses berurutan, sedangkan plugin berbeda dapat dipanggil konkuren.
 - `close()` terminal dan idempoten. Ia menunggu seluruh panggilan aktif selesai, menolak panggilan baru selama shutdown, dan menolak operasi setelah shutdown selesai. Bila cleanup gagal, state tetap terminal dan error disimpan untuk panggilan close berikutnya. Shutdown konkuren dikoordinasikan, sedangkan panggilan `close()` dari dalam panggilan registry yang sama ditolak untuk mencegah deadlock.
-- Tes integrasi memakai subprocess fixture nyata dengan delay untuk mereproduksi race sebelum fix, discovery oleh enam thread, pencocokan enam result sesudah serialisasi, serta shutdown selama panggilan aktif. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Interop non-Python, integrasi katalog remote dengan registry, dan transport MCP HTTP tetap menjadi batas yang belum diverifikasi.
+- Tes integrasi memakai subprocess fixture nyata dengan delay untuk mereproduksi race sebelum fix, discovery oleh enam thread, pencocokan enam result sesudah serialisasi, serta shutdown selama panggilan aktif. Satu plugin yang hang dapat menahan panggilan ke plugin yang sama hingga timeout; discovery dan shutdown juga dapat menahan operasi registry selama batas tersebut. Interop non-Python serta integrasi katalog remote dan klien MCP HTTP dengan registry tetap menjadi batas yang belum diverifikasi.
 
 ## F5.5 Tilde code fence
 
@@ -78,8 +78,17 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `remote_plugins.py` menyediakan `RemotePluginCatalog` dan `RemotePluginMetadata`. HTTP client dan resolver dapat di-inject untuk tes offline; transport default menggunakan HTTPS dengan redirect handler yang menolak redirect.
 - Schema katalog hanya menerima root `plugins`. Entry hanya boleh berisi `name`, `url`, `description`, `version`, `tools`, `timeout_seconds`, dan `enabled`. Command, environment, dan field lain ditolak agar metadata tidak menjadi config eksekusi tersembunyi.
 - URL katalog dan plugin diverifikasi dengan allowlist host exact, HTTPS, port 443, tanpa userinfo, query, atau fragment. IP literal non-public dan seluruh alamat yang dikembalikan resolver non-public ditolak sebelum request. Literal IPv6 belum didukung pada increment ini. Error HTTP tidak memuat URL atau kredensial.
-- Katalog ini adalah metadata saja. Ia belum terhubung ke `PluginRegistry`, belum melakukan JSON-RPC melalui HTTP, dan belum menginstall plugin. DNS pinning, egress proxy, batas ukuran response pada transport, dan verifikasi live tetap menjadi batas deployment.
+- Katalog ini adalah metadata saja dan belum terhubung ke `PluginRegistry`. F5.6b menyediakan klien MCP HTTP secara terpisah; integrasi registry, instalasi plugin, DNS pinning, egress proxy, batas ukuran response pada transport, dan verifikasi live tetap menjadi batas deployment.
 - Riset keamanan menggunakan OWASP MCP Security Cheat Sheet (`https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html`) dan dokumentasi resmi Streamable HTTP (`https://modelcontextprotocol.io/specification/draft/basic/transports/streamable-http`).
+
+## F5.6b Klien MCP HTTP JSON dan SSE
+
+- `remote_mcp.py` menyediakan `RemoteMcpClient` untuk satu endpoint plugin. Metode yang didukung adalah `initialize`, `notifications/initialized`, `tools/list`, dan `tools/call` dengan protocol version 2025-06-18.
+- Setiap message dikirim sebagai HTTP POST dengan header `Accept: application/json, text/event-stream`, `Content-Type: application/json`, dan `MCP-Protocol-Version: 2025-06-18`. Request membutuhkan respons HTTP 200; notifikasi membutuhkan HTTP 202 tanpa body.
+- Respons `application/json` dan `text/event-stream` didukung. Parser SSE menangani komentar, event, data multiline, notifikasi server, dan response akhir. ID JSON-RPC, struktur message, initialize result, definisi tool, duplikasi nama, dan shape tool result diverifikasi fail-closed.
+- HTTP client dan resolver dapat di-inject. Validasi URL serta resolusi DNS dilakukan sebelum setiap POST, request di serialisasi dengan lock, dan error publik tidak memuat URL atau kredensial. Transport default menolak redirect.
+- Klien belum terhubung ke `PluginRegistry` dan belum mendukung GET, session, OAuth, cancellation, atau verifikasi live. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
+- Spesifikasi riset: `https://modelcontextprotocol.io/specification/2025-06-18/basic/transports` dan OWASP MCP Security Cheat Sheet.
 
 ## Paper mode F2
 

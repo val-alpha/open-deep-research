@@ -178,7 +178,23 @@ Verification date: 2026-12-24 UTC. The following results cover the remote plugin
 | URL security | Tests for HTTPS, allowlist, userinfo, query, fragment, port, literal IPs, private DNS, trailing dots, control characters, and redirects | Risky cases rejected before a request |
 | Error sanitization | AdapterError test with credentials in the URL | Public error was only `remote catalog request failed` |
 
-EXA research used the OWASP MCP Security Cheat Sheet and official Streamable HTTP documentation. This catalog is not connected to the registry and does not perform MCP HTTP calls. Live catalog and HTTP transport verification remain `not verified`.
+EXA research used the OWASP MCP Security Cheat Sheet and official Streamable HTTP documentation. F5.6a is metadata only. F5.6b adds an MCP HTTP client with offline tests; registry integration and live verification remain `not verified`.
+
+## F5.6b verification update
+
+Verification date: 2026-12-24 UTC. The following results cover the MCP HTTP client for JSON and SSE using offline transport.
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.6b tests | `python -m pytest tests/test_remote_mcp.py tests/test_remote_plugins.py tests/test_adapters.py -vv` | 54 passed in 0.20s |
+| Full test suite | `python -m pytest tests -vv` | 222 passed in 39.89s |
+| Compile source and tests | `python -m compileall -q src tests` | Successful |
+| JSON flow | Initialize, initialized notification, tools/list, and tools/call with a fake HTTP client | Requests and responses matched; protocol 2025-06-18 headers verified |
+| SSE flow | Server notification followed by a final response with a matching ID | SSE parsed and tool list succeeded |
+| Transport security | Redirect, private DNS, ID mismatch, JSON-RPC error, failed notification, and invalid tool result | Rejected with sanitized public errors |
+| HttpClient.post | Fake opener returned status, body, and headers | Complete HTTP response returned without changing post_json |
+
+The client is not connected to the registry and does not support GET, sessions, OAuth, or live verification. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
 
 ## Document and PDF audit
 
@@ -201,10 +217,10 @@ This session's audit found 0 occurrences of U+2014, 0 U+FFFD, and 0 control char
 
 - Live adapters for all APIs and licensed fulltext have not been implemented.
 - Authentication for IEEE, Notion, CORE, Semantic Scholar, BASE, and Unpaywall has not been tested with user credentials.
-- The Web UI is still a static prototype. Live Mistral paraphrase verification, the production resume checkpoint, registry integration for a remote marketplace catalog, automatic plugin installation, plugin MCP HTTP transport, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
+- The Web UI is still a static prototype. Live Mistral paraphrase verification, the production resume checkpoint, registry integration for a remote marketplace catalog and MCP HTTP client, automatic plugin installation, and TeX compilation with venue templates other than elsarticle have not been implemented or tested.
 - Complete CommonMark compliance for every code fence edge case is not claimed; F5.5 coverage is limited to backtick and tilde fences with matching closing markers.
 - IPv6 literals in the remote catalog are not supported in F5.6a.
-- Plugin interoperability has only been verified with the Python fixture; registry integration for the remote catalog, MCP HTTP transport, and non-Python interoperability have not been implemented or verified.
+- Plugin interoperability has only been verified with the Python fixture; registry integration for the remote catalog and MCP HTTP client, plus non-Python interoperability, have not been implemented or verified.
 - TeX compilation uses a denylist and is not a full OS sandbox; do not compile untrusted TeX without additional isolation.
 - Thresholds for similarity, latency, and throughput have not been defined; the default journal quality threshold of 0.6 has been tested.
 - Human visual preview of the journal PDF, DOCX, and PPTX has not been performed.

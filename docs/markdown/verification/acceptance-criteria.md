@@ -178,7 +178,23 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup katalog metadata plu
 | Keamanan URL | Tes HTTPS, allowlist, userinfo, query, fragment, port, IP literal, DNS privat, trailing dot, control character, dan redirect | Semua kasus berisiko ditolak sebelum request |
 | Error sanitasi | Tes AdapterError dengan URL berisi kredensial | Error publik hanya `remote catalog request failed` |
 
-Riset EXA menggunakan OWASP MCP Security Cheat Sheet dan dokumentasi resmi Streamable HTTP. Katalog ini belum terhubung ke registry dan belum melakukan panggilan MCP HTTP. Verifikasi live katalog dan transport HTTP tetap `not verified`.
+Riset EXA menggunakan OWASP MCP Security Cheat Sheet dan dokumentasi resmi Streamable HTTP. F5.6a adalah metadata saja. F5.6b menambahkan klien MCP HTTP dengan tes offline; integrasi registry dan verifikasi live tetap `not verified`.
+
+## Pembaruan verifikasi F5.6b
+
+Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup klien MCP HTTP dengan JSON dan SSE menggunakan transport offline.
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.6b | `python -m pytest tests/test_remote_mcp.py tests/test_remote_plugins.py tests/test_adapters.py -vv` | 54 passed in 0.20s |
+| Tes lengkap | `python -m pytest tests -vv` | 222 passed in 39.89s |
+| Compile source dan test | `python -m compileall -q src tests` | Berhasil |
+| Alur JSON | Initialize, initialized notification, tools/list, dan tools/call dengan fake HTTP client | Semua request dan respons cocok; header protokol 2025-06-18 terverifikasi |
+| Alur SSE | Notifikasi server diikuti respons akhir dengan ID yang cocok | SSE diparse dan tool list berhasil |
+| Keamanan transport | Redirect, DNS privat, ID mismatch, JSON-RPC error, notification gagal, dan tool result invalid | Ditolak dengan error publik yang tersanitasi |
+| HttpClient.post | Opener fake mengembalikan status, body, dan header | Response HTTP lengkap dikembalikan tanpa mengubah post_json |
+
+Klien belum terhubung ke registry dan belum mendukung GET, session, OAuth, atau verifikasi live. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
 
 ## Audit dokumen dan PDF
 
@@ -201,10 +217,10 @@ Audit sesi ini menemukan 0 kemunculan U+2014, 0 U+FFFD, dan 0 control character 
 
 - Adapter live untuk seluruh API dan fulltext berizin belum diimplementasikan.
 - Autentikasi IEEE, Notion, CORE, Semantic Scholar, BASE, dan Unpaywall belum diuji dengan kredensial pengguna.
-- Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, integrasi katalog marketplace jarak jauh dengan registry, instalasi plugin otomatis, transport MCP HTTP plugin, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
+- Web UI masih prototype statis. Verifikasi live parafrase Mistral, resume checkpoint produksi, integrasi katalog marketplace jarak jauh dan klien MCP HTTP dengan registry, instalasi plugin otomatis, dan kompilasi TeX dengan template venue selain elsarticle belum diimplementasikan atau diuji.
 - Kepatuhan CommonMark lengkap untuk seluruh edge case code fence belum diklaim; cakupan F5.5 terbatas pada backtick dan tilde dengan penutupan marker yang cocok.
 - Literal IPv6 pada katalog remote belum didukung pada F5.6a.
-- Interop plugin hanya diverifikasi dengan fixture Python; integrasi katalog remote dengan registry, transport MCP HTTP, dan interop non-Python belum diimplementasikan atau diverifikasi.
+- Interop plugin hanya diverifikasi dengan fixture Python; integrasi katalog remote dan klien MCP HTTP dengan registry, serta interop non-Python, belum diimplementasikan atau diverifikasi.
 - Kompilasi TeX memakai denylist dan bukan sandbox OS penuh; jangan kompilasi TeX tidak tepercaya tanpa isolasi tambahan.
 - Threshold similarity, latency, dan throughput belum ditentukan; threshold quality jurnal default 0,6 telah diuji.
 - Pratinjau visual manusia untuk PDF, DOCX, dan PPTX jurnal belum dilakukan.

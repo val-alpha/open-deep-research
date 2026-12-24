@@ -232,6 +232,8 @@ class RemotePluginCatalog:
             raise RemoteCatalogError("remote catalog request failed") from exc
         if not isinstance(response.status, int) or isinstance(response.status, bool):
             raise RemoteCatalogError("remote catalog returned an invalid response")
+        if response.url is not None and response.url != self.catalog_url:
+            raise RemoteCatalogError("remote catalog redirect is not allowed")
         if 300 <= response.status < 400:
             raise RemoteCatalogError("remote catalog redirect is not allowed")
         if response.status != 200:

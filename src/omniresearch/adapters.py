@@ -32,6 +32,7 @@ class HttpResponse:
     status: int
     body: str
     headers: dict[str, str]
+    url: str | None = None
 
 
 def _utc_now() -> str:
@@ -83,11 +84,15 @@ class HttpClient:
         self.user_agent = user_agent
 
     def _send(self, request: Request, url: str) -> HttpResponse:
+        response_url = url
         try:
             with self.opener(request, timeout=self.timeout) as response:
                 status = int(getattr(response, "status", None) or response.getcode())
                 body = response.read().decode("utf-8", errors="replace")
                 headers = dict(response.headers.items()) if getattr(response, "headers", None) else {}
+                geturl = getattr(response, "geturl", None)
+                if callable(geturl):
+                    response_url = geturl() or url
         except HTTPError as exc:
             raise AdapterError(
                 f"HTTP {exc.code} from {_redact_url(url)}", status=exc.code, url=_redact_url(url)
@@ -96,7 +101,7 @@ class HttpClient:
             raise AdapterError(f"request failed from {_redact_url(url)}: {exc}", url=_redact_url(url)) from exc
         if status >= 400:
             raise AdapterError(f"HTTP {status} from {_redact_url(url)}", status=status, url=_redact_url(url))
-        return HttpResponse(status=status, body=body, headers=headers)
+        return HttpResponse(status=status, body=body, headers=headers, url=response_url)
 
     @staticmethod
     def _parse_json(response: HttpResponse, url: str) -> dict[str, Any]:
@@ -123,12 +128,12 @@ class HttpClient:
     def get_json(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         return self._parse_json(self.get(url, params), url)
 
-    def post_json(
+    def post(
         self,
         url: str,
         payload: dict[str, Any],
         headers: dict[str, str] | None = None,
-    ) -> dict[str, Any]:
+    ) -> HttpResponse:
         request_headers = {
             "User-Agent": self.user_agent,
             "Accept": "application/json",
@@ -141,7 +146,16 @@ class HttpClient:
             headers=request_headers,
             method="POST",
         )
-        return self._parse_json(self._send(request, url), url)
+        return self._send(request, url)
+
+    def post_json(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        response = self.post(url, payload, headers=headers)
+        return self._parse_json(response, url)
 
     def get_text(self, url: str, params: dict[str, Any] | None = None) -> str:
         return self.get(url, params).body
