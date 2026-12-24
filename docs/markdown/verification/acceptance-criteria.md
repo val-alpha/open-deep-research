@@ -21,16 +21,16 @@ Perintah tes yang dipakai secara eksplisit adalah `python -m pytest tests -vv`. 
 
 ## Audit dokumen dan PDF
 
-Pemeriksaan otomatis memindai 45 file teks dan enam PDF. Kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
+Pemeriksaan otomatis memindai 47 file teks dan enam PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
 
 | PDF | Halaman | U+2014 | U+FFFD | Control characters | Text block di luar halaman |
 |---|---:|---:|---:|---:|---:|
-| `docs/plans/full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` | 12 | 0 | 0 | 0 | 0 |
-| `docs/plans/PLAN-gabungan-v0-v1.en.pdf` | 13 | 0 | 0 | 0 | 0 |
-| `docs/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.en.pdf` | 3 | 0 | 0 | 0 | 0 |
-| `docs/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.pdf` | 6 | 0 | 0 | 0 | 0 |
-| `docs/references/natural-writing-references.en.pdf` | 1 | 0 | 0 | 0 | 0 |
-| `PLAN.en.pdf` | 3 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` | 12 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/PLAN-gabungan-v0-v1.en.pdf` | 13 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.en.pdf` | 3 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.pdf` | 6 | 0 | 0 | 0 | 0 |
+| `docs/pdf/references/natural-writing-references.en.pdf` | 1 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/PLAN.en.pdf` | 3 | 0 | 0 | 0 | 0 |
 
 Total: 38 halaman. Contact sheet seluruh halaman telah diperiksa secara visual. Tidak terlihat clipping atau karakter rusak yang jelas. Beberapa halaman memiliki whitespace besar dan diagram kecil; ini dicatat sebagai catatan keterbacaan untuk perbaikan layout berikutnya, bukan sebagai kegagalan ekstraksi. Ejaan yang salah pada Markdown dan PDF sudah diperbaiki menjadi `parafrase`; halaman PDF yang terpengaruh telah dirender ulang dan diperiksa. Perbandingan karakter terhadap backup menunjukkan tidak ada karakter lain yang hilang.
 
@@ -43,4 +43,4 @@ Audit teks menemukan 0 kemunculan U+2014 dan 0 U+FFFD pada file teks yang dipind
 - Web UI, plugin marketplace, resume checkpoint produksi, dan kompilasi TeX dengan engine venue belum diuji.
 - Threshold similarity, PRISMA quality, latency, dan throughput belum ditentukan.
 
-Detail akses sumber terdapat di `docs/verification/source-access.md` dan versi English-nya.
+Detail akses sumber terdapat di `docs/markdown/verification/source-access.md` dan versi English-nya.

@@ -3,8 +3,8 @@
 ## Status and method
 
 - This document is the result of merging two plans, not evidence that the features have been implemented.
-- v0 was taken from the v0 blueprint and the duplicate `PLAN.md`.
-- v1 was mapped to `full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` because no file named `v1` exists.
+- v0 was taken from the v0 blueprint and the duplicate `docs/markdown/plans/PLAN.md`.
+- v1 was mapped to `docs/pdf/plans/full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` because no file named `v1` exists.
 - Scanning was performed by subagents `scan-v0` and `scan-v1`.
 - The original files are retained. This combined document is a paraphrase and contains no U+2014 characters.
 - HTTP statuses reported by the subagents only indicate availability at the time of checking, not validation of content, licenses, versions, or the correctness of contribution claims.
@@ -589,6 +589,6 @@ Every draft manuscript, section, review comment, and export text must pass the p
 3. Reverify facts, numbers, citations, and evidence.
 4. Proceed to integrity gates, review, and export.
 
-Concept references are available at `docs/references/natural-writing-references.md`. The references only provide inspiration and are not copied into the internal skill.
+Concept references are available at `docs/markdown/references/natural-writing-references.md`. The references only provide inspiration and are not copied into the internal skill.
 
 The `omni-natural-writing` skill is a planned internal project artifact, not a public skill that is installed.

@@ -1,6 +1,6 @@
 # OmniResearch
 
-OmniResearch adalah repositori untuk merancang dan menguji alur riset otonom bilingual. Dokumen perencanaan berada di `docs/plans/`; implementasi MVP berada di `src/omniresearch/`.
+OmniResearch adalah repositori untuk merancang dan menguji alur riset otonom bilingual. Dokumen perencanaan berada di `docs/markdown/plans/` dan `docs/pdf/plans/`; implementasi MVP berada di `src/omniresearch/`.
 
 ## Status saat ini
 
@@ -27,10 +27,13 @@ Hasil demo ditulis ke direktori sementara. CLI demo tidak mengklaim telah mengam
 
 ## Dokumentasi
 
-- `docs/plans/PLAN-gabungan-v0-v1.md`: rencana gabungan berbahasa Indonesia.
-- `docs/plans/PLAN-gabungan-v0-v1.en.md`: versi bahasa Inggris.
-- `docs/implementation.md`: tahap pipeline, identifier, dan batas MVP.
-- `docs/verification/`: hasil verifikasi akses dan penerimaan.
+- `docs/markdown/plans/PLAN-gabungan-v0-v1.md`: rencana gabungan berbahasa Indonesia.
+- `docs/markdown/plans/PLAN-gabungan-v0-v1.en.md`: versi bahasa Inggris.
+- `docs/markdown/implementation.md`: tahap pipeline, identifier, dan batas MVP.
+- `docs/markdown/verification/`: hasil verifikasi akses dan penerimaan.
+- `docs/pdf/plans/`: PDF plan dan blueprint.
+- `docs/markdown/FILE-MAP.md` dan `docs/markdown/FILE-MAP.en.md`: pemetaan path lama dan baru.
+- `.agents/skills/`: skill internal project.
 
 ## Aturan penulisan dan commit
 

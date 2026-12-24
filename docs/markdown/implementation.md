@@ -48,7 +48,7 @@ python -m compileall -q src
 python -m pytest tests -vv
 ```
 
-Tes mencakup validasi spesifikasi, alias, manifest, path traversal, batas anggaran, tool, pipeline, gate failure, PRISMA, ekspor, dan load run paralel. Hasil aktual dicatat di `docs/verification/` setelah dijalankan ulang.
+Tes mencakup validasi spesifikasi, alias, manifest, path traversal, batas anggaran, tool, pipeline, gate failure, PRISMA, ekspor, dan load run paralel. Hasil aktual dicatat di `docs/markdown/verification/` setelah dijalankan ulang.
 
 ## Migrasi identifier
 

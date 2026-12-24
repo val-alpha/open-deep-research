@@ -3,8 +3,8 @@
 ## Status dan metode
 
 - Dokumen ini adalah hasil penggabungan dua plan, bukan bukti bahwa fitur sudah diimplementasikan.
-- v0 diambil dari blueprint v0 beserta duplikat `PLAN.md`.
-- v1 dipetakan ke `full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` karena tidak ada file bernama `v1`.
+- v0 diambil dari blueprint v0 beserta duplikat `docs/markdown/plans/PLAN.md`.
+- v1 dipetakan ke `docs/pdf/plans/full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` karena tidak ada file bernama `v1`.
 - Scanning dilakukan oleh sub agent `scan-v0` dan `scan-v1`.
 - File asal tetap dipertahankan. Dokumen gabungan ini ditulis dengan parafrase dan tanpa karakter U+2014.
 - Status HTTP yang dilaporkan sub agent hanya menunjukkan ketersediaan pada waktu pemeriksaan, bukan validasi isi, lisensi, versi, atau kebenaran klaim kontribusi.
@@ -589,6 +589,6 @@ Setiap draft manuscript, section, review comment, dan teks export harus melewati
 3. Verifikasi ulang fakta, angka, sitasi, dan evidence.
 4. Lanjutkan ke integrity gates, review, dan export.
 
-Referensi konsep tersedia di `docs/references/natural-writing-references.md`. Referensi hanya menjadi inspirasi dan tidak disalin ke skill internal.
+Referensi konsep tersedia di `docs/markdown/references/natural-writing-references.md`. Referensi hanya menjadi inspirasi dan tidak disalin ke skill internal.
 
 Skill `omni-natural-writing` adalah artefak internal project yang direncanakan, bukan skill publik yang diinstall.

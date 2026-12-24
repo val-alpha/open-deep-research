@@ -21,16 +21,16 @@ The explicit test command used here is `python -m pytest tests -vv`. Local test 
 
 ## Document and PDF audit
 
-The automated check scanned 45 text files and six PDFs. Both combined plans have 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
+The automated check scanned 47 text files and six PDFs. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. Both combined plans have 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
 
 | PDF | Pages | U+2014 | U+FFFD | Control characters | Text blocks outside page |
 |---|---:|---:|---:|---:|---:|
-| `docs/plans/full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` | 12 | 0 | 0 | 0 | 0 |
-| `docs/plans/PLAN-gabungan-v0-v1.en.pdf` | 13 | 0 | 0 | 0 | 0 |
-| `docs/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.en.pdf` | 3 | 0 | 0 | 0 | 0 |
-| `docs/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.pdf` | 6 | 0 | 0 | 0 | 0 |
-| `docs/references/natural-writing-references.en.pdf` | 1 | 0 | 0 | 0 | 0 |
-| `PLAN.en.pdf` | 3 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/full-plan-omniresearch-all-in-one-autonomous-research-agent.pdf` | 12 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/PLAN-gabungan-v0-v1.en.pdf` | 13 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.en.pdf` | 3 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/v0-blueprint-all-in-one-autonomous-research-agent-deep-research-paper-jurnal.pdf` | 6 | 0 | 0 | 0 | 0 |
+| `docs/pdf/references/natural-writing-references.en.pdf` | 1 | 0 | 0 | 0 | 0 |
+| `docs/pdf/plans/PLAN.en.pdf` | 3 | 0 | 0 | 0 | 0 |
 
 Total: 38 pages. Contact sheets for all pages were visually inspected. No clear clipping or garbled characters were seen. Some pages have large whitespace and small diagrams; this is recorded as a readability note for a later layout improvement, not as an extraction failure. A spelling error in Markdown and PDF has been corrected to `parafrase`; affected PDF pages were re-rendered and inspected. Character comparison against the backup confirmed that no other characters were lost.
 
@@ -43,4 +43,4 @@ The text audit found 0 occurrences of U+2014 and 0 U+FFFD in scanned text files.
 - Web UI, plugin marketplace, production resume checkpoint, and venue TeX engine compilation have not been tested.
 - Thresholds for similarity, PRISMA quality, latency, and throughput have not been defined.
 
-Source access details are in `docs/verification/source-access.md` and its English version.
+Source access details are in `docs/markdown/verification/source-access.md` and its English version.
