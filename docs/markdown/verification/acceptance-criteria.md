@@ -271,6 +271,16 @@ F5.11 menambahkan fetch katalog jarak jauh pada CLI instalasi melalui `RemotePlu
 
 F5.12 menambahkan `omni-doctor` untuk verifikasi instalasi offline terhadap snapshot katalog. Suite lengkap lulus (273 tes). Verifikasi live tetap `not verified`.
 
+## Pembaruan verifikasi F5.12.1
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes regresi stdio dan field mismatch | `python -m pytest tests/test_install_doctor.py -q` | 14 passed |
+| Suite lengkap | `python -m pytest -q` | 290 collected, exit=0 |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.12.1 memperbaiki temuan review: entry stdio tidak lagi diabaikan pada `check_installed`. Entry stdio di luar katalog dilaporkan sebagai `extra`, perubahan tipe plugin dilaporkan sebagai `mismatched`, dan perbedaan `command` stdio dideteksi. Tes baru mencakup stdio entry, perubahan tipe, dan mismatch pada tools, enabled, timeout_seconds, dan allowed_hosts. Assertion file rusak diperketat menjadi `PluginInstallError`, dan import redundan dirapikan.
+
 ## Pembaruan verifikasi F5.13
 
 | Pemeriksaan | Perintah atau bukti | Hasil |

@@ -271,6 +271,16 @@ F5.11 adds remote catalog fetch to the installation CLI through `RemotePluginCat
 
 F5.12 adds `omni-doctor` for offline installation verification against a catalog snapshot. The full suite passed (273 tests). Live verification remains `not verified`.
 
+## F5.12.1 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| stdio and field mismatch regression tests | `python -m pytest tests/test_install_doctor.py -q` | 14 passed |
+| Full suite | `python -m pytest -q` | 290 collected, exit=0 |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+F5.12.1 fixes a review finding: stdio entries are no longer ignored by `check_installed`. A stdio entry absent from the catalog is reported as `extra`, a plugin type change is reported as `mismatched`, and stdio `command` differences are detected. New tests cover stdio entries, type changes, and mismatches on tools, enabled, timeout_seconds, and allowed_hosts. The corrupt-file assertion is tightened to `PluginInstallError`, and redundant imports are cleaned up.
+
 ## F5.13 verification update
 
 | Check | Command or evidence | Result |
