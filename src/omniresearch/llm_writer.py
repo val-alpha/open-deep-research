@@ -102,6 +102,8 @@ def _extract_allowed_numbers(
     for source in sources:
         if source.year:
             _collect_numbers(source.year, allowed)
+        if source.abstract:
+            _collect_numbers(re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", source.abstract), allowed)
         _collect_numbers(source.key, allowed)
     return allowed
 
@@ -110,6 +112,7 @@ def _strip_non_claim_tokens(text: str) -> str:
     cleaned = re.sub(r"\[[^\]]*\]", " ", text)
     cleaned = re.sub(r"\\ref\{[^}]*\}", " ", cleaned)
     cleaned = re.sub(r"\b(?:fig|tab):[A-Za-z0-9_:\-]+\b", " ", cleaned)
+    cleaned = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", cleaned)
     lines = [line for line in cleaned.splitlines() if not line.lstrip().startswith("#")]
     return "\n".join(lines)
 
@@ -384,9 +387,11 @@ class LlmSectionWriter:
         for match in CITATION_PATTERN.finditer(text):
             bracket, author_year = match.group(1), match.group(2)
             if bracket is not None:
-                token = bracket.strip().lower()
-                normalized = re.sub(r"^(doi|arxiv|pmid|pmcid|title):", "", token)
-                ok = token in allowed_keys or any(normalized and normalized in key for key in allowed_keys)
+                parts = [part.strip().lower() for part in re.split(r"[,;]+", bracket) if part.strip()]
+                def _key_ok(tok: str) -> bool:
+                    norm = re.sub(r"^(doi|arxiv|pmid|pmcid|title):", "", tok)
+                    return tok in allowed_keys or any(norm and norm in key for key in allowed_keys)
+                ok = bool(parts) and all(_key_ok(tok) for tok in parts)
             else:
                 words = re.findall(r"[A-Za-z]+|\d{4}", author_year.lower())
                 ok = bool(words) and all(word in allowed_words for word in words)

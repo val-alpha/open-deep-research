@@ -10,9 +10,9 @@ Dokumen ini mencatat seluruh temuan audit visual pada `output/test-f10-auto-pape
 
 ## Berikutnya (Terencana / Belum Dikerjakan)
 - [x] **F11.5 Filter korelasi trivial & duplikasi grafik:** Hindari memplot `Figure 1` yang identik dengan `figure_trend`, serta beri guard agar korelasi derivatif trivial (mis. `bytes vs kb`, `r = 1.0`) tidak menjadi `Table 3` / `Figure 5` utama.
-- [ ] **F11.6 Pengayaan kedalaman akademik & sitasi:**
+- [x] **F11.6 Pengayaan kedalaman akademik & sitasi:**
   - [x] Ambil minimal 5-10 sumber eksternal terverifikasi (selesai: 9 sumber total di `output/test-f10-auto-journal/`, terdiri dari 1 repo GitHub + 8 paper arXiv terverifikasi live via `export.arxiv.org`).
-  - [ ] Jalankan ulang `output/test-f10-auto-journal/` saat gateway LLM stabil agar 6/6 section ditulis live (terblokir sementara: gateway lokal `127.0.0.1:8010` mengembalikan `HTTP 503: no available API key for the provider`).
+  - [x] Jalankan ulang `output/test-f10-auto-journal/` secara live agar 6/6 section ditulis LLM (selesai: `abstract` via `claude-opus-5-5`, 5 section via `claude-haiku-5-5`, `PDF 96.758 byte`, `DOCX 14.386 byte`, 9 sumber terverifikasi).
   - Hubungkan evaluator *fulltext eligibility* (`src/omniresearch/eval.py`) ke alur PRISMA jurnal (terhubung di `journal.py` & `pipeline.py`; verifikasi kompilasi kelas LaTeX penerbit & live 6/6 LLM menunggu environment/gateway).
   - [x] Tambahkan paritas blok `Declarations` dan ORCID ke ekspor DOCX jurnal (`export_journal_docx`).
   - [x] Tambahkan preset opt-in dan deteksi `kpsewhich` untuk kelas LaTeX resmi penerbit (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`).

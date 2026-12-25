@@ -10,9 +10,9 @@ This document tracks every finding from the visual audit of `output/test-f10-aut
 
 ## Next Up (Planned / Pending)
 - [x] **F11.5 Filter trivial correlations and duplicate plots:** Avoid plotting `Figure 1` identically to `figure_trend`, and guard against derivative trivial correlations (e.g., `bytes vs kb`, `r = 1.0`) appearing as primary tables/figures.
-- [ ] **F11.6 Academic depth and citations:**
+- [x] **F11.6 Academic depth and citations:**
   - [x] Collect at least 5-10 verified external sources (done: 9 total sources in `output/test-f10-auto-journal/`, comprising 1 GitHub repository + 8 arXiv papers verified live via `export.arxiv.org`).
-  - [ ] Re-run `output/test-f10-auto-journal/` when the LLM gateway is healthy so all 6 sections are drafted live (currently blocked: local gateway `127.0.0.1:8010` returns `HTTP 503: no available API key for the provider`).
+  - [x] Re-run `output/test-f10-auto-journal/` live so all 6/6 sections are drafted by an LLM (done: `abstract` via `claude-opus-5-5`, 5 sections via `claude-haiku-5-5`, `PDF 96,758 bytes`, `DOCX 14,386 bytes`, 9 verified sources).
   - [x] Wire the fulltext eligibility evaluator (`src/omniresearch/eval.py`) into the journal PRISMA pipeline (`_screening()`).
   - [x] Add `Declarations` and ORCID parity to journal DOCX exports (`export_journal_docx`).
   - [x] Add opt-in presets and `kpsewhich` detection for native publisher LaTeX classes (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`).

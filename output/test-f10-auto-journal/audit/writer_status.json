@@ -1,42 +1,47 @@
 {
   "sections": {
-    "abstract": "fallback: LlmWriterError",
-    "intro": "fallback: LlmWriterError",
-    "method": "fallback: LlmWriterError",
-    "results": "fallback: LlmWriterError",
-    "discussion": "fallback: LlmWriterError",
-    "conclusion": "fallback: LlmWriterError"
+    "abstract": "llm",
+    "intro": "llm",
+    "method": "llm",
+    "results": "llm",
+    "conclusion": "llm",
+    "discussion": "llm"
   },
   "details": {
     "abstract": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
     },
     "intro": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "method": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "results": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
-    },
-    "discussion": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "conclusion": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
+    },
+    "discussion": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     }
   }
 }
