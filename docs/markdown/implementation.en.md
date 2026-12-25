@@ -186,6 +186,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Verified flow: install to disk, load the registry, `list_tools` returns the prefixed tool `alpha__echo`, `server_status` shows `ready`, `call_tool` round-trips, and an initialize failure is recorded per plugin without stopping the registry.
 - Live verification against a real remote MCP server remains `not verified`; discovery is tested through injection only.
 
+## F5.17 Console script entry points for installation commands
+
+- `pyproject.toml` now declares five console scripts: `omniresearch` (the existing report CLI), `omni-install`, `omni-uninstall`, `omni-doctor`, and `omni-registry`. All point to functions in `omniresearch.cli` or `omniresearch.install_cli`.
+- `tests/test_entry_points.py` keeps them consistent: the `[project.scripts]` declaration must exactly match the expected list, and every target must be importable and callable.
+- The commands can be invoked directly after installing the package (`pip install -e .`). Verifying a real package installation in another environment is not exercised in CI and remains `not verified`.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

@@ -172,6 +172,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Alur terverifikasi: install ke disk, load registry, `list_tools` menghasilkan tool berprefix `alpha__echo`, `server_status` menunjukkan `ready`, `call_tool` round-trip berhasil, dan kegagalan initialize tercatat sebagai error per plugin tanpa menghentikan registry.
 - Verifikasi live terhadap server MCP jarak jauh nyata tetap `not verified`; discovery diuji hanya melalui injeksi.
 
+## F5.17 Entry point console script untuk perintah instalasi
+
+- `pyproject.toml` kini mendeklarasikan lima console script: `omniresearch` (CLI report yang ada), `omni-install`, `omni-uninstall`, `omni-doctor`, dan `omni-registry`. Semua mengarah ke fungsi di `omniresearch.cli` atau `omniresearch.install_cli`.
+- `tests/test_entry_points.py` menjaga konsistensi: deklarasi `[project.scripts]` harus persis sama dengan daftar yang diharapkan, dan setiap target harus dapat di-import serta callable.
+- Perintah dapat dipanggil langsung setelah package terinstal (`pip install -e .`). Verifikasi instalasi package nyata di environment lain tidak diuji pada CI dan tetap `not verified`.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
