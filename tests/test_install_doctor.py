@@ -88,11 +88,13 @@ def test_check_installed_detects_mismatched_url(tmp_path):
 
 
 def test_check_installed_rejects_corrupt_installed_file(tmp_path):
+    from omniresearch.install import PluginInstallError
+
     catalog = tmp_path / "catalog.json"
     catalog.write_text(json.dumps(CATALOG), encoding="utf-8")
     installed = tmp_path / "mcp_servers.yaml"
     installed.write_text("{not yaml: [", encoding="utf-8")
-    with pytest.raises(Exception, match="YAML is invalid|could not be read|is invalid"):
+    with pytest.raises(PluginInstallError, match="YAML is invalid"):
         check_installed(installed, catalog, {"plugins.example"})
 
 
@@ -131,3 +133,52 @@ def test_doctor_main_rejects_empty_hosts(tmp_path):
             "--allowed-hosts", " , ",
         ])
     assert excinfo.value.code == 2
+
+
+STDIO_SERVER = {
+    "name": "local-stdio",
+    "type": "stdio",
+    "command": "python -m fake_plugin",
+    "tools": ["echo"],
+}
+
+
+def test_check_installed_detects_stdio_entry_not_in_catalog(tmp_path):
+    catalog, installed = setup_installed(tmp_path)
+    data = yaml.safe_load(installed.read_text(encoding="utf-8"))
+    data["mcp_servers"].append(dict(STDIO_SERVER))
+    installed.write_text(yaml.safe_dump(data), encoding="utf-8")
+    report = check_installed(installed, catalog, {"plugins.example"})
+    assert report["healthy"] is False
+    assert report["extra"] == ["local-stdio"]
+    assert report["missing"] == []
+
+
+def test_check_installed_detects_stdio_type_change(tmp_path):
+    catalog, installed = setup_installed(tmp_path)
+    data = yaml.safe_load(installed.read_text(encoding="utf-8"))
+    data["mcp_servers"][0] = {"name": "alpha", "type": "stdio", "command": "python", "tools": ["echo"]}
+    installed.write_text(yaml.safe_dump(data), encoding="utf-8")
+    report = check_installed(installed, catalog, {"plugins.example"})
+    assert report["healthy"] is False
+    assert report["mismatched"] == ["alpha"]
+    assert report["missing"] == []
+    assert report["extra"] == []
+
+
+@pytest.mark.parametrize("field,value", [
+    ("tools", ["different"]),
+    ("enabled", False),
+    ("timeout_seconds", 30.0),
+    ("allowed_hosts", ["other.example"]),
+])
+def test_check_installed_detects_field_mismatch(tmp_path, field, value):
+    catalog, installed = setup_installed(tmp_path)
+    data = yaml.safe_load(installed.read_text(encoding="utf-8"))
+    for server in data["mcp_servers"]:
+        if server["name"] == "alpha":
+            server[field] = value
+    installed.write_text(yaml.safe_dump(data), encoding="utf-8")
+    report = check_installed(installed, catalog, {"plugins.example"})
+    assert report["healthy"] is False
+    assert report["mismatched"] == ["alpha"]

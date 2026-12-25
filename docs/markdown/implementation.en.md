@@ -159,6 +159,7 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 
 - `omniresearch/install_cli.py` now provides an `omni-doctor` entry point and a `check_installed` function that compares an installed `mcp_servers.yaml` against a local catalog snapshot.
 - The installed config is re-read and validated through `_parse_config`; the snapshot is validated through `_load_catalog_snapshot` and `plan_catalog_install`. The report identifies `missing`, `extra`, and `mismatched` plugins (URL, tools, enabled, timeout, allowed_hosts).
+- stdio entries are now compared: a stdio entry absent from the catalog is reported as `extra`, a remote-to-stdio (or reverse) type change is reported as `mismatched`, and `command` differences on stdio plugins are detected. Previously stdio entries were ignored, so the report could wrongly claim `healthy`.
 - `omni-doctor` prints a JSON report and exits with code 0 when healthy, 1 when differences exist, and 2 for invalid input. The operation is read-only and does not modify the installation.
 
 ## F5.13 Plugin uninstall with omni-uninstall
@@ -166,6 +167,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `omniresearch/install_cli.py` adds `uninstall_plugins`, `build_uninstall_parser`, and an `omni-uninstall` entry point that removes named plugins from an installed `mcp_servers.yaml`.
 - The file is re-read and validated through `_parse_config` before modification; unknown names, duplicates, empty lists, and removing the last plugin fail closed. The rewrite is atomic through a `.tmp` file, `fsync`, and `os.replace`; other entries are preserved unchanged.
 - `omni-uninstall` prints the removed plugin names and exits with code 0 on success, 2 on invalid input.
+
+## F5.14 Registry summary without discovery
+
+- `omniresearch/install_cli.py` adds `summarize_registry_config`, `build_registry_parser`, and an `omni-registry` entry point that loads an installed config through `PluginRegistry.from_file` and summarizes each plugin without discovery.
+- Summarizing starts no plugin process and performs no network request. The JSON output includes name, type (stdio or remote), enabled status, declared tools, and for remote plugins the url and allowed_hosts.
+- Configs with duplicate names or invalid YAML fail closed through `PluginRegistry.from_file`.
 
 ## Paper mode F2
 

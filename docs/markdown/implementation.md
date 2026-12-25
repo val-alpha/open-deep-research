@@ -145,6 +145,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 
 - Modul `omniresearch/install_cli.py` menambahkan entry point `omni-doctor` dan fungsi `check_installed` untuk membandingkan file `mcp_servers.yaml` terinstal dengan snapshot katalog lokal.
 - Config terinstal dibaca ulang dan divalidasi melalui `_parse_config`; snapshot divalidasi melalui `_load_catalog_snapshot` dan `plan_catalog_install`. Laporan mengidentifikasi plugin `missing`, `extra`, dan `mismatched` (URL, tools, enabled, timeout, allowed_hosts).
+- Entry stdio ikut dibandingkan: entry stdio yang tidak ada di katalog dilaporkan sebagai `extra`, perubahan tipe remote ke stdio (atau sebaliknya) dilaporkan sebagai `mismatched`, dan perbedaan `command` pada plugin stdio juga terdeteksi. Sebelumnya entry stdio diabaikan sehingga laporan bisa salah menyatakan `healthy`.
 - `omni-doctor` mencetak laporan JSON dan keluar dengan kode 0 saat sehat, 1 saat ada perbedaan, dan 2 saat input tidak valid. Operasi hanya baca dan tidak mengubah file instalasi.
 
 ## F5.13 Uninstall plugin dengan omni-uninstall
@@ -152,6 +153,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `omniresearch/install_cli.py` menambahkan `uninstall_plugins`, `build_uninstall_parser`, dan entry point `omni-uninstall` untuk menghapus plugin bernama dari `mcp_servers.yaml` terinstal.
 - File dibaca ulang dan divalidasi melalui `_parse_config` sebelum diubah; nama yang tidak dikenal, duplikat, daftar kosong, dan penghapusan plugin terakhir ditolak fail-closed. Penulisan ulang atomik melalui file `.tmp`, `fsync`, dan `os.replace`; entri lain dipertahankan tanpa perubahan.
 - `omni-uninstall` mencetak nama plugin yang dihapus dan keluar dengan kode 0 saat berhasil, 2 saat input tidak valid.
+
+## F5.14 Ringkasan registry tanpa discovery
+
+- `omniresearch/install_cli.py` menambahkan `summarize_registry_config`, `build_registry_parser`, dan entry point `omni-registry` untuk memuat file instalasi melalui `PluginRegistry.from_file` dan meringkas setiap plugin tanpa discovery.
+- Meringkas tidak memulai proses plugin dan tidak melakukan request jaringan. Output JSON mencakup nama, tipe (stdio atau remote), status enabled, tools yang dideklarasikan, dan untuk remote: url serta allowed_hosts.
+- Config dengan nama duplikat atau YAML tidak valid ditolak fail-closed melalui `PluginRegistry.from_file`.
 
 ## Paper mode F2
 

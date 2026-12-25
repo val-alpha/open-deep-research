@@ -243,6 +243,56 @@ def uninstall_main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def summarize_registry_config(installed_yaml: str | Path) -> list[dict[str, object]]:
+    """Load an installed config and summarize each plugin without discovery."
+
+    The file is validated through _parse_config and PluginRegistry so a
+    malformed or duplicate config fails closed. No plugin process is
+    started and no network request is made.
+    """
+    from .plugins import PluginRegistry
+
+    registry = PluginRegistry.from_file(installed_yaml)
+    try:
+        summary: list[dict[str, object]] = []
+        for config in registry._configs.values():
+            entry: dict[str, object] = {
+                "name": config.name,
+                "type": "remote" if isinstance(config, RemotePluginConfig) else "stdio",
+                "enabled": config.enabled,
+                "tools_declared": list(config.tools) if config.tools is not None else None,
+            }
+            if isinstance(config, RemotePluginConfig):
+                entry["url"] = config.url
+                entry["allowed_hosts"] = sorted(config.allowed_hosts or frozenset())
+            else:
+                entry["command"] = config.command
+            summary.append(entry)
+        return summary
+    finally:
+        registry.close()
+
+
+def build_registry_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="omni-registry",
+        description="Summarize an installed plugin config without discovery",
+    )
+    parser.add_argument("--installed", required=True, help="Path to the installed mcp_servers.yaml")
+    return parser
+
+
+def registry_main(argv: list[str] | None = None) -> int:
+    parser = build_registry_parser()
+    args = parser.parse_args(argv)
+    try:
+        summary = summarize_registry_config(args.installed)
+    except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
+        parser.exit(2, f"error: {exc}\n")
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
 def build_doctor_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="omni-doctor",
