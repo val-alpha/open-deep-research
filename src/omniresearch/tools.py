@@ -9,8 +9,11 @@ import json
 import math
 import re
 import statistics
+import threading
 
 from .identifiers import canonical_tool
+
+_FIGURE_LOCK = threading.Lock()
 
 
 @dataclass
@@ -236,7 +239,8 @@ def make_figure(
     outputs = {}
     for suffix in (".svg", ".pdf", ".png"):
         target = path.with_suffix(suffix)
-        figure.savefig(target)
+        with _FIGURE_LOCK:
+            figure.savefig(target)
         outputs[suffix] = target
     script = path.with_name("reproduce_figure.py")
     script.write_text(_reproduction_script(path, values, svg_only=False), encoding="utf-8")
