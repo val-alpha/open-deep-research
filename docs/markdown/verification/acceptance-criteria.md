@@ -389,6 +389,20 @@ F5.21 menambahkan `--catalog-url` pada `omni-doctor` sebagai sumber katalog alte
 
 F4a menambahkan fondasi backend Web UI offline (health, runs demo, chat deterministik, SSE) serta koneksi frontend melalui Vite proxy dengan fallback. Daftar run dan panel Figure/Graph masih data demo. LLM live dan run live tetap `not verified` (belum diimplementasikan).
 
+## Pembaruan verifikasi F4b
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes F4b dan backend web | `python -m pytest tests/test_web_runs.py tests/test_web_server.py tests/test_entry_points.py -q` | 20 passed, exit=0 |
+| End-to-end run aktual | CLI journal demo ke root run, backend `--runs-dir`, `GET /api/runs` dan `/api/runs/demo-journal` | Run aktual muncul: title, mode journal, done, quality dari aggregate, 34 artefak |
+| Detail endpoint | `GET /api/runs/demo-journal`, `/api/runs/nope` | 200 dengan artefak nyata; 404 untuk run tidak dikenal |
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (29.61 kB JS) |
+| Suite penuh | `python -m pytest -q` | 341 collected, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F4b menghubungkan tabel run Web UI ke run aktual melalui manifest dan spec, dengan endpoint detail. Panel Figure/Graph masih data demo dan LLM live tetap `not verified` (belum diimplementasikan).
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

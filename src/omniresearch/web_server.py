@@ -1,15 +1,22 @@
-"""Minimal offline web backend for the M4 Web UI (F4a).
+"""Minimal offline web backend for the M4 Web UI (F4a/F4b).
 
 A stdlib-only HTTP server exposing a deterministic health check, the
 run list, and a chat endpoint with an SSE streaming variant. It binds
 to 127.0.0.1 by default, performs no network egress, and never calls
 an LLM. The chat reply is deterministic so tests stay offline.
+
+With runs_dir configured, /api/runs lists actual runs by reading each
+run_manifest.json inside that directory instead of the built-in demo
+data. Unreadable or invalid manifests are skipped.
 """
 
 from __future__ import annotations
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from .web_runs import RUN_ID_PATTERN, list_runs as list_manifest_runs, summarize_run
 
 MAX_BODY_BYTES = 64 * 1024
 RUNS = [
@@ -39,6 +46,7 @@ def sse_events(message: str) -> list[str]:
 
 class WebRequestHandler(BaseHTTPRequestHandler):
     server_version = "OmniResearchWeb/0.1"
+    runs_dir: str | None = None
 
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
         return
@@ -58,7 +66,21 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "ok", "service": "omniresearch-web"})
             return
         if path == "/api/runs":
-            self._send_json(200, {"runs": RUNS})
+            if self.runs_dir is not None:
+                self._send_json(200, {"runs": list_manifest_runs(self.runs_dir), "source": "manifests"})
+            else:
+                self._send_json(200, {"runs": RUNS, "source": "demo"})
+            return
+        if path.startswith("/api/runs/"):
+            run_id = path[len("/api/runs/"):]
+            if self.runs_dir is None or not RUN_ID_PATTERN.fullmatch(run_id):
+                self._send_json(404, {"error": "run not found"})
+                return
+            summary = summarize_run(Path(self.runs_dir), run_id)
+            if summary is None:
+                self._send_json(404, {"error": "run not found"})
+                return
+            self._send_json(200, summary)
             return
         if path == "/api/chat/stream":
             query = self.path.split("?", 1)[1] if "?" in self.path else ""
@@ -120,8 +142,9 @@ class WebServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8765) -> WebServer:
-    return WebServer((host, port), WebRequestHandler)
+def create_server(host: str = "127.0.0.1", port: int = 8765, runs_dir: str | None = None) -> WebServer:
+    handler = type("BoundWebRequestHandler", (WebRequestHandler,), {"runs_dir": runs_dir})
+    return WebServer((host, port), handler)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -133,12 +156,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
+    parser.add_argument(
+        "--runs-dir",
+        default=None,
+        help="Directory containing run_manifest.json files; /api/runs lists real runs instead of demo data",
+    )
     args = parser.parse_args(argv)
     if not args.host.startswith("127."):
         parser.error("host must be a loopback address (127.x.x.x)")
     if not (0 < args.port < 65536):
         parser.error("port must be between 1 and 65535")
-    server = create_server(args.host, args.port)
+    if args.runs_dir is not None and not Path(args.runs_dir).is_dir():
+        parser.error("--runs-dir must be an existing directory")
+    server = create_server(args.host, args.port, runs_dir=args.runs_dir)
     print(f"omni-web listening on http://{args.host}:{args.port}")
     try:
         server.serve_forever()

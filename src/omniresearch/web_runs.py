@@ -1,0 +1,134 @@
+"""Read-only run summaries for the web backend (F4b).
+
+Scans a runs root (the CLI ``--output`` directory) for per-run
+``run_manifest.json`` and ``spec/research_spec.json`` files and builds
+JSON-safe summaries. No writes, no network access, no LLM calls.
+
+Manifests do not store topic or mode, so those come from the persisted
+spec when available. Status is derived from stage records: any failed
+stage means failed, a done S15 means done, otherwise running.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any
+
+MAX_FILE_BYTES = 1024 * 1024
+RUN_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
+STAGE_DONE = "S15"
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    """Read a bounded JSON object, returning None on any failure."""
+
+    try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            return None
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _run_dir(root: Path, run_id: str) -> Path | None:
+    if not RUN_ID_PATTERN.fullmatch(run_id):
+        return None
+    run_dir = (root / run_id).resolve()
+    if run_dir.parent != root or not run_dir.is_dir():
+        return None
+    return run_dir
+
+
+def _status(stages: dict[str, Any]) -> str:
+    if any(isinstance(value, dict) and value.get("status") == "failed" for value in stages.values()):
+        return "failed"
+    done = all(
+        isinstance(value, dict) and value.get("status") in {"done", "skipped"}
+        for value in stages.values()
+    )
+    s15 = stages.get(STAGE_DONE)
+    if stages and done and isinstance(s15, dict) and s15.get("status") == "done":
+        return "done"
+    return "running"
+
+
+def _quality(run_dir: Path) -> str:
+    quality = _read_json(run_dir / "literature" / "quality.json")
+    if quality is None:
+        return "-"
+    aggregate = quality.get("aggregate")
+    if isinstance(aggregate, bool) or not isinstance(aggregate, (int, float)):
+        return "-"
+    return f"{float(aggregate):.2f}"
+
+
+def summarize_run(root: Path, run_id: str) -> dict[str, Any] | None:
+    """Build one detailed run summary, or None when the run is invalid or unreadable."""
+
+    run_dir = _run_dir(root, run_id)
+    if run_dir is None:
+        return None
+    manifest = _read_json(run_dir / "run_manifest.json")
+    if manifest is None or manifest.get("run_id") != run_id:
+        return None
+    if not isinstance(manifest.get("artifacts", []), list):
+        return None
+    stages = manifest.get("stages")
+    if not isinstance(stages, dict):
+        stages = {}
+    spec = _read_json(run_dir / "spec" / "research_spec.json") or {}
+    artifacts = manifest.get("artifacts", [])
+    return {
+        "id": run_id,
+        "title": spec.get("topic") if isinstance(spec.get("topic"), str) else run_id,
+        "mode": spec.get("mode") if isinstance(spec.get("mode"), str) else "report",
+        "status": _status(stages),
+        "quality": _quality(run_dir),
+        "artifact_count": len(artifacts),
+        "stage_list": sorted(stages),
+        "stages": stages,
+        "artifacts": [
+            {
+                "path": item.get("path"),
+                "kind": item.get("kind"),
+                "produced_by_stage": item.get("produced_by_stage"),
+                "size": item.get("size"),
+            }
+            for item in artifacts
+            if isinstance(item, dict) and isinstance(item.get("path"), str)
+        ],
+    }
+
+
+def run_list_summary(run: dict[str, Any]) -> dict[str, Any]:
+    """Compact list shape for /api/runs, keeping artifacts as a count."""
+
+    return {
+        "id": run["id"],
+        "title": run["title"],
+        "mode": run["mode"],
+        "status": run["status"],
+        "quality": run["quality"],
+        "artifacts": run["artifact_count"],
+        "stages": run["stage_list"],
+    }
+
+
+def list_runs(root: str | os.PathLike[str]) -> list[dict[str, Any]]:
+    """List compact run summaries sorted by run id; missing root yields []."""
+
+    base = Path(root).resolve()
+    if not base.is_dir():
+        return []
+    runs: list[dict[str, Any]] = []
+    for child in sorted(base.iterdir(), key=lambda path: path.name):
+        if not child.is_dir():
+            continue
+        summary = summarize_run(base, child.name)
+        if summary is not None:
+            runs.append(run_list_summary(summary))
+    return runs

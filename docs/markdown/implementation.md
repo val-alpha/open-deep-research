@@ -210,6 +210,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `web/src/App.tsx` menghubungkan ChatPanel ke `POST /api/chat` melalui Vite proxy (`web/vite.config.ts`, target `OMNI_WEB_PORT` default 8765). Bila backend tidak terjangkau, chat menampilkan pesan fallback. Daftar run dan panel Figure/Graph masih data demo.
 - Delapan tes di `tests/test_web_server.py` menjalankan server HTTP nyata pada loopback port ephemeral dan menguji health, runs, chat deterministik, penolakan payload tidak valid (JSON rusak, pesan kosong atau bukan string, key tambahan, body kosong), SSE well-formed, dan 404. Verifikasi end-to-end dilakukan dengan server backend + Vite dev: chat POST lewat proxy terjawab backend, SSE menghasilkan tiga event, dan setelah backend dihentikan proxy mengembalikan 500 sehingga frontend masuk branch fallback. Build frontend lulus dengan TypeScript check. Belum ada LLM live atau run live.
 
+## F4b Ringkasan run aktual untuk Web UI
+
+- Modul baru `omniresearch/web_runs.py` membaca run secara read-only dari root CLI (`--output`): `run_manifest.json` per run untuk status stage dan artefak, `spec/research_spec.json` untuk topic/mode, dan `literature/quality.json` (`aggregate`) untuk quality. Semua file dibatasi 1 MB dan gagal tertutup (skip bila tidak valid).
+- `GET /api/runs` dengan `--runs-dir` kini mengembalikan summary kaya per run: id, title (topic), mode, status (done bila S15 done, failed bila ada stage failed, sisanya running), quality, jumlah artifacts, dan daftar stage. Tanpa `--runs-dir`, `/api/runs` tetap memakai data demo dengan field `source` yang membedakannya.
+- Endpoint detail baru `GET /api/runs/{id}` mengembalikan ringkasan lengkap termasuk daftar artefak (path, kind, stage, size); run tidak dikenal atau id tidak valid mengembalikan 404. Pemindaian hanya menerima nama run sesuai alfabet ArtifactStore dan menolak path traversal.
+- Frontend `App.tsx` mengambil `/api/runs` saat mount dan memakai data aktual untuk tabel run bila tersedia; bila gagal atau kosong, tabel tetap memakai data demo. Panel Figure/Graph masih data demo.
+- Tujuh tes di `tests/test_web_runs.py` mencakup summary journal lengkap, varian status, fallback tanpa spec, penolakan run invalid/mismatch/traversal, pengurutan dan bentuk ringkas, serta root hilang. Satu tes tambahan di `tests/test_web_server.py` mencakup endpoint detail dan 404. Verifikasi end-to-end nyata: CLI journal demo menghasilkan run aktual, backend dengan `--runs-dir` mengembalikan run tersebut (title, mode journal, status done, quality dari aggregate, 34 artefak), dan detail endpoint mengembalikan artefak nyata. Panel Figure/Graph dan LLM live tetap belum terhubung.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

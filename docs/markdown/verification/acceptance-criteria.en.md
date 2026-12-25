@@ -389,6 +389,20 @@ F5.21 adds `--catalog-url` to `omni-doctor` as an alternative catalog source to 
 
 F4a adds the offline Web UI backend foundation (health, demo runs, deterministic chat, SSE) plus frontend connection through the Vite proxy with fallback. The run list and Figure/Graph panels still use demo data. Live LLM and live run remain `not verified` (not implemented yet).
 
+## F4b verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| F4b and web backend tests | `python -m pytest tests/test_web_runs.py tests/test_web_server.py tests/test_entry_points.py -q` | 20 passed, exit=0 |
+| End-to-end actual run | CLI journal demo to a runs root, backend `--runs-dir`, `GET /api/runs` and `/api/runs/demo-journal` | Actual run listed: title, journal mode, done, aggregate-based quality, 34 artifacts |
+| Detail endpoint | `GET /api/runs/demo-journal`, `/api/runs/nope` | 200 with real artifacts; 404 for unknown runs |
+| Frontend build | `npm run build` in `web/` | Passed, TypeScript check clean (29.61 kB JS) |
+| Full suite | `python -m pytest -q` | 341 collected, exit=0 |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F4b connects the Web UI run table to actual runs through manifests and specs, with a detail endpoint. Figure/Graph panels remain demo data and live LLM remains `not verified` (not implemented yet).
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

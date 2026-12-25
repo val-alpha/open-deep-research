@@ -116,3 +116,104 @@ def test_sse_events_are_wellformed():
 def test_chat_reply_normalizes_whitespace():
     assert chat_reply("  a\n\n b  ") == chat_reply("a b")
     assert "a b" in chat_reply("  a\n\n b  ")
+
+
+def make_manifest(root, run_id, artifacts=None, stages=None):
+    import json as _json
+
+    run_dir = root / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    manifest = {"run_id": run_id, "artifacts": artifacts or [], "stages": stages or {}}
+    (run_dir / "run_manifest.json").write_text(_json.dumps(manifest), encoding="utf-8")
+    return run_dir
+
+
+def test_runs_from_manifests(tmp_path):
+    from omniresearch.web_runs import list_runs
+    from omniresearch.web_server import create_server
+
+    make_manifest(tmp_path, "run-alpha", artifacts=[{"path": "a.txt"}], stages={"S1": {}})
+    make_manifest(tmp_path, "run-betta", stages={"S1": {}, "S2": {}})
+    (tmp_path / "not-a-run").mkdir()
+    (tmp_path / "bad manifest!").mkdir()
+    broken = tmp_path / "run-broken"
+    broken.mkdir()
+    (broken / "run_manifest.json").write_text("{not json", encoding="utf-8")
+    mismatch = tmp_path / "run-mismatch"
+    mismatch.mkdir()
+    (mismatch / "run_manifest.json").write_text(
+        json.dumps({"run_id": "other", "artifacts": [], "stages": {}}), encoding="utf-8"
+    )
+
+    runs = list_runs(tmp_path)
+    assert [r["id"] for r in runs] == ["run-alpha", "run-betta"]
+    assert runs[0]["artifacts"] == 1
+    assert runs[0]["stages"] == ["S1"]
+    assert runs[1]["stages"] == ["S1", "S2"]
+    assert runs[0]["status"] == "running"
+    assert runs[0]["title"] == "run-alpha"
+
+    srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
+    import threading
+
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = srv.server_address[:2]
+        status, data = get(f"http://{host}:{port}", "/api/runs")
+        assert status == 200
+        assert data["source"] == "manifests"
+        assert [r["id"] for r in data["runs"]] == ["run-alpha", "run-betta"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_runs_missing_directory_returns_empty(tmp_path):
+    from omniresearch.web_runs import list_runs
+
+    assert list_runs(tmp_path / "missing") == []
+
+
+def test_runs_demo_source_without_runs_dir(server):
+    status, data = get(server, "/api/runs")
+    assert status == 200
+    assert data["source"] == "demo"
+    assert [r["id"] for r in data["runs"]] == ["bert-journal", "agents-report", "bert-paper"]
+
+
+def test_run_detail_endpoint(tmp_path):
+    from omniresearch.web_server import create_server
+
+    run_dir = tmp_path / "demo-1"
+    run_dir.mkdir()
+    manifest = {
+        "run_id": "demo-1",
+        "artifacts": [{"path": "report.md", "kind": "text", "produced_by_stage": "S10", "size": 7}],
+        "stages": {"S1": {"status": "done"}},
+    }
+    (run_dir / "run_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    spec_dir = run_dir / "spec"
+    spec_dir.mkdir()
+    (spec_dir / "research_spec.json").write_text(json.dumps({"topic": "Uji detail", "mode": "report"}), encoding="utf-8")
+
+    srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
+    import threading
+
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = srv.server_address[:2]
+        base = f"http://{host}:{port}"
+        status, data = get(base, "/api/runs/demo-1")
+        assert status == 200
+        assert data["title"] == "Uji detail"
+        assert data["status"] == "running"
+        assert data["artifacts"][0]["path"] == "report.md"
+        status, _ = get(base, "/api/runs/missing-run")
+        assert status == 404
+        status, _ = get(base, "/api/runs/..%2Fescape")
+        assert status == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()

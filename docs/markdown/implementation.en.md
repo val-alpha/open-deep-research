@@ -224,6 +224,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The frontend `web/src/App.tsx` connects ChatPanel to `POST /api/chat` through the Vite proxy (`web/vite.config.ts`, `OMNI_WEB_PORT` default 8765). When the backend is unreachable, chat shows a fallback message. The run list and Figure/Graph panels still use demo data.
 - Eight tests in `tests/test_web_server.py` start a real HTTP server on an ephemeral loopback port and cover health, runs, deterministic chat, rejection of invalid payloads (broken JSON, empty or non-string message, extra keys, empty body), well-formed SSE, and 404. End-to-end verification ran a real backend plus Vite dev: chat POST through the proxy was answered by the backend, SSE produced three events, and after the backend was stopped the proxy returned 500 so the frontend takes the fallback branch. The frontend build passed with TypeScript checking. No live LLM or live run yet.
 
+## F4b Actual run summaries for the Web UI
+
+- New read-only module `omniresearch/web_runs.py` reads runs from the CLI root (`--output`): per-run `run_manifest.json` for stage statuses and artifacts, `spec/research_spec.json` for topic/mode, and `literature/quality.json` (`aggregate`) for quality. Every file is capped at 1 MB and fails closed (skipped when invalid).
+- `GET /api/runs` with `--runs-dir` now returns a rich summary per run: id, title (topic), mode, status (done when S15 is done, failed when any stage failed, otherwise running), quality, artifact count, and stage list. Without `--runs-dir`, `/api/runs` still uses demo data with a `source` field distinguishing the two.
+- New detail endpoint `GET /api/runs/{id}` returns the full summary including the artifact list (path, kind, stage, size); unknown runs or invalid ids return 404. Scanning only accepts names matching the ArtifactStore alphabet and rejects path traversal.
+- Frontend `App.tsx` fetches `/api/runs` on mount and uses actual data for the run table when available; on failure or empty data, the table keeps using demo data. Figure/Graph panels remain demo data.
+- Seven tests in `tests/test_web_runs.py` cover a full journal summary, status variants, fallback without spec, rejection of invalid/mismatched/traversal runs, sorting and compact shape, and a missing root. One extra test in `tests/test_web_server.py` covers the detail endpoint and 404s. Real end-to-end verification: a CLI journal demo produced an actual run, a backend started with `--runs-dir` returned that run (title, journal mode, done status, aggregate-based quality, 34 artifacts), and the detail endpoint returned real artifacts. Figure/Graph panels and live LLM remain unconnected.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

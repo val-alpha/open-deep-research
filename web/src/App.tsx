@@ -235,6 +235,7 @@ export default function App() {
   const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 767px)').matches);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [activeTab, setActiveTab] = useState<TabName>('summary');
+  const [remoteRuns, setRemoteRuns] = useState<Run[]>([]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'all' | RunStatus>('all');
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -268,12 +269,39 @@ export default function App() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, isMobile]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/runs')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { runs?: Array<{ id: string; title?: string; mode?: string; status?: string; quality?: string }> } | null) => {
+        if (cancelled || !data || !Array.isArray(data.runs)) return;
+        const mapped: Run[] = data.runs
+          .filter((run) => typeof run?.id === 'string' && run.id && (run.status === 'done' || run.status === 'running' || run.status === 'failed'))
+          .map((run) => ({
+            id: run.id,
+            title: typeof run.title === 'string' && run.title ? run.title : run.id,
+            mode: typeof run.mode === 'string' && run.mode ? run.mode : 'report',
+            status: run.status as RunStatus,
+            quality: typeof run.quality === 'string' ? run.quality : '-',
+          }));
+        if (mapped.length > 0) setRemoteRuns(mapped);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const closeSidebar = () => setOpen(false);
   const toggleSidebar = () => {
     if (open) closeSidebar();
     else setOpen(true);
   };
-  const filteredRuns = runs.filter((run) => {
+  const filteredRuns = remoteRuns.length > 0 ? remoteRuns.filter((run) => {
+    const matchesQuery = run.title.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesStatus = status === 'all' || run.status === status;
+    return matchesQuery && matchesStatus;
+  }) : runs.filter((run) => {
     const matchesQuery = run.title.toLowerCase().includes(query.trim().toLowerCase());
     const matchesStatus = status === 'all' || run.status === status;
     return matchesQuery && matchesStatus;
@@ -337,7 +365,7 @@ export default function App() {
               <p className="prototype-note">Klik tab Figure atau Graph untuk melihat variasi detail.</p>
             </aside>
           </div>
-          <p className="prototype-note">Chat terhubung ke backend F4a (offline, deterministik). Daftar run masih data demo. Belum ada LLM live atau run live.</p>
+          <p className="prototype-note">Chat dan daftar run terhubung ke backend F4a/F4b (offline, deterministik). Jalankan omni-web --runs-dir untuk run aktual. Panel Figure/Graph masih demo. Belum ada LLM live atau run live.</p>
         </main>
       </div>
     </>
