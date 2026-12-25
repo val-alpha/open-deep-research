@@ -320,9 +320,13 @@ def main(argv: list[str] | None = None) -> int:
     if not hosts:
         parser.error("--allowed-hosts must not be empty")
     try:
-        if args.catalog_url is not None:
+        if args.dry_run:
+            if args.catalog_url is not None:
+                parser.exit(2, "error: --dry-run does not fetch a remote catalog; use --catalog with a local snapshot\n")
+            entries = _load_catalog_snapshot(args.catalog)
+        elif args.catalog_url is not None:
             entries = _snapshot_from_remote(args.catalog_url, set(hosts))
-            if args.snapshot_out is not None and not args.dry_run:
+            if args.snapshot_out is not None:
                 _write_snapshot(args.snapshot_out, entries)
         else:
             entries = _load_catalog_snapshot(args.catalog)

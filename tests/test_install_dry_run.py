@@ -92,6 +92,20 @@ def test_dry_run_rejects_invalid_catalog(tmp_path):
     assert excinfo.value.code == 2
 
 
+def test_dry_run_rejects_remote_catalog_url(tmp_path, capsys):
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    with pytest.raises(SystemExit) as excinfo:
+        main([
+            "--catalog-url", "https://plugins.example/catalog.json",
+            "--output-dir", str(out_dir),
+            "--allowed-hosts", "plugins.example",
+            "--dry-run",
+        ])
+    assert excinfo.value.code == 2
+    assert "dry-run" in capsys.readouterr().err
+
+
 def test_dry_run_rejects_disallowed_host(tmp_path):
     catalog = write_catalog(tmp_path)
     out_dir = tmp_path / "out"
