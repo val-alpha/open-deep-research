@@ -356,11 +356,12 @@ F5.19 adds a dry-run mode to `omni-uninstall` with fail-closed rules intact, inc
 
 | Check | Command or evidence | Result |
 |---|---|---|
-| Live tests skipped by default | `python -m pytest tests/test_live_verification.py -q -rs` | 2 skipped (opt-in) |
+| Optional live tests | `python -m pytest tests/test_live_verification.py -q -ra` | 2 skipped, exit=0 |
+| Skip reason | `OMNI_LIVE`, `OMNI_CATALOG_URL`, and `OMNI_ALLOWED_HOSTS` unset in the environment | Live configuration unavailable |
 | Compile | `python -m compileall -q src tests` | Success |
-| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+| Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
-F5.20 adds an opt-in live verification harness; the default suite performs no network access. The full suite passed (319 collected, 2 skipped). Live verification remains `not verified`.
+F5.20 adds two optional live tests for the remote catalog, skipped by default until live configuration is set. The default suite stays deterministic and performs no network access (319 collected, 2 skipped). Live verification remains `not verified` because live credentials and endpoints are unavailable.
 
 ## Document and PDF audit
 

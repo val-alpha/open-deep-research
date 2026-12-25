@@ -208,7 +208,7 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 
 - `tests/test_live_verification.py` adds a live verification harness that is skipped by default. To run it, set `OMNI_LIVE=1`, `OMNI_CATALOG_URL`, and `OMNI_ALLOWED_HOSTS`.
 - Tests perform read-only GET requests through `RemotePluginCatalog`, so every F5.6a safeguard stays active: mandatory HTTPS, host allowlist, non-public DNS validation, redirect rejection, and schema validation.
-- Without those environment variables the default suite stays deterministic and performs no network access. Live verification remains `not verified` because no endpoint is configured.
+- Without those environment variables the default suite stays deterministic and performs no network access. The first test proves catalog fetching through `RemotePluginCatalog` and validates that every entry uses HTTPS and has a name; the second proves rejection of a catalog URL whose host is outside the allowlist. Live configuration was unavailable in this session, so both tests were reported `SKIPPED`; live verification remains `not verified`.
 
 ## Paper mode F2
 

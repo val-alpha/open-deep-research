@@ -194,7 +194,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 
 - `tests/test_live_verification.py` menambahkan harness verifikasi live yang di-skip secara default. Untuk menjalankannya, set `OMNI_LIVE=1`, `OMNI_CATALOG_URL`, dan `OMNI_ALLOWED_HOSTS`.
 - Pengujian hanya melakukan GET read-only melalui `RemotePluginCatalog`, sehingga semua pengaman F5.6a tetap aktif: HTTPS wajib, allowlist host, validasi DNS non-public, penolakan redirect, dan validasi skema.
-- Tanpa variabel environment, suite default tetap deterministik dan tidak melakukan akses jaringan. Verifikasi live saat ini tetap `not verified` karena tidak ada endpoint yang dikonfigurasi.
+- Tanpa variabel environment, suite default tetap deterministik dan tidak melakukan akses jaringan. Tes pertama membuktikan fetch katalog melalui `RemotePluginCatalog` dan memvalidasi setiap entry memakai HTTPS serta memiliki nama; tes kedua membuktikan penolakan URL katalog yang host-nya di luar allowlist. Pada sesi ini konfigurasi live belum tersedia sehingga kedua tes dilaporkan `SKIPPED`; verifikasi live tetap `not verified`.
 
 ## Paper mode F2
 

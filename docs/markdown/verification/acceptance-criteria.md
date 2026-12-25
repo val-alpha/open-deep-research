@@ -356,11 +356,12 @@ F5.19 menambahkan mode dry-run pada `omni-uninstall` dengan fail-closed tetap ak
 
 | Pemeriksaan | Perintah atau bukti | Hasil |
 |---|---|---|
-| Tes live di-skip default | `python -m pytest tests/test_live_verification.py -q -rs` | 2 skipped (opt-in) |
+| Tes live opsional | `python -m pytest tests/test_live_verification.py -q -ra` | 2 skipped, exit=0 |
+| Alasan skip | `OMNI_LIVE`, `OMNI_CATALOG_URL`, `OMNI_ALLOWED_HOSTS` belum diatur pada environment | Konfigurasi live tidak tersedia |
 | Compile | `python -m compileall -q src tests` | Berhasil |
-| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
-F5.20 menambahkan harness verifikasi live opt-in; suite default tetap tanpa akses jaringan. Suite lengkap lulus (319 tes terkumpul, 2 di-skip). Verifikasi live tetap `not verified`.
+F5.20 menambahkan dua tes live opsional untuk katalog remote, dilewati secara default sampai konfigurasi live diatur. Suite default tetap deterministik dan tanpa akses jaringan (319 tes terkumpul, 2 di-skip). Verifikasi live tetap `not verified` karena kredensial dan endpoint live belum tersedia.
 
 ## Audit dokumen dan PDF
 
