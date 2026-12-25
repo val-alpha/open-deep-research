@@ -52,12 +52,56 @@ def _load_catalog_snapshot(path: str | Path) -> list[RemotePluginMetadata]:
     return entries
 
 
+def _snapshot_from_remote(
+    catalog_url: str,
+    allowed_hosts: set[str],
+) -> list[RemotePluginMetadata]:
+    """Fetch and validate a remote catalog through RemotePluginCatalog."""
+
+    from .remote_plugins import RemotePluginCatalog
+
+    catalog = RemotePluginCatalog(catalog_url, allowed_hosts)
+    try:
+        return catalog.fetch()
+    except RemoteCatalogError as exc:
+        raise PluginInstallError(f"remote catalog fetch failed: {exc}") from exc
+
+
+def _write_snapshot(path: str | Path, entries: list[RemotePluginMetadata]) -> None:
+    """Write validated catalog entries as a local JSON snapshot."""
+
+    payload = {
+        "plugins": [
+            {
+                "name": entry.name,
+                "url": entry.url,
+                "description": entry.description,
+                "version": entry.version,
+                "tools": list(entry.tools) if entry.tools is not None else None,
+                "timeout_seconds": entry.timeout_seconds,
+                "enabled": entry.enabled,
+            }
+            for entry in entries
+        ]
+    }
+    target = Path(path)
+    try:
+        target.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        raise PluginInstallError("catalog snapshot could not be written") from exc
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="omni-install",
-        description="Install remote MCP plugins from a local catalog snapshot",
+        description="Install remote MCP plugins from a local or remote catalog",
     )
-    parser.add_argument("--catalog", required=True, help="Path to a local catalog JSON snapshot")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--catalog", help="Path to a local catalog JSON snapshot")
+    source.add_argument("--catalog-url", help="HTTPS URL of a remote catalog to fetch")
     parser.add_argument("--output-dir", required=True, help="Existing directory for mcp_servers.yaml")
     parser.add_argument(
         "--allowed-hosts",
@@ -65,6 +109,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated allowlist of plugin hosts",
     )
     parser.add_argument("--overwrite", action="store_true", help="Allow replacing an existing file")
+    parser.add_argument(
+        "--snapshot-out",
+        help="Optional path to save the validated catalog as a local JSON snapshot",
+    )
     return parser
 
 
@@ -75,7 +123,12 @@ def main(argv: list[str] | None = None) -> int:
     if not hosts:
         parser.error("--allowed-hosts must not be empty")
     try:
-        entries = _load_catalog_snapshot(args.catalog)
+        if args.catalog_url is not None:
+            entries = _snapshot_from_remote(args.catalog_url, set(hosts))
+            if args.snapshot_out is not None:
+                _write_snapshot(args.snapshot_out, entries)
+        else:
+            entries = _load_catalog_snapshot(args.catalog)
         configs = plan_catalog_install(entries, set(hosts))
         target = Path(args.output_dir) / "mcp_servers.yaml"
         write_install_yaml(configs, target, overwrite=args.overwrite)

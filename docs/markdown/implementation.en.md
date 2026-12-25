@@ -149,6 +149,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The snapshot is validated: the `{"plugins": [...]}` schema is required, and non-object entries or invalid fields are rejected. The written file can be read back by PluginRegistry through `_parse_config` (verified in tests).
 - Remote catalog fetching and live verification remain `not verified`; this CLI only accepts local snapshots.
 
+## F5.11 Remote catalog fetch in the installation CLI
+
+- `omni-install` now accepts `--catalog-url` as an alternative to `--catalog` (mutually exclusive). The URL is validated and fetched through `RemotePluginCatalog`, so every F5.6a safeguard applies: mandatory HTTPS, host allowlist, non-public DNS validation, redirect rejection, and catalog schema validation.
+- The optional `--snapshot-out` saves the validated catalog as a local JSON snapshot so subsequent installations can run offline from `--catalog`.
+- Non-HTTPS URLs and combining `--catalog` with `--catalog-url` are rejected with exit code 2. A real-network live fetch is not exercised in CI and remains `not verified`; tests inject `RemotePluginCatalog`.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

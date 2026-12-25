@@ -135,6 +135,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Snapshot tervalidasi: skema `{"plugins": [...]}` wajib, entri non-objek dan field tidak valid ditolak. File hasil dapat dibaca PluginRegistry melalui `_parse_config` (diverifikasi pada tes).
 - Fetch katalog jarak jauh dan verifikasi live tetap `not verified`; CLI ini hanya menerima snapshot lokal.
 
+## F5.11 Fetch katalog jarak jauh pada CLI instalasi
+
+- `omni-install` sekarang menerima `--catalog-url` sebagai alternatif `--catalog` (keduanya saling eksklusif). URL diverifikasi dan difetch melalui `RemotePluginCatalog`, sehingga semua pengaman F5.6a aktif: HTTPS wajib, allowlist host, validasi DNS non-public, penolakan redirect, dan validasi skema katalog.
+- `--snapshot-out` opsional menyimpan katalog tervalidasi sebagai snapshot JSON lokal sehingga instalasi berikutnya dapat berjalan offline dari `--catalog`.
+- URL non-HTTPS dan kombinasi `--catalog` bersama `--catalog-url` ditolak dengan kode keluar 2. Fetch live melalui jaringan nyata tidak diuji pada CI dan tetap `not verified`; tes memakai injeksi `RemotePluginCatalog`.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
