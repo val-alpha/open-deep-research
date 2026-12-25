@@ -1,0 +1,37 @@
+{
+  "topic": "val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server",
+  "key_terms": [
+    "val",
+    "alpha",
+    "ontology",
+    "mcp",
+    "systematic",
+    "metadata",
+    "review",
+    "zero",
+    "llm",
+    "catalog",
+    "gated",
+    "business",
+    "server"
+  ],
+  "sub_questions": [
+    "What are the core methods and definitions for val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server?",
+    "What empirical evidence and benchmarks evaluate val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server?",
+    "What are the main limitations and open challenges in val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server?"
+  ],
+  "screening_criteria": {
+    "require_verified_identifier": true,
+    "match_terms": [
+      "val",
+      "alpha",
+      "ontology",
+      "mcp",
+      "systematic",
+      "metadata"
+    ]
+  },
+  "auto_accept": true,
+  "needs_clarification": false,
+  "clarification_prompt": null
+}

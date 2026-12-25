@@ -1,0 +1,46 @@
+[
+  {
+    "id": "figure_trend",
+    "kind": "line",
+    "label": "fig:figure_trend",
+    "caption": "Trend of bytes for val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server",
+    "path": "figures/figure_trend.svg",
+    "pdf": "figures/figure_trend.pdf",
+    "png": "figures/figure_trend.png",
+    "script_path": "figures/reproduce_figures.py",
+    "data_artifact": "data/dataset_snapshot.json"
+  },
+  {
+    "id": "figure_histogram",
+    "kind": "histogram",
+    "label": "fig:figure_histogram",
+    "caption": "Distribution of bytes for val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server",
+    "path": "figures/figure_histogram.svg",
+    "pdf": "figures/figure_histogram.pdf",
+    "png": "figures/figure_histogram.png",
+    "script_path": "figures/reproduce_figures.py",
+    "data_artifact": "data/dataset_snapshot.json"
+  },
+  {
+    "id": "figure_bar",
+    "kind": "bar",
+    "label": "fig:figure_bar",
+    "caption": "Mean bytes by group for val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server",
+    "path": "figures/figure_bar.svg",
+    "pdf": "figures/figure_bar.pdf",
+    "png": "figures/figure_bar.png",
+    "script_path": "figures/reproduce_figures.py",
+    "data_artifact": "data/dataset_snapshot.json"
+  },
+  {
+    "id": "figure_scatter",
+    "kind": "scatter",
+    "label": "fig:figure_scatter",
+    "caption": "Relationship between bytes and kb",
+    "path": "figures/figure_scatter.svg",
+    "pdf": "figures/figure_scatter.pdf",
+    "png": "figures/figure_scatter.png",
+    "script_path": "figures/reproduce_figures.py",
+    "data_artifact": "data/dataset_snapshot.json"
+  }
+]

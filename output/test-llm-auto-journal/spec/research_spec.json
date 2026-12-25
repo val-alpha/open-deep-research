@@ -1,0 +1,80 @@
+{
+  "run_id": "test-llm-auto-journal",
+  "mode": "journal",
+  "topic": "val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server",
+  "source_language": "en",
+  "language": "en",
+  "venue": "elsarticle",
+  "quality_threshold": 0.6,
+  "sections": [
+    {
+      "id": "abstract",
+      "title": "Abstract",
+      "word_target": 250,
+      "depends_on": []
+    },
+    {
+      "id": "intro",
+      "title": "Introduction",
+      "word_target": 600,
+      "depends_on": [
+        "abstract"
+      ]
+    },
+    {
+      "id": "method",
+      "title": "Methodology",
+      "word_target": 800,
+      "depends_on": [
+        "intro"
+      ]
+    },
+    {
+      "id": "results",
+      "title": "Results",
+      "word_target": 800,
+      "depends_on": [
+        "method"
+      ]
+    },
+    {
+      "id": "discussion",
+      "title": "Discussion",
+      "word_target": 600,
+      "depends_on": [
+        "results"
+      ]
+    },
+    {
+      "id": "conclusion",
+      "title": "Conclusion",
+      "word_target": 300,
+      "depends_on": [
+        "discussion"
+      ]
+    }
+  ],
+  "required_sources": {
+    "min_papers": 1,
+    "databases": [
+      "openalex",
+      "s2",
+      "arxiv"
+    ]
+  },
+  "rubric": [
+    "novelty",
+    "evidence",
+    "clarity"
+  ],
+  "budget": {
+    "usd_max": 5.0,
+    "tokens_max": 4000000
+  },
+  "gates": [
+    "citation",
+    "numeric",
+    "claim_evidence",
+    "result_fitness"
+  ]
+}
