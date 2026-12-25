@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -106,6 +107,7 @@ class LlmSectionWriter:
         http_client: HttpClient | None = None,
         timeout: float = 60.0,
         max_sources_in_context: int = 12,
+        max_attempts: int | None = None,
     ) -> None:
         self.api_key = api_key or os.environ.get("MISTRAL_API_KEY")
         self.model = model or os.environ.get("OMNIRESEARCH_WRITER_MODEL", "mistral-small-latest")
@@ -113,6 +115,15 @@ class LlmSectionWriter:
             "OMNIRESEARCH_WRITER_ENDPOINT", "https://api.mistral.ai/v1/chat/completions"
         )
         self.max_sources_in_context = max_sources_in_context
+        raw_attempts = max_attempts if max_attempts is not None else os.environ.get(
+            "OMNIRESEARCH_WRITER_MAX_ATTEMPTS", "3"
+        )
+        try:
+            self.max_attempts = int(raw_attempts)
+        except (TypeError, ValueError) as exc:
+            raise LlmWriterError("OMNIRESEARCH_WRITER_MAX_ATTEMPTS must be an integer") from exc
+        if self.max_attempts < 1:
+            raise LlmWriterError("OMNIRESEARCH_WRITER_MAX_ATTEMPTS must be at least 1")
         self.http = http_client or HttpClient(
             timeout=timeout,
             user_agent=os.environ.get(
@@ -227,16 +238,26 @@ class LlmSectionWriter:
             "temperature": 0.2,
             "response_format": {"type": "json_object"},
         }
-        try:
-            response = self.http.post_json(
-                self.endpoint,
-                request_payload,
-                headers={"Authorization": f"Bearer {self.api_key}"},
-            )
-        except AdapterError as exc:
-            raise LlmWriterError(f"writer request failed with HTTP {exc.status}") from exc
-        except Exception as exc:
-            raise LlmWriterError(f"writer request failed: {exc}") from exc
+        response: dict[str, Any] | None = None
+        last_error: LlmWriterError | None = None
+        for attempt in range(self.max_attempts):
+            try:
+                response = self.http.post_json(
+                    self.endpoint,
+                    request_payload,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+                break
+            except AdapterError as exc:
+                retryable = exc.status in {429, 500, 502, 503, 504}
+                last_error = LlmWriterError(f"writer request failed with HTTP {exc.status}")
+                if not retryable or attempt == self.max_attempts - 1:
+                    raise last_error from exc
+                time.sleep(2.0 * (attempt + 1))
+            except Exception as exc:
+                raise LlmWriterError(f"writer request failed: {exc}") from exc
+        if response is None:
+            raise last_error or LlmWriterError("writer request produced no response")
         text = self._extract_text(response)
         violations = self._citation_guard(text, sources)
         if violations:

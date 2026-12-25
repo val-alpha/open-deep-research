@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from .adapters import AdapterError, default_adapters
 from .llm_writer import GroundedSectionWriter, SectionWriter, writer_sources_from_records
@@ -144,6 +144,7 @@ class LiveResearchRunner:
         data: Iterable[float] | None = None,
         paraphrase_provider: ParaphraseProvider | None = None,
         section_writer: SectionWriter | None = None,
+        pdf_compiler: Callable[..., dict[str, Any]] | None = None,
     ) -> None:
         if max_sources < 1:
             raise ValueError("max_sources must be positive")
@@ -158,6 +159,7 @@ class LiveResearchRunner:
         self.data = list(data or [])
         self.paraphrase_provider = paraphrase_provider
         self.section_writer = section_writer
+        self.pdf_compiler = pdf_compiler
 
     def _draft_sections(
         self, spec: ResearchSpec, sources: list[SourceRecord]
@@ -273,5 +275,6 @@ class LiveResearchRunner:
             context,
             citation_verifier=lambda value: self._verify(coerce_source(value)),
             paraphrase_provider=self.paraphrase_provider,
+            pdf_compiler=self.pdf_compiler,
         )
         return pipeline.run(spec)
