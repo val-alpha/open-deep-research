@@ -1,0 +1,19 @@
+[
+  {
+    "title": "Example verified source",
+    "doi": "10.0000/example",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://example.org/source",
+    "verified": true,
+    "license": null,
+    "metadata": {},
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://example.org/verify",
+      "retrieved_at": "2026-01-01T00:00:00Z",
+      "method": "demo_fixture"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "provider": "deterministic_normalization",
+  "model": "none",
+  "source_language": "auto",
+  "target_language": "en",
+  "detected_language": null,
+  "status": "normalized_only",
+  "input_sha256": "f6390af5689a8518053686a838df20a1ef60f9a23906cf2eb3e9d818d91da781",
+  "output_sha256": "f6390af5689a8518053686a838df20a1ef60f9a23906cf2eb3e9d818d91da781",
+  "usage": {},
+  "cost_usd": 0.0,
+  "total_tokens": 0
+}
