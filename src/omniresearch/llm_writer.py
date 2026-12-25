@@ -113,7 +113,12 @@ class LlmSectionWriter:
             "OMNIRESEARCH_WRITER_ENDPOINT", "https://api.mistral.ai/v1/chat/completions"
         )
         self.max_sources_in_context = max_sources_in_context
-        self.http = http_client or HttpClient(timeout=timeout)
+        self.http = http_client or HttpClient(
+            timeout=timeout,
+            user_agent=os.environ.get(
+                "OMNIRESEARCH_WRITER_USER_AGENT", "OmniResearch/0.1 llm-writer"
+            ),
+        )
 
     def validate_config(self) -> None:
         if not self.api_key:
