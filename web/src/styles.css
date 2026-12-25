@@ -123,7 +123,7 @@
     .nav a[aria-current="page"] { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; box-shadow: inset 3px 0 0 var(--color-accent); }
     .sidebar-note { color: #A5B4FC; }
     .icon { width: 20px; height: 20px; flex: 0 0 20px; }
-    .topbar .eyebrow { display: block; margin-bottom: var(--space-sm); color: var(--color-secondary); font-family: var(--font-heading); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+    .topbar .eyebrow { display: block; margin-bottom: var(--space-sm); color: #0E7490; font-family: var(--font-heading); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
     .topbar h1 { color: var(--color-ink); letter-spacing: -0.05em; }
     .icon-button { border: 0; border-radius: 12px; box-shadow: var(--shadow-sm); transition: transform var(--motion-standard), box-shadow var(--motion-standard); }
     .icon-button:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
