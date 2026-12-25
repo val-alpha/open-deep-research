@@ -19,6 +19,7 @@ import yaml
 
 from .adapters import HttpClient, HttpResponse
 from .compiler import _kill_process_tree
+from .remote_plugins import RemoteCatalogError
 
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -190,6 +191,7 @@ def _parse_config(data: Any) -> list[PluginConfig | RemotePluginConfig]:
                     raise PluginConfigError(f"{label}.tools must be unique")
 
             allowed_hosts: frozenset[str] | None = None
+            allowed_hosts_raw = raw.get("allowed_hosts")
             if allowed_hosts_raw is not None:
                 if not isinstance(allowed_hosts_raw, (list, tuple, set, frozenset)):
                     raise PluginConfigError(f"{label}.allowed_hosts must be a list of hosts")
@@ -421,7 +423,7 @@ class _RemotePluginConnection:
 
     def start(self) -> None:
         from .remote_mcp import RemoteMcpClient, RemoteMcpError
-        from .remote_plugins import RemotePluginMetadata, RemoteCatalogError
+        from .remote_plugins import RemotePluginMetadata
 
         with self._lock:
             if self.client is not None:
