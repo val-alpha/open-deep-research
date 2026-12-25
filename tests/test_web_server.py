@@ -400,3 +400,37 @@ def test_run_figure_endpoint(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_web_main_rejects_non_loopback_host():
+    from omniresearch.web_server import main
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--host", "0.0.0.0"])
+    assert excinfo.value.code == 2
+
+
+def test_web_main_rejects_out_of_range_port():
+    from omniresearch.web_server import main
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--port", "0"])
+    assert excinfo.value.code == 2
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--port", "70000"])
+    assert excinfo.value.code == 2
+
+
+def test_web_main_rejects_missing_runs_dir(tmp_path):
+    from omniresearch.web_server import main
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--runs-dir", str(tmp_path / "missing")])
+    assert excinfo.value.code == 2
+
+
+def test_web_main_rejects_non_integer_port():
+    from omniresearch.web_server import main
+
+    with pytest.raises(SystemExit):
+        main(["--port", "not-a-port"])

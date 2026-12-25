@@ -444,6 +444,16 @@ F4d connects the run detail panel to actual gates, quality, and cost from run au
 | Compile | `python -m compileall -q src tests` | Passed |
 | Character audit | Byte scan of src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## F4h verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused tests | `pytest tests/test_web_server.py -k web_main` | 4 passed |
+| Web-focused suite | `pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 27 passed, exit=0 |
+| Full suite | `python -m pytest` | 346 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Passed |
+| Character audit | U+2014 and U+FFFD scan of `tests/test_web_server.py` | 0 and 0 |
+
 ## F4g verification update
 
 | Check | Command or evidence | Result |

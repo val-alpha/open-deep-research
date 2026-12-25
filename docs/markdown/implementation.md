@@ -240,6 +240,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `GraphPanel` mengambil endpoint graph untuk run selesai (atau run pertama) dan merender SVG deterministik dengan node dan edge aktual, lengkap dengan ringkasan jumlah section, sumber, dan edge. Tanpa backend, panel kembali ke graph demo.
 - Tes baru di `tests/test_web_server.py`: graph lengkap dengan 2 section dan 2 sumber (edge `depends_on` dan source ke topic), run minimal tanpa spesifikasi menghasilkan hanya node topic, dan 404 untuk run tidak dikenal.
 
+## F4h Tes validasi argumen omni-web
+
+- Empat tes baru di `tests/test_web_server.py` menguji jalur penolakan `omniresearch.web_server.main` sebelum server berjalan: host non-loopback (`0.0.0.0`) ditolak, port di luar rentang (0 dan 70000) ditolak, `--runs-dir` yang tidak ada ditolak, dan port non-integer ditolak oleh argparse.
+- Semua penolakan keluar melalui `SystemExit` dengan kode 2, sesuai konvensi `parser.error` pada entry point CLI lain. Perilaku `main` sendiri tidak diubah; increment ini menambal celah verifikasi argumen yang sebelumnya tidak teruji.
+- Suite penuh naik dari 342 menjadi 346 tes lulus (2 skipped), tanpa perubahan perilaku pada backend web.
+
 ## F4g Pemilih run pada Figure dan Graph
 
 - `FigurePanel` dan `GraphPanel` kini menyimpan pilihan run (`selectedId`) dan menghitung daftar run selesai secara eksplisit. Bila ada lebih dari satu run selesai, panel menampilkan dropdown pemilih run; default tetap run selesai pertama.

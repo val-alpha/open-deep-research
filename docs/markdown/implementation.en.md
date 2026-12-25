@@ -254,6 +254,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The frontend `GraphPanel` fetches the graph endpoint for the completed run (or the first run) and renders a deterministic SVG with the actual nodes and edges, including a summary of section, source, and edge counts. Without a backend, the panel falls back to the demo graph.
 - New tests in `tests/test_web_server.py`: a full graph with 2 sections and 2 sources (depends_on edges and source-to-topic edges), a minimal run without a spec yielding only the topic node, and 404 for unknown runs.
 
+## F4h omni-web argument validation tests
+
+- Four new tests in `tests/test_web_server.py` cover the rejection paths of `omniresearch.web_server.main` before the server starts: a non-loopback host (`0.0.0.0`) is rejected, out-of-range ports (0 and 70000) are rejected, a missing `--runs-dir` is rejected, and a non-integer port is rejected by argparse.
+- All rejections exit through `SystemExit` with code 2, matching the `parser.error` convention of the other CLI entry points. The `main` behavior itself is unchanged; this increment closes an argument-validation coverage gap that was previously untested.
+- The full suite rises from 342 to 346 passing tests (2 skipped), with no web backend behavior change.
+
 ## F4g Run selector in Figure and Graph panels
 
 - `FigurePanel` and `GraphPanel` now track a selected run (`selectedId`) and compute the list of completed runs explicitly. When more than one run is completed, the panel shows a run selector dropdown; the default remains the first completed run.

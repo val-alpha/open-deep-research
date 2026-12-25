@@ -444,6 +444,16 @@ F4d menghubungkan panel Detail run ke gates, quality, dan biaya aktual dari file
 | Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## Pembaruan verifikasi F4h
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus | `pytest tests/test_web_server.py -k web_main` | 4 passed |
+| Suite web fokus | `pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 27 passed, exit=0 |
+| Suite penuh | `python -m pytest` | 346 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | U+2014 dan U+FFFD pada `tests/test_web_server.py` | 0 dan 0 |
+
 ## Pembaruan verifikasi F4g
 
 | Pemeriksaan | Perintah atau bukti | Hasil |
