@@ -240,6 +240,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `GraphPanel` mengambil endpoint graph untuk run selesai (atau run pertama) dan merender SVG deterministik dengan node dan edge aktual, lengkap dengan ringkasan jumlah section, sumber, dan edge. Tanpa backend, panel kembali ke graph demo.
 - Tes baru di `tests/test_web_server.py`: graph lengkap dengan 2 section dan 2 sumber (edge `depends_on` dan source ke topic), run minimal tanpa spesifikasi menghasilkan hanya node topic, dan 404 untuk run tidak dikenal.
 
+## F4i Node gate pada research graph
+
+- `run_graph` kini membaca `audit/gates.json` dan menambahkan satu node `gate:<nama>` untuk setiap gate dengan hasil boolean `passed`. Node gate terhubung dari topic (`topic` ke `gate:<nama>`), dan gate yang gagal dengan daftar `failures` tidak kosong menambahkan edge balik `gate:<nama>` ke topic dengan `kind: "failure"`.
+- Entri gate tanpa `passed` boolean atau non-dict dilewati. Counts kini mencakup `gates` dan `gates_passed`. Batas `MAX_GRAPH_NODES` dan flag `truncated` tetap berlaku.
+- Frontend `GraphPanel` merender node gate dengan warna status: hijau untuk lulus, merah untuk gagal, dan ringkasan kini menyertakan `x/y gate lulus`.
+- Tes graph diperluas: gates.json dengan gate lulus, gate gagal, dan entri tidak valid (non-boolean) membuktikan hanya dua gate pertama yang menjadi node, edge failure tepat satu, dan counts sesuai. Suite penuh 346 tes lulus (2 skipped).
+
 ## F4h Tes validasi argumen omni-web
 
 - Empat tes baru di `tests/test_web_server.py` menguji jalur penolakan `omniresearch.web_server.main` sebelum server berjalan: host non-loopback (`0.0.0.0`) ditolak, port di luar rentang (0 dan 70000) ditolak, `--runs-dir` yang tidak ada ditolak, dan port non-integer ditolak oleh argparse.

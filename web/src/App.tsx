@@ -287,12 +287,12 @@ function GraphPanel({ runs }: { runs: Run[] }) {
   const doneRuns = runs.filter((run) => run.status === 'done');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const graphRun = runs.find((run) => run.id === selectedId) ?? doneRuns[0] ?? runs[0];
-  type GraphNode = { id: string; label: string; kind: string };
-  type GraphEdge = { from: string; to: string };
+  type GraphNode = { id: string; label: string; kind: string; passed?: boolean };
+  type GraphEdge = { from: string; to: string; kind?: string };
   type GraphData = {
     nodes?: GraphNode[];
     edges?: GraphEdge[];
-    counts?: { sections?: number; sources?: number; edges?: number };
+    counts?: { sections?: number; sources?: number; gates?: number; gates_passed?: number; edges?: number };
   };
   const [graph, setGraph] = useState<GraphData | null>(null);
 
@@ -317,7 +317,7 @@ function GraphPanel({ runs }: { runs: Run[] }) {
     const height = 220;
     const positions = new Map<string, { x: number; y: number }>();
     nodes.forEach((node, index) => {
-      const column = node.kind === 'topic' ? 2 : node.kind === 'section' ? 0 : 4;
+      const column = node.kind === 'topic' ? 2 : node.kind === 'section' ? 0 : node.kind === 'gate' ? 3 : 4;
       const row = index % 5;
       positions.set(node.id, { x: 60 + column * 90, y: 30 + row * 40 });
     });
@@ -347,9 +347,10 @@ function GraphPanel({ runs }: { runs: Run[] }) {
             const position = positions.get(node.id);
             if (!position) return null;
             const radius = node.kind === 'topic' ? 24 : 18;
+            const stroke = node.kind === 'gate' ? (node.passed ? '#059669' : '#DC2626') : '#1E40AF';
             return (
               <g key={node.id}>
-                <circle cx={position.x} cy={position.y} r={radius} fill="#FFFFFF" stroke="#1E40AF" strokeWidth="3" />
+                <circle cx={position.x} cy={position.y} r={radius} fill="#FFFFFF" stroke={stroke} strokeWidth="3" />
                 <text x={position.x} y={position.y + 4} fill="#1E3A8A" fontFamily="sans-serif" fontSize="9" textAnchor="middle">
                   {node.label.length > 14 ? `${node.label.slice(0, 13)}…` : node.label}
                 </text>
@@ -359,7 +360,7 @@ function GraphPanel({ runs }: { runs: Run[] }) {
         </svg>
         {graph.counts && (
           <p className="muted">
-            {graph.counts.sections ?? 0} section, {graph.counts.sources ?? 0} sumber, {graph.counts.edges ?? 0} edge dari run {graphRun?.id}.
+            {graph.counts.sections ?? 0} section, {graph.counts.sources ?? 0} sumber, {graph.counts.gates_passed ?? 0}/{graph.counts.gates ?? 0} gate lulus, {graph.counts.edges ?? 0} edge dari run {graphRun?.id}.
           </p>
         )}
         <p className="muted">Node dapat diatur dengan kontrol tombol pada implementasi F4. Drag tidak menjadi satu-satunya cara berinteraksi.</p>

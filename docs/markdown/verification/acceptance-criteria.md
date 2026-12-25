@@ -444,6 +444,18 @@ F4d menghubungkan panel Detail run ke gates, quality, dan biaya aktual dari file
 | Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## Pembaruan verifikasi F4i
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes graph dengan gates | `test_run_graph_endpoint` | Node gate:citation (lulus) dan gate:quality (gagal) ada; entri non-boolean dilewati; edge failure tepat satu; counts gates=2, gates_passed=1, edges=6 |
+| Suite web fokus | `pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 27 passed, exit=0 |
+| End-to-end graph nyata | Backend `--runs-dir`, `GET /api/runs/demo-journal/graph` | counts gates=6, gates_passed=6, edges=8; 6 node gate dengan passed=true; tanpa edge failure; truncated false |
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (34.50 kB JS) |
+| Suite penuh | `python -m pytest` | 346 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | U+2014 dan U+FFFD pada file berubah | 0 dan 0 |
+
 ## Pembaruan verifikasi F4h
 
 | Pemeriksaan | Perintah atau bukti | Hasil |

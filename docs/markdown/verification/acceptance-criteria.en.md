@@ -444,6 +444,18 @@ F4d connects the run detail panel to actual gates, quality, and cost from run au
 | Compile | `python -m compileall -q src tests` | Passed |
 | Character audit | Byte scan of src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## F4i verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Graph test with gates | `test_run_graph_endpoint` | gate:citation (passed) and gate:quality (failed) nodes present; non-boolean entry skipped; exactly one failure edge; counts gates=2, gates_passed=1, edges=6 |
+| Web-focused suite | `pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 27 passed, exit=0 |
+| Real end-to-end graph | Backend `--runs-dir`, `GET /api/runs/demo-journal/graph` | counts gates=6, gates_passed=6, edges=8; 6 gate nodes with passed=true; no failure edges; truncated false |
+| Frontend build | `npm run build` in `web/` | Passed, clean TypeScript check (34.50 kB JS) |
+| Full suite | `python -m pytest` | 346 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Passed |
+| Character audit | U+2014 and U+FFFD scan of changed files | 0 and 0 |
+
 ## F4h verification update
 
 | Check | Command or evidence | Result |

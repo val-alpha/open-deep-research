@@ -254,6 +254,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The frontend `GraphPanel` fetches the graph endpoint for the completed run (or the first run) and renders a deterministic SVG with the actual nodes and edges, including a summary of section, source, and edge counts. Without a backend, the panel falls back to the demo graph.
 - New tests in `tests/test_web_server.py`: a full graph with 2 sections and 2 sources (depends_on edges and source-to-topic edges), a minimal run without a spec yielding only the topic node, and 404 for unknown runs.
 
+## F4i Gate nodes in the research graph
+
+- `run_graph` now reads `audit/gates.json` and adds one `gate:<name>` node for every gate with a boolean `passed` result. Gate nodes connect from the topic (`topic` to `gate:<name>`), and a failed gate with a non-empty `failures` list adds a reverse edge `gate:<name>` to topic with `kind: "failure"`.
+- Gate entries without a boolean `passed` or non-dict entries are skipped. Counts now include `gates` and `gates_passed`. The `MAX_GRAPH_NODES` limit and `truncated` flag still apply.
+- The frontend `GraphPanel` renders gate nodes with status colors: green for passed, red for failed, and the summary now includes `x/y gates passed`.
+- The graph test is extended: a gates.json with a passed gate, a failed gate, and an invalid entry (non-boolean) proves only the first two become nodes, there is exactly one failure edge, and the counts match. Full suite 346 tests pass (2 skipped).
+
 ## F4h omni-web argument validation tests
 
 - Four new tests in `tests/test_web_server.py` cover the rejection paths of `omniresearch.web_server.main` before the server starts: a non-loopback host (`0.0.0.0`) is rejected, out-of-range ports (0 and 70000) are rejected, a missing `--runs-dir` is rejected, and a non-integer port is rejected by argparse.

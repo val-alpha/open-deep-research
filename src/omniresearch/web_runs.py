@@ -111,6 +111,27 @@ def run_graph(root: Path, run_id: str) -> dict[str, Any] | None:
         nodes.append({"id": node_id, "label": title, "kind": "source"})
         edges.append({"from": node_id, "to": "topic"})
         source_count += 1
+
+    gates = _read_json(run_dir / "audit" / "gates.json")
+    gate_items = gates if isinstance(gates, dict) else {}
+    gate_count = 0
+    gate_passed = 0
+    for gate_name, gate_result in gate_items.items():
+        if not isinstance(gate_result, dict) or len(nodes) >= MAX_GRAPH_NODES:
+            continue
+        passed = gate_result.get("passed")
+        if not isinstance(passed, bool):
+            continue
+        failures = gate_result.get("failures")
+        failure_count = len(failures) if isinstance(failures, list) else 0
+        node_id = f"gate:{gate_name}"
+        nodes.append({"id": node_id, "label": gate_name, "kind": "gate", "passed": passed})
+        edges.append({"from": "topic", "to": node_id})
+        gate_count += 1
+        if passed:
+            gate_passed += 1
+        elif failure_count:
+            edges.append({"from": node_id, "to": "topic", "kind": "failure"})
     return {
         "id": run_id,
         "title": summary.get("title"),
@@ -122,6 +143,8 @@ def run_graph(root: Path, run_id: str) -> dict[str, Any] | None:
             "topics": 1,
             "sections": sum(1 for node in nodes if node["kind"] == "section"),
             "sources": source_count,
+            "gates": gate_count,
+            "gates_passed": gate_passed,
             "edges": len(edges),
         },
         "truncated": len(nodes) >= MAX_GRAPH_NODES,

@@ -257,6 +257,14 @@ def test_run_graph_endpoint(tmp_path):
     lit_dir.mkdir()
     sources = [{"title": "Sumber A", "verified": True}, {"title": "Sumber B", "verified": False}, "not-a-dict"]
     (lit_dir / "sources.json").write_text(json.dumps(sources), encoding="utf-8")
+    audit_dir = run_dir / "audit"
+    audit_dir.mkdir()
+    gates = {
+        "citation": {"passed": True, "failures": []},
+        "quality": {"passed": False, "failures": ["below"]},
+        "broken": {"passed": "not-a-bool"},
+    }
+    (audit_dir / "gates.json").write_text(json.dumps(gates), encoding="utf-8")
 
     srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -268,16 +276,27 @@ def test_run_graph_endpoint(tmp_path):
         assert status == 200
         assert graph["title"] == "Uji graph"
         kinds = {node["kind"] for node in graph["nodes"]}
-        assert kinds == {"topic", "section", "source"}
+        assert kinds == {"topic", "section", "source", "gate"}
         node_ids = {node["id"] for node in graph["nodes"]}
-        assert node_ids == {"topic", "section:intro", "section:method", "source:0", "source:1"}
+        assert node_ids == {
+            "topic", "section:intro", "section:method", "source:0", "source:1", "gate:citation", "gate:quality",
+        }
+        nodes_by_id = {node["id"]: node for node in graph["nodes"]}
+        assert nodes_by_id["gate:citation"]["passed"] is True
+        assert nodes_by_id["gate:quality"]["passed"] is False
         edge_pairs = {(edge["from"], edge["to"]) for edge in graph["edges"]}
         assert ("section:intro", "section:method") in edge_pairs
         assert ("source:0", "topic") in edge_pairs
         assert ("source:1", "topic") in edge_pairs
+        assert ("topic", "gate:citation") in edge_pairs
+        assert ("topic", "gate:quality") in edge_pairs
         assert graph["counts"]["sections"] == 2
         assert graph["counts"]["sources"] == 2
-        assert graph["counts"]["edges"] == 3
+        assert graph["counts"]["gates"] == 2
+        assert graph["counts"]["gates_passed"] == 1
+        assert graph["counts"]["edges"] == 6
+        failure_edges = [edge for edge in graph["edges"] if edge.get("kind") == "failure"]
+        assert failure_edges == [{"from": "gate:quality", "to": "topic", "kind": "failure"}]
         assert graph["truncated"] is False
 
         status, _ = get(base, "/api/runs/missing-run/graph")
