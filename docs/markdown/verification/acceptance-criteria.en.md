@@ -271,6 +271,16 @@ F5.11 adds remote catalog fetch to the installation CLI through `RemotePluginCat
 
 F5.12 adds `omni-doctor` for offline installation verification against a catalog snapshot. The full suite passed (273 tests). Live verification remains `not verified`.
 
+## F5.13 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.13 tests | `python -m pytest tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_doctor.py tests/test_install_uninstall.py tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 127 passed |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+F5.13 adds safe atomic plugin uninstall, completing the installation lifecycle (install, doctor, uninstall). The full suite passed (280 tests). Live verification remains `not verified`.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

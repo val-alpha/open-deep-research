@@ -161,6 +161,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The installed config is re-read and validated through `_parse_config`; the snapshot is validated through `_load_catalog_snapshot` and `plan_catalog_install`. The report identifies `missing`, `extra`, and `mismatched` plugins (URL, tools, enabled, timeout, allowed_hosts).
 - `omni-doctor` prints a JSON report and exits with code 0 when healthy, 1 when differences exist, and 2 for invalid input. The operation is read-only and does not modify the installation.
 
+## F5.13 Plugin uninstall with omni-uninstall
+
+- `omniresearch/install_cli.py` adds `uninstall_plugins`, `build_uninstall_parser`, and an `omni-uninstall` entry point that removes named plugins from an installed `mcp_servers.yaml`.
+- The file is re-read and validated through `_parse_config` before modification; unknown names, duplicates, empty lists, and removing the last plugin fail closed. The rewrite is atomic through a `.tmp` file, `fsync`, and `os.replace`; other entries are preserved unchanged.
+- `omni-uninstall` prints the removed plugin names and exits with code 0 on success, 2 on invalid input.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

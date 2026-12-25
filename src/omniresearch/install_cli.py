@@ -163,6 +163,81 @@ def check_installed(
     }
 
 
+def uninstall_plugins(
+    installed_yaml: str | Path,
+    names: list[str],
+) -> list[str]:
+    """Remove named remote plugins from an installed mcp_servers.yaml.
+
+    The file is re-validated, updated, and rewritten atomically through
+    a temporary file. Unknown names fail closed. Other entries are
+    preserved unchanged. Returns the names that were removed.
+    """
+    import os
+    import yaml
+    if not names or not all(isinstance(name, str) and name for name in names):
+        raise PluginInstallError("names must be a non-empty list of strings")
+    if len(names) != len(set(names)):
+        raise PluginInstallError("names must not contain duplicates")
+    path = Path(installed_yaml)
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as exc:
+        raise PluginInstallError("installed config could not be read") from exc
+    except yaml.YAMLError as exc:
+        raise PluginInstallError("installed config YAML is invalid") from exc
+    try:
+        configs = _parse_config(data)
+    except PluginConfigError as exc:
+        raise PluginInstallError(f"installed config is invalid: {exc}") from exc
+    existing_names = {config.name for config in configs}
+    unknown = [name for name in names if name not in existing_names]
+    if unknown:
+        raise PluginInstallError(f"unknown plugin names: {unknown}")
+    name_set = set(names)
+    remaining_servers = [entry for entry in data["mcp_servers"] if entry.get("name") not in name_set]
+    if not remaining_servers:
+        raise PluginInstallError("cannot remove the last plugin from the config")
+    text = yaml.safe_dump({"mcp_servers": remaining_servers}, allow_unicode=True, sort_keys=False)
+    parent = path.parent
+    temporary = parent / (path.name + ".tmp")
+    try:
+        with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except OSError as exc:
+        try:
+            if temporary.exists() and not temporary.is_symlink():
+                temporary.unlink()
+        except OSError:
+            pass
+        raise PluginInstallError("could not rewrite the installation config") from exc
+    return sorted(names)
+
+
+def build_uninstall_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="omni-uninstall",
+        description="Remove named plugins from an installed mcp_servers.yaml",
+    )
+    parser.add_argument("--installed", required=True, help="Path to the installed mcp_servers.yaml")
+    parser.add_argument("names", nargs="+", help="Plugin names to remove")
+    return parser
+
+
+def uninstall_main(argv: list[str] | None = None) -> int:
+    parser = build_uninstall_parser()
+    args = parser.parse_args(argv)
+    try:
+        removed = uninstall_plugins(args.installed, args.names)
+    except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
+        parser.exit(2, f"error: {exc}\n")
+    print(",".join(removed))
+    return 0
+
+
 def build_doctor_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="omni-doctor",

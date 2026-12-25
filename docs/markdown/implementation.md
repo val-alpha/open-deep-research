@@ -147,6 +147,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Config terinstal dibaca ulang dan divalidasi melalui `_parse_config`; snapshot divalidasi melalui `_load_catalog_snapshot` dan `plan_catalog_install`. Laporan mengidentifikasi plugin `missing`, `extra`, dan `mismatched` (URL, tools, enabled, timeout, allowed_hosts).
 - `omni-doctor` mencetak laporan JSON dan keluar dengan kode 0 saat sehat, 1 saat ada perbedaan, dan 2 saat input tidak valid. Operasi hanya baca dan tidak mengubah file instalasi.
 
+## F5.13 Uninstall plugin dengan omni-uninstall
+
+- `omniresearch/install_cli.py` menambahkan `uninstall_plugins`, `build_uninstall_parser`, dan entry point `omni-uninstall` untuk menghapus plugin bernama dari `mcp_servers.yaml` terinstal.
+- File dibaca ulang dan divalidasi melalui `_parse_config` sebelum diubah; nama yang tidak dikenal, duplikat, daftar kosong, dan penghapusan plugin terakhir ditolak fail-closed. Penulisan ulang atomik melalui file `.tmp`, `fsync`, dan `os.replace`; entri lain dipertahankan tanpa perubahan.
+- `omni-uninstall` mencetak nama plugin yang dihapus dan keluar dengan kode 0 saat berhasil, 2 saat input tidak valid.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
