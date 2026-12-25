@@ -430,6 +430,20 @@ F4c connects Figure Studio to completed-run figure artifacts (svg, png, json) th
 
 F4d connects the run detail panel to actual gates, quality, and cost from run audit files. The graph editor remains demo data and live LLM remains `not verified` (not implemented yet).
 
+## F4e verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Full web tests | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 23 passed, exit=0 |
+| Graph endpoint tests | `test_run_graph_endpoint`, `test_run_graph_endpoint_minimal_run` | Full graph with 2 sections and 2 sources and correct edges; minimal run yields only the topic node; 404 for unknown runs |
+| Real end-to-end graph | Backend `--runs-dir`, `GET /api/runs/demo-journal/graph` | Title "Review sistematis BERT"; counts topics=1, sections=2, sources=1, edges=2; truncated false; edges section:intro to section:method and source:0 to topic |
+| Summary route intact | `GET /api/runs/demo-journal` | 200, unchanged |
+| Graph 404 | `GET /api/runs/nope/graph` | 404 |
+| Frontend build | `npm run build` in `web/` | Passed, clean TypeScript check (33.36 kB JS) |
+| Full suite | `python -m pytest` | 342 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Passed |
+| Character audit | Byte scan of src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

@@ -232,6 +232,92 @@ def test_run_detail_endpoint(tmp_path):
         srv.server_close()
 
 
+def test_run_graph_endpoint(tmp_path):
+    import threading
+
+    from omniresearch.web_server import create_server
+
+    run_dir = tmp_path / "demo-graph"
+    run_dir.mkdir()
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps({"run_id": "demo-graph", "artifacts": [], "stages": {"S15": {"status": "done"}}}), encoding="utf-8"
+    )
+    spec_dir = run_dir / "spec"
+    spec_dir.mkdir()
+    spec = {
+        "topic": "Uji graph",
+        "mode": "journal",
+        "sections": [
+            {"id": "intro", "title": "Introduction", "depends_on": []},
+            {"id": "method", "title": "Method", "depends_on": ["intro"]},
+        ],
+    }
+    (spec_dir / "research_spec.json").write_text(json.dumps(spec), encoding="utf-8")
+    lit_dir = run_dir / "literature"
+    lit_dir.mkdir()
+    sources = [{"title": "Sumber A", "verified": True}, {"title": "Sumber B", "verified": False}, "not-a-dict"]
+    (lit_dir / "sources.json").write_text(json.dumps(sources), encoding="utf-8")
+
+    srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = srv.server_address[:2]
+        base = f"http://{host}:{port}"
+        status, graph = get(base, "/api/runs/demo-graph/graph")
+        assert status == 200
+        assert graph["title"] == "Uji graph"
+        kinds = {node["kind"] for node in graph["nodes"]}
+        assert kinds == {"topic", "section", "source"}
+        node_ids = {node["id"] for node in graph["nodes"]}
+        assert node_ids == {"topic", "section:intro", "section:method", "source:0", "source:1"}
+        edge_pairs = {(edge["from"], edge["to"]) for edge in graph["edges"]}
+        assert ("section:intro", "section:method") in edge_pairs
+        assert ("source:0", "topic") in edge_pairs
+        assert ("source:1", "topic") in edge_pairs
+        assert graph["counts"]["sections"] == 2
+        assert graph["counts"]["sources"] == 2
+        assert graph["counts"]["edges"] == 3
+        assert graph["truncated"] is False
+
+        status, _ = get(base, "/api/runs/missing-run/graph")
+        assert status == 404
+        status, _ = get(base, "/api/runs/demo-graph/graph/extra")
+        assert status == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_run_graph_endpoint_minimal_run(tmp_path):
+    import threading
+
+    from omniresearch.web_server import create_server
+
+    run_dir = tmp_path / "demo-min"
+    run_dir.mkdir()
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps({"run_id": "demo-min", "artifacts": [], "stages": {}}), encoding="utf-8"
+    )
+
+    srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = srv.server_address[:2]
+        base = f"http://{host}:{port}"
+        status, graph = get(base, "/api/runs/demo-min/graph")
+        assert status == 200
+        assert [node["id"] for node in graph["nodes"]] == ["topic"]
+        assert graph["edges"] == []
+        assert graph["counts"]["sections"] == 0
+        assert graph["counts"]["sources"] == 0
+        assert graph["truncated"] is False
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_run_figure_endpoint(tmp_path):
     import threading
 

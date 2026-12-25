@@ -232,6 +232,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `RunDetailPanel` mengambil endpoint detail untuk run selesai (atau run pertama) dan menampilkan mode, status, daftar gate dengan status lulus/gagal, jumlah gate lulus, dan quality terhadap threshold. Tanpa backend, panel tetap memakai placeholder demo.
 - Tes endpoint detail diperluas di `tests/test_web_server.py`: gates dibaca dari gates.json, failures diteruskan, dan run tidak dikenal 404. Verifikasi end-to-end nyata: detail run demo-journal menunjukkan 6 dari 6 gate lulus, quality aggregate 0.767 (threshold 0.6), dan snapshot biaya dengan entri biaya aktual.
 
+## F4e Research graph run aktual
+
+- `web_runs.py` menambahkan `run_graph`: membangun payload graph read-only dari artefak run. Node berasal dari `topic` spesifikasi plus setiap section pada `spec/research_spec.json`, dan dari setiap sumber bertitle di `literature/sources.json`. Edge mengikuti `depends_on` antar section dan menghubungkan setiap sumber ke node topic.
+- Batas `MAX_GRAPH_NODES` (64) membatasi jumlah node; field `truncated` bernilai true bila batas tercapai. Sumber non-dict atau tanpa title dilewati; file yang hilang menghasilkan graph minimal berisi topic saja.
+- Endpoint `GET /api/runs/{id}/graph` mengembalikan payload graph; 404 untuk run tidak dikenal atau path lain. Rute summary dan detail tidak berubah.
+- Frontend `GraphPanel` mengambil endpoint graph untuk run selesai (atau run pertama) dan merender SVG deterministik dengan node dan edge aktual, lengkap dengan ringkasan jumlah section, sumber, dan edge. Tanpa backend, panel kembali ke graph demo.
+- Tes baru di `tests/test_web_server.py`: graph lengkap dengan 2 section dan 2 sumber (edge `depends_on` dan source ke topic), run minimal tanpa spesifikasi menghasilkan hanya node topic, dan 404 untuk run tidak dikenal.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

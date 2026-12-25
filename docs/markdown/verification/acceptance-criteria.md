@@ -430,6 +430,20 @@ F4c menghubungkan Figure Studio ke artefak figure run selesai (svg, png, json) m
 
 F4d menghubungkan panel Detail run ke gates, quality, dan biaya aktual dari file audit run. Graph editor masih data demo dan LLM live tetap `not verified` (belum diimplementasikan).
 
+## Pembaruan verifikasi F4e
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes web lengkap | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 23 passed, exit=0 |
+| Graph endpoint tes | `test_run_graph_endpoint`, `test_run_graph_endpoint_minimal_run` | Graph 2 section + 2 sumber dengan edge benar; run minimal hanya topic node; 404 untuk run tidak dikenal |
+| End-to-end graph nyata | Backend `--runs-dir`, `GET /api/runs/demo-journal/graph` | Title "Review sistematis BERT"; counts topics=1, sections=2, sources=1, edges=2; truncated false; edge section:intro ke section:method dan source:0 ke topic |
+| Rute summary tetap | `GET /api/runs/demo-journal` | 200, tidak berubah |
+| Graph 404 | `GET /api/runs/nope/graph` | 404 |
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (33.36 kB JS) |
+| Suite penuh | `python -m pytest` | 342 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

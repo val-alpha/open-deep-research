@@ -30,6 +30,90 @@ DETAIL_FILES = {
     "gates": "audit/gates.json",
     "quality": "literature/quality.json",
 }
+GRAPH_SOURCES = {
+    "sections": "spec/research_spec.json",
+    "sources": "literature/sources.json",
+}
+MAX_GRAPH_NODES = 64
+
+
+def run_graph(root: Path, run_id: str) -> dict[str, Any] | None:
+    """Build a research graph payload from actual run artifacts.
+
+    The graph is deterministic and read-only. Nodes come from the spec
+    sections (one per section plus a topic root) and from verified
+    literature sources. Edges follow the spec ``depends_on`` order for
+    sections and connect every source to the root. Missing artifacts
+    simply yield fewer nodes; the shape stays valid.
+    """
+
+    summary = summarize_run(root, run_id)
+    if summary is None:
+        return None
+    run_dir = _run_dir(root, run_id)
+    assert run_dir is not None
+    spec = _read_json(run_dir / "spec" / "research_spec.json") or {}
+    sections = spec.get("sections") if isinstance(spec.get("sections"), list) else []
+    topic = spec.get("topic") if isinstance(spec.get("topic"), str) else run_id
+
+    nodes: list[dict[str, Any]] = [{"id": "topic", "label": topic, "kind": "topic"}]
+    edges: list[dict[str, str]] = []
+    section_index: dict[str, int] = {}
+    for section in sections:
+        if not isinstance(section, dict):
+            continue
+        section_id = section.get("id")
+        if not isinstance(section_id, str) or not section_id or section_id in section_index:
+            continue
+        if len(nodes) >= MAX_GRAPH_NODES:
+            break
+        title = section.get("title") if isinstance(section.get("title"), str) else section_id
+        section_index[section_id] = len(nodes)
+        nodes.append({"id": f"section:{section_id}", "label": title, "kind": "section"})
+    for section in sections:
+        if not isinstance(section, dict):
+            continue
+        section_id = section.get("id")
+        if not isinstance(section_id, str) or section_id not in section_index:
+            continue
+        depends = section.get("depends_on") if isinstance(section.get("depends_on"), list) else []
+        for dep in depends:
+            if isinstance(dep, str) and dep in section_index:
+                edges.append({"from": f"section:{dep}", "to": f"section:{section_id}"})
+            elif isinstance(dep, str) and dep == "topic":
+                edges.append({"from": "topic", "to": f"section:{section_id}"})
+
+    sources_payload = _read_json(run_dir / "literature" / "sources.json")
+    if isinstance(sources_payload, list):
+        source_items = sources_payload
+    else:
+        source_items = _read_json_list(run_dir / "literature" / "sources.json")
+    source_count = 0
+    for index, source in enumerate(source_items):
+        if not isinstance(source, dict) or len(nodes) >= MAX_GRAPH_NODES:
+            continue
+        title = source.get("title") if isinstance(source.get("title"), str) else None
+        if not title:
+            continue
+        node_id = f"source:{index}"
+        nodes.append({"id": node_id, "label": title, "kind": "source"})
+        edges.append({"from": node_id, "to": "topic"})
+        source_count += 1
+    return {
+        "id": run_id,
+        "title": summary.get("title"),
+        "mode": summary.get("mode"),
+        "status": summary.get("status"),
+        "nodes": nodes,
+        "edges": edges,
+        "counts": {
+            "topics": 1,
+            "sections": sum(1 for node in nodes if node["kind"] == "section"),
+            "sources": source_count,
+            "edges": len(edges),
+        },
+        "truncated": len(nodes) >= MAX_GRAPH_NODES,
+    }
 
 
 def run_detail(root: Path, run_id: str) -> dict[str, Any] | None:
@@ -96,6 +180,18 @@ def _read_json(path: Path) -> dict[str, Any] | None:
     except (OSError, UnicodeError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def _read_json_list(path: Path) -> list[Any]:
+    """Read a bounded JSON array, returning [] on any failure or non-array."""
+
+    try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return []
+    return data if isinstance(data, list) else []
 
 
 def _run_dir(root: Path, run_id: str) -> Path | None:

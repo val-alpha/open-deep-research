@@ -246,6 +246,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Frontend `RunDetailPanel` fetches the detail endpoint for the completed run (or the first run) and shows mode, status, the gate list with pass/fail statuses, the passed-gate count, and quality against its threshold. Without a backend, the panel keeps the demo placeholder.
 - The detail endpoint test is extended in `tests/test_web_server.py`: gates read from gates.json, failures passed through, and unknown runs return 404. Real end-to-end verification: the demo-journal detail showed 6 of 6 gates passed, quality aggregate 0.767 (threshold 0.6), and a cost snapshot with actual cost entries.
 
+## F4e Actual run research graph
+
+- `web_runs.py` adds `run_graph`: builds a read-only graph payload from run artifacts. Nodes come from the spec topic plus each section in `spec/research_spec.json`, and from each titled source in `literature/sources.json`. Edges follow `depends_on` between sections and connect every source to the topic node.
+- The `MAX_GRAPH_NODES` limit (64) caps the node count; the `truncated` field is true when the limit is reached. Non-dict sources or sources without a title are skipped; missing files yield a minimal graph containing only the topic node.
+- The `GET /api/runs/{id}/graph` endpoint returns the graph payload; unknown runs or other path shapes return 404. Summary and detail routes are unchanged.
+- The frontend `GraphPanel` fetches the graph endpoint for the completed run (or the first run) and renders a deterministic SVG with the actual nodes and edges, including a summary of section, source, and edge counts. Without a backend, the panel falls back to the demo graph.
+- New tests in `tests/test_web_server.py`: a full graph with 2 sections and 2 sources (depends_on edges and source-to-topic edges), a minimal run without a spec yielding only the topic node, and 404 for unknown runs.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

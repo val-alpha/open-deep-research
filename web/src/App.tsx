@@ -250,7 +250,77 @@ function FigurePanel({ runs }: { runs: Run[] }) {
   );
 }
 
-function GraphPanel() {
+function GraphPanel({ runs }: { runs: Run[] }) {
+  const graphRun = runs.find((run) => run.status === 'done') ?? runs[0];
+  type GraphNode = { id: string; label: string; kind: string };
+  type GraphEdge = { from: string; to: string };
+  type GraphData = {
+    nodes?: GraphNode[];
+    edges?: GraphEdge[];
+    counts?: { sections?: number; sources?: number; edges?: number };
+  };
+  const [graph, setGraph] = useState<GraphData | null>(null);
+
+  useEffect(() => {
+    if (!graphRun) return;
+    let cancelled = false;
+    fetch(`/api/runs/${graphRun.id}/graph`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: GraphData | null) => {
+        if (!cancelled && data && Array.isArray(data.nodes) && data.nodes.length > 0) setGraph(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [graphRun?.id]);
+
+  if (graph) {
+    const nodes = graph.nodes ?? [];
+    const edges = graph.edges ?? [];
+    const width = 480;
+    const height = 220;
+    const positions = new Map<string, { x: number; y: number }>();
+    nodes.forEach((node, index) => {
+      const column = node.kind === 'topic' ? 2 : node.kind === 'section' ? 0 : 4;
+      const row = index % 5;
+      positions.set(node.id, { x: 60 + column * 90, y: 30 + row * 40 });
+    });
+    return (
+      <>
+        <h3>Graph dari run</h3>
+        <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby="graph-title graph-desc">
+          <title id="graph-title">Research graph run {graphRun?.id}</title>
+          <desc id="graph-desc">{nodes.length} node dan {edges.length} edge dari artefak run.</desc>
+          {edges.map((edge, index) => {
+            const from = positions.get(edge.from);
+            const to = positions.get(edge.to);
+            if (!from || !to) return null;
+            return <path key={index} d={`M${from.x} ${from.y}L${to.x} ${to.y}`} fill="none" stroke="#3B82F6" strokeWidth="2" />;
+          })}
+          {nodes.map((node) => {
+            const position = positions.get(node.id);
+            if (!position) return null;
+            const radius = node.kind === 'topic' ? 24 : 18;
+            return (
+              <g key={node.id}>
+                <circle cx={position.x} cy={position.y} r={radius} fill="#FFFFFF" stroke="#1E40AF" strokeWidth="3" />
+                <text x={position.x} y={position.y + 4} fill="#1E3A8A" fontFamily="sans-serif" fontSize="9" textAnchor="middle">
+                  {node.label.length > 14 ? `${node.label.slice(0, 13)}…` : node.label}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        {graph.counts && (
+          <p className="muted">
+            {graph.counts.sections ?? 0} section, {graph.counts.sources ?? 0} sumber, {graph.counts.edges ?? 0} edge dari run {graphRun?.id}.
+          </p>
+        )}
+        <p className="muted">Node dapat diatur dengan kontrol tombol pada implementasi F4. Drag tidak menjadi satu-satunya cara berinteraksi.</p>
+      </>
+    );
+  }
   return (
     <>
       <h3>Graph editor</h3>
@@ -262,6 +332,7 @@ function GraphPanel() {
         <g fill="#1E3A8A" fontFamily="sans-serif" fontSize="12" textAnchor="middle"><text x="120" y="64">Sumber A</text><text x="360" y="64">Sumber B</text><text x="240" y="114">Sintesis</text><text x="240" y="184">Audit</text></g>
       </svg>
       <p className="muted">Node dapat diatur dengan kontrol tombol pada implementasi F4. Drag tidak menjadi satu-satunya cara berinteraksi.</p>
+      <p className="prototype-note">Jalankan omni-web --runs-dir untuk graph dari run aktual.</p>
     </>
   );
 }
@@ -454,11 +525,11 @@ export default function App() {
               <Tabs active={activeTab} onChange={setActiveTab} />
               <div id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden={activeTab !== 'summary'}><ChatPanel /></div>
               <div id="panel-figure" role="tabpanel" aria-labelledby="tab-figure" hidden={activeTab !== 'figure'}><FigurePanel runs={remoteRuns} /></div>
-              <div id="panel-graph" role="tabpanel" aria-labelledby="tab-graph" hidden={activeTab !== 'graph'}><GraphPanel /></div>
+              <div id="panel-graph" role="tabpanel" aria-labelledby="tab-graph" hidden={activeTab !== 'graph'}><GraphPanel runs={remoteRuns} /></div>
             </section>
             <RunDetailPanel runs={remoteRuns} />
           </div>
-          <p className="prototype-note">Chat dan daftar run terhubung ke backend F4a/F4b/F4d (offline, deterministik). Jalankan omni-web --runs-dir untuk run aktual. Graph editor masih demo. Belum ada LLM live atau run live.</p>
+          <p className="prototype-note">Chat, daftar run, detail, dan graph terhubung ke backend F4a/F4b/F4d/F4e (offline, deterministik). Jalankan omni-web --runs-dir untuk run aktual. Belum ada LLM live atau run live.</p>
         </main>
       </div>
     </>

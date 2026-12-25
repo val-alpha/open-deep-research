@@ -16,7 +16,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .web_runs import RUN_ID_PATTERN, list_runs as list_manifest_runs, run_detail, summarize_run
+from .web_runs import RUN_ID_PATTERN, list_runs as list_manifest_runs, run_detail, run_graph, summarize_run
 
 MAX_BODY_BYTES = 64 * 1024
 RUNS = [
@@ -91,7 +91,7 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if len(parts) == 2 and parts[1] != "detail":
+            if len(parts) == 2 and parts[1] not in ("detail", "graph"):
                 self._send_json(404, {"error": "run not found"})
                 return
             if len(parts) > 2:
@@ -101,7 +101,14 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             if self.runs_dir is None or not RUN_ID_PATTERN.fullmatch(run_id):
                 self._send_json(404, {"error": "run not found"})
                 return
-            if len(parts) == 2:
+            if len(parts) == 2 and parts[1] in ("detail", "graph"):
+                if parts[1] == "graph":
+                    graph = run_graph(Path(self.runs_dir), run_id)
+                    if graph is None:
+                        self._send_json(404, {"error": "run not found"})
+                        return
+                    self._send_json(200, graph)
+                    return
                 detail = run_detail(Path(self.runs_dir), run_id)
                 if detail is None:
                     self._send_json(404, {"error": "run not found"})
