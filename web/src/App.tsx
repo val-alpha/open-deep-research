@@ -199,7 +199,41 @@ function ChatPanel() {
   );
 }
 
-function FigurePanel() {
+function FigurePanel({ runs }: { runs: Run[] }) {
+  const figureRun = runs.find((run) => run.status === 'done');
+  const [svg, setSvg] = useState<string | null>(null);
+  const [meta, setMeta] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!figureRun) return;
+    let cancelled = false;
+    fetch(`/api/runs/${figureRun.id}/figure/json`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { caption?: string } | null) => {
+        if (!cancelled && data && typeof data.caption === 'string') setMeta(data.caption);
+      })
+      .catch(() => undefined);
+    fetch(`/api/runs/${figureRun.id}/figure/svg`)
+      .then((response) => (response.ok ? response.text() : null))
+      .then((text: string | null) => {
+        if (!cancelled && text && text.includes('<svg')) setSvg(text);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [figureRun?.id]);
+
+  if (svg) {
+    return (
+      <>
+        <h3>Figure dari run</h3>
+        <div className="figure-frame" dangerouslySetInnerHTML={{ __html: svg }} />
+        {meta && <p className="muted">{meta}</p>}
+        <p className="muted">SVG dari artefak run {figureRun?.id}. Ukuran asli dipertahankan.</p>
+      </>
+    );
+  }
   return (
     <>
       <h3>Figure dari data run</h3>
@@ -211,6 +245,7 @@ function FigurePanel() {
         <g fill="#D97706"><circle cx="60" cy="150" r="6" /><circle cx="160" cy="105" r="6" /><circle cx="260" cy="80" r="6" /><circle cx="370" cy="45" r="6" /></g>
       </svg>
       <table className="data-table"><thead><tr><th>Tahap</th><th>Quality</th></tr></thead><tbody><tr><td data-label="Tahap">S3</td><td data-label="Quality">0.70</td></tr><tr><td data-label="Tahap">S7</td><td data-label="Quality">0.80</td></tr><tr><td data-label="Tahap">S11</td><td data-label="Quality">0.88</td></tr><tr><td data-label="Tahap">S15</td><td data-label="Quality">0.93</td></tr></tbody></table>
+      <p className="muted">Demo: jalankan omni-web --runs-dir untuk menampilkan figure run selesai terbaru.</p>
     </>
   );
 }
@@ -353,7 +388,7 @@ export default function App() {
               <h2 id="chat-title">Chat agent</h2>
               <Tabs active={activeTab} onChange={setActiveTab} />
               <div id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden={activeTab !== 'summary'}><ChatPanel /></div>
-              <div id="panel-figure" role="tabpanel" aria-labelledby="tab-figure" hidden={activeTab !== 'figure'}><FigurePanel /></div>
+              <div id="panel-figure" role="tabpanel" aria-labelledby="tab-figure" hidden={activeTab !== 'figure'}><FigurePanel runs={remoteRuns} /></div>
               <div id="panel-graph" role="tabpanel" aria-labelledby="tab-graph" hidden={activeTab !== 'graph'}><GraphPanel /></div>
             </section>
             <aside className="card" aria-labelledby="detail-title">

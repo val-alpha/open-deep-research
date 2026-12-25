@@ -402,6 +402,19 @@ F4a menambahkan fondasi backend Web UI offline (health, runs demo, chat determin
 
 F4b menghubungkan tabel run Web UI ke run aktual melalui manifest dan spec, dengan endpoint detail. Panel Figure/Graph masih data demo dan LLM live tetap `not verified` (belum diimplementasikan).
 
+## Pembaruan verifikasi F4c
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes figure endpoint | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 21 passed, exit=0 |
+| End-to-end figure nyata | Backend `--runs-dir`, `GET /api/runs/demo-journal/figure/json` dan `/figure/svg` | JSON caption benar; SVG 28.063 byte, `image/svg+xml` |
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (30.40 kB JS) |
+| Suite penuh | `python -m pytest -q` | 342 collected, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F4c menghubungkan Figure Studio ke artefak figure run selesai (svg, png, json) melalui endpoint allowlist fail-closed. Graph editor masih data demo dan LLM live tetap `not verified` (belum diimplementasikan).
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

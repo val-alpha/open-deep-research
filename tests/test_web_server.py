@@ -217,3 +217,64 @@ def test_run_detail_endpoint(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_run_figure_endpoint(tmp_path):
+    import threading
+
+    from omniresearch.web_server import create_server
+
+    run_dir = tmp_path / "demo-fig"
+    figures = run_dir / "figures"
+    figures.mkdir(parents=True)
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps({"run_id": "demo-fig", "artifacts": [], "stages": {}}), encoding="utf-8"
+    )
+    (figures / "figure.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'></svg>", encoding="utf-8")
+    (figures / "figure.json").write_text('{"caption": "Uji figure"}', encoding="utf-8")
+    (figures / "figure.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
+
+    srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = srv.server_address[:2]
+        base = f"http://{host}:{port}"
+
+        status, data = get(base, "/api/runs/demo-fig/figure/json")
+        assert status == 200
+        assert data["caption"] == "Uji figure"
+
+        import urllib.request
+
+        with urllib.request.urlopen(base + "/api/runs/demo-fig/figure/svg", timeout=5) as response:
+            assert response.status == 200
+            assert response.getheader("Content-Type") == "image/svg+xml"
+            assert b"<svg" in response.read()
+
+        conn = HTTPConnection(f"{host}:{port}", timeout=5)
+        conn.request("GET", "/api/runs/demo-fig/figure/png")
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        assert response.status == 200
+        assert response.getheader("Content-Type") == "image/png"
+        assert body.startswith(b"\x89PNG")
+
+        status, _ = get(base, "/api/runs/demo-fig/figure/txt")
+        assert status == 404
+        status, _ = get(base, "/api/runs/missing/figure/svg")
+        assert status == 404
+        status, _ = get(base, "/api/runs/demo-fig/figure/svg/extra")
+        assert status == 404
+
+        manifest_dir = tmp_path / "no-figures"
+        manifest_dir.mkdir()
+        (manifest_dir / "run_manifest.json").write_text(
+            json.dumps({"run_id": "no-figures", "artifacts": [], "stages": {}}), encoding="utf-8"
+        )
+        status, _ = get(base, "/api/runs/no-figures/figure/svg")
+        assert status == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()

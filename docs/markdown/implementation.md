@@ -218,6 +218,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `App.tsx` mengambil `/api/runs` saat mount dan memakai data aktual untuk tabel run bila tersedia; bila gagal atau kosong, tabel tetap memakai data demo. Panel Figure/Graph masih data demo.
 - Enam tes di `tests/test_web_runs.py` mencakup summary journal lengkap, varian status, fallback tanpa spec, penolakan run invalid/mismatch/traversal, pengurutan dan bentuk ringkas, serta root hilang. Tes tambahan di `tests/test_web_server.py` mencakup endpoint detail dan 404. Verifikasi end-to-end nyata pada sesi konsolidasi: CLI journal demo (`--mode journal --run-id e2e-journal`) menghasilkan run aktual dengan 38 artefak, backend dengan `--runs-dir` mengembalikan run tersebut (title dari spec, mode journal, status done, quality 0.77 dari aggregate), dan detail endpoint mengembalikan 38 artefak nyata. Panel Figure/Graph dan LLM live tetap belum terhubung.
 
+## F4c Figure run aktual pada Figure Studio
+
+- `web_runs.py` menambahkan `read_run_file`: hanya `figures/figure.svg`, `figures/figure.png`, dan `figures/figure.json` yang dilayani, dengan batas 1 MB dan resolusi path di dalam run directory (path traversal dan nama lain ditolak fail-closed).
+- Endpoint baru `GET /api/runs/{id}/figure/{svg|png|json}` mengembalikan file dengan content type yang benar; 404 untuk run tidak dikenal, format di luar allowlist, atau file yang tidak ada.
+- Frontend `FigurePanel` mengambil `figure/json` (caption) dan `figure/svg` dari run berstatus done pertama, lalu menampilkan SVG aktual dalam frame; tanpa run selesai atau bila fetch gagal, panel tetap memakai demo SVG.
+- Satu tes endpoint di `tests/test_web_server.py` mencakup svg/png/json, 404 format tidak dikenal, run tanpa figures, dan path ekstra. Verifikasi end-to-end nyata: figure JSON run demo-journal mengembalikan caption dan metadata, serta SVG 28.063 byte terkirim dengan `image/svg+xml`.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

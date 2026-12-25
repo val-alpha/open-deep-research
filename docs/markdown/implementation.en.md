@@ -232,6 +232,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Frontend `App.tsx` fetches `/api/runs` on mount and uses actual data for the run table when available; on failure or empty data, the table keeps using demo data. Figure/Graph panels remain demo data.
 - Six tests in `tests/test_web_runs.py` cover a full journal summary, status variants, fallback without spec, rejection of invalid/mismatched/traversal runs, sorting and compact shape, and a missing root. Additional tests in `tests/test_web_server.py` cover the detail endpoint and 404s. Real end-to-end verification in the consolidation session: a CLI journal demo (`--mode journal --run-id e2e-journal`) produced an actual run with 38 artifacts, a backend started with `--runs-dir` returned that run (title from spec, journal mode, done status, quality 0.77 from the aggregate), and the detail endpoint returned 38 real artifacts. Figure/Graph panels and live LLM remain unconnected.
 
+## F4c Actual run figures in Figure Studio
+
+- `web_runs.py` adds `read_run_file`: only `figures/figure.svg`, `figures/figure.png`, and `figures/figure.json` are served, capped at 1 MB, with paths resolved inside the run directory (traversal attempts and other names fail closed).
+- New endpoint `GET /api/runs/{id}/figure/{svg|png|json}` returns the file with the correct content type; unknown runs, formats outside the allowlist, or missing files return 404.
+- Frontend `FigurePanel` fetches `figure/json` (caption) and `figure/svg` from the first done run and renders the actual SVG in a frame; without a completed run or when fetching fails, the panel keeps the demo SVG.
+- One endpoint test in `tests/test_web_server.py` covers svg/png/json, 404 for unknown formats, runs without figures, and extra path segments. Real end-to-end verification: the demo-journal figure JSON returned its caption and metadata, and the 28,063-byte SVG was served as `image/svg+xml`.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

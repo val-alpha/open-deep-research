@@ -174,3 +174,5 @@
     .icon-button span { display: none; }
     .sidebar-toggle { --icon-cutout: #111C3A; width: 44px; justify-content: center; color: #FFFFFF; background: rgba(255, 255, 255, 0.1); }
     .sidebar-toggle:hover { background: rgba(255, 255, 255, 0.18); }
+    .figure-frame svg { width: 100%; height: auto; display: block; }
+    .figure-frame { border: 1px solid var(--border, #E2E8F0); border-radius: 8px; padding: var(--space-sm); background: #FFFFFF; }

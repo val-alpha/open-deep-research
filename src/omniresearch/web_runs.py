@@ -20,6 +20,36 @@ from typing import Any
 MAX_FILE_BYTES = 1024 * 1024
 RUN_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
 STAGE_DONE = "S15"
+FIGURE_FILES = {
+    "svg": "figures/figure.svg",
+    "png": "figures/figure.png",
+    "json": "figures/figure.json",
+}
+CONTENT_TYPES = {"svg": "image/svg+xml", "png": "image/png", "json": "application/json; charset=utf-8"}
+
+
+def read_run_file(root: Path, run_id: str, relative: str) -> tuple[bytes, str] | None:
+    """Read one allowlisted file from a run directory, fail-closed.
+
+    Only paths in FIGURE_FILES are served; the resolved path must stay
+    inside the run directory. Returns (bytes, content_type) or None.
+    """
+
+    if relative not in FIGURE_FILES:
+        return None
+    run_dir = _run_dir(root, run_id)
+    if run_dir is None:
+        return None
+    target = (run_dir / FIGURE_FILES[relative]).resolve()
+    if run_dir not in target.parents:
+        return None
+    try:
+        if not target.is_file() or target.stat().st_size > MAX_FILE_BYTES:
+            return None
+        data = target.read_bytes()
+    except OSError:
+        return None
+    return data, CONTENT_TYPES[relative]
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:

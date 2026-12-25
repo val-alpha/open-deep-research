@@ -72,7 +72,29 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"runs": RUNS, "source": "demo"})
             return
         if path.startswith("/api/runs/"):
-            run_id = path[len("/api/runs/"):]
+            parts = path[len("/api/runs/"):].split("/")
+            if len(parts) == 3 and parts[1] == "figure" and parts[2] in ("svg", "png", "json"):
+                if self.runs_dir is None:
+                    self._send_json(404, {"error": "run not found"})
+                    return
+                from .web_runs import read_run_file
+
+                served = read_run_file(Path(self.runs_dir), parts[0], parts[2])
+                if served is None:
+                    self._send_json(404, {"error": "run or figure not found"})
+                    return
+                body, content_type = served
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if len(parts) != 1:
+                self._send_json(404, {"error": "run not found"})
+                return
+            run_id = parts[0]
             if self.runs_dir is None or not RUN_ID_PATTERN.fullmatch(run_id):
                 self._send_json(404, {"error": "run not found"})
                 return
