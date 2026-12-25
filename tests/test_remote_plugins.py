@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 import yaml
@@ -242,3 +243,60 @@ def test_render_install_yaml_round_trips_through_registry_parser():
 def test_render_install_yaml_rejects_empty_configs():
     with pytest.raises(PluginInstallError):
         render_install_yaml([])
+
+# F5.9: explicit atomic write to disk
+from omniresearch.install import write_install_yaml
+
+
+def test_write_install_yaml_writes_expected_file(tmp_path):
+    configs = plan_catalog_install([_meta()], {"plugins.example"})
+    target = tmp_path / "mcp_servers.yaml"
+    result = write_install_yaml(configs, target)
+    assert result == target
+    assert target.is_file()
+    parsed = yaml.safe_load(target.read_text(encoding="utf-8"))
+    assert parsed["mcp_servers"][0]["name"] == "alpha"
+    assert not (tmp_path / "mcp_servers.yaml.tmp").exists()
+
+
+def test_write_install_yaml_refuses_overwrite_without_flag(tmp_path):
+    configs = plan_catalog_install([_meta()], {"plugins.example"})
+    target = tmp_path / "mcp_servers.yaml"
+    write_install_yaml(configs, target)
+    with pytest.raises(PluginInstallError, match="already exists"):
+        write_install_yaml(configs, target)
+    write_install_yaml(configs, target, overwrite=True)
+
+
+def test_write_install_yaml_rejects_wrong_filename(tmp_path):
+    configs = plan_catalog_install([_meta()], {"plugins.example"})
+    with pytest.raises(PluginInstallError, match="mcp_servers.yaml"):
+        write_install_yaml(configs, tmp_path / "other.yaml")
+
+
+def test_write_install_yaml_rejects_missing_parent(tmp_path):
+    configs = plan_catalog_install([_meta()], {"plugins.example"})
+    with pytest.raises(PluginInstallError, match="parent directory"):
+        write_install_yaml(configs, tmp_path / "missing" / "mcp_servers.yaml")
+
+
+def test_write_install_yaml_rejects_non_boolean_overwrite(tmp_path):
+    configs = plan_catalog_install([_meta()], {"plugins.example"})
+    with pytest.raises(PluginInstallError, match="boolean"):
+        write_install_yaml(configs, tmp_path / "mcp_servers.yaml", overwrite="yes")
+
+
+def test_write_install_yaml_rejects_symlinked_parent(tmp_path, monkeypatch):
+    if not hasattr(os, "symlink"):
+        pytest.skip("symlink not supported on this platform")
+    monkeypatch.chdir(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    inside = tmp_path / "inside"
+    inside.mkdir()
+    os.symlink(outside, inside / "link")
+    configs = plan_catalog_install([_meta()], {"plugins.example"})
+    with pytest.raises(PluginInstallError, match="parent"):
+        write_install_yaml(configs, inside / "link" / "mcp_servers.yaml")
+    assert not (outside / "mcp_servers.yaml").exists()
+

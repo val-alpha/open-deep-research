@@ -121,6 +121,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Perbaikan bug pada `plugins.py`: `allowed_hosts` pada konfigurasi remote sebelumnya membaca variabel yang tidak terdefinisi (`allowed_hosts_raw`) dan `RemoteCatalogError` tidak di-import pada lingkup modul. Keduanya diperbaiki; tes regresi mencakup konfigurasi remote dengan dan tanpa `allowed_hosts`.
 - Instalasi aktual ke disk, verifikasi live katalog, dan eksekusi plugin remote tetap `not verified` dan berada di luar increment ini.
 
+## F5.9 Penulisan instalasi plugin ke disk
+
+- `write_install_yaml` di `omniresearch/install.py` menulis YAML registry ke file eksplisit bernama `mcp_servers.yaml` pada direktori induk yang sudah ada. Penulisan atomik melalui file `.tmp` dan `os.replace`, dengan `fsync` sebelum replace.
+- Fail-closed: nama file lain ditolak, direktori induk yang tidak ada ditolak, symlink pada target atau file sementara ditolak, file yang sudah ada ditolak tanpa `overwrite=True` eksplisit, dan `overwrite` wajib boolean.
+- Fungsi tidak mengeksekusi plugin dan tidak melakukan akses jaringan. File yang dihasilkan dapat dibaca kembali oleh `_parse_config` PluginRegistry (diverifikasi pada tes round-trip).
+- Verifikasi live dengan katalog jarak jauh dan eksekusi plugin yang ditulis tetap `not verified`.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

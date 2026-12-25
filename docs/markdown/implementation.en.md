@@ -135,6 +135,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Bug fix in `plugins.py`: remote config `allowed_hosts` previously read an undefined variable (`allowed_hosts_raw`) and `RemoteCatalogError` was not imported at module scope. Both are fixed, with regression tests covering remote config with and without `allowed_hosts`.
 - Actual installation to disk, live catalog verification, and remote plugin execution remain `not verified` and are outside this increment.
 
+## F5.9 Plugin installation write to disk
+
+- `write_install_yaml` in `omniresearch/install.py` writes the registry YAML to an explicit file named `mcp_servers.yaml` inside an existing parent directory. The write is atomic through a `.tmp` file and `os.replace`, with `fsync` before the replace.
+- Fail-closed: other filenames are rejected, a missing parent directory is rejected, symlinks on the target or the temporary file are rejected, an existing file is rejected without an explicit `overwrite=True`, and `overwrite` must be a boolean.
+- The function executes no plugin and performs no network access. The written file can be read back by the PluginRegistry `_parse_config` (verified in a round-trip test).
+- Live verification against a remote catalog and execution of the written plugin remain `not verified`.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

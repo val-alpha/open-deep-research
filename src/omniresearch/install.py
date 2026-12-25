@@ -9,6 +9,8 @@ explicit caller action and is not part of this increment.
 from __future__ import annotations
 
 import math
+import os
+from pathlib import Path
 from typing import Any
 
 import yaml
@@ -119,3 +121,56 @@ def render_install_yaml(configs: list[RemotePluginConfig]) -> str:
         return yaml.safe_dump({"mcp_servers": servers}, allow_unicode=True, sort_keys=False)
     except yaml.YAMLError as exc:
         raise PluginInstallError("could not render installation YAML") from exc
+
+def write_install_yaml(
+    configs: list[RemotePluginConfig],
+    target: str | Path,
+    *,
+    overwrite: bool = False,
+) -> Path:
+    """Write the rendered registry YAML to an explicit target file.
+
+    The write is atomic within the target directory and fails closed when
+    the destination already exists, is a symlink, or escapes the directory.
+    No plugin is installed or executed by this function.
+    """
+    if not isinstance(configs, list) or not configs:
+        raise PluginInstallError("configs must be a non-empty list")
+    if not isinstance(overwrite, bool):
+        raise PluginInstallError("overwrite must be a boolean")
+    destination = Path(target)
+    if destination.name != "mcp_servers.yaml":
+        raise PluginInstallError("target must be named mcp_servers.yaml")
+    parent = destination.parent
+    if not parent.is_dir():
+        raise PluginInstallError("target parent directory must already exist")
+    if parent.is_symlink():
+        raise PluginInstallError("target parent symlink is not allowed")
+    if destination.is_symlink():
+        raise PluginInstallError("target symlink is not allowed")
+    if destination.exists() and not overwrite:
+        raise PluginInstallError("target already exists; set overwrite to replace it")
+    if os.path.realpath(parent) != str(parent.resolve()):
+        raise PluginInstallError("target parent path must resolve directly")
+    if os.path.realpath(destination) != str(destination.resolve()):
+        raise PluginInstallError("target path must resolve directly")
+    if destination.parent.resolve() != destination.resolve().parent:
+        raise PluginInstallError("target must live directly inside its parent")
+    text = render_install_yaml(configs)
+    temporary = parent / (destination.name + ".tmp")
+    if temporary.is_symlink():
+        raise PluginInstallError("temporary symlink is not allowed")
+    try:
+        with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+    except OSError as exc:
+        try:
+            if temporary.exists() and not temporary.is_symlink():
+                temporary.unlink()
+        except OSError:
+            pass
+        raise PluginInstallError("could not write installation YAML") from exc
+    return destination

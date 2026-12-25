@@ -231,6 +231,16 @@ Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pin
 
 Increment F5.8 menambahkan perencanaan instalasi plugin offline dan perbaikan bug `allowed_hosts` pada konfigurasi remote. Suite lengkap lulus (245 tes). Verifikasi live katalog dan instalasi ke disk tetap `not verified`.
 
+## Pembaruan verifikasi F5.9
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.9 | `python -m pytest tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 99 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.9 menambahkan `write_install_yaml`: penulisan atomik, fail-closed terhadap symlink dan overwrite implisit, tanpa eksekusi plugin. Suite lengkap lulus (253 tes). Verifikasi live katalog dan eksekusi plugin tetap `not verified`.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
