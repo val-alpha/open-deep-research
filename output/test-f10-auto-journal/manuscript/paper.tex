@@ -12,7 +12,7 @@
 Metadata-based systematic review of val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases. Fulltext eligibility assessment was not performed.
 \end{abstract}
 \noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
-\section{Abstract}
+\section*{Abstract}
 
 This manuscript examines val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases using 1 verified source record(s). All claims remain bounded to retrieved evidence and recorded analysis artifacts.
 
@@ -39,9 +39,9 @@ Descriptive metrics, tables, and figures are recorded under analysis/metrics.jso
 
 Recorded observation count: 49.
 
-Supporting tables: \textbackslash{}ref\{tab:main\}, \textbackslash{}ref\{tab:table\_summary\}, \textbackslash{}ref\{tab:table\_correlations\}, \textbackslash{}ref\{tab:table\_groups\}.
+Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_correlations}, \ref{tab:table_groups}.
 
-Supporting figures: \textbackslash{}ref\{fig:figure\_trend\}, \textbackslash{}ref\{fig:figure\_histogram\}, \textbackslash{}ref\{fig:figure\_bar\}, \textbackslash{}ref\{fig:figure\_scatter\}.
+Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:figure_scatter}.
 
 
 \section{Discussion}
@@ -72,72 +72,149 @@ Aggregate metadata quality score: 0.867.
 Threshold: 0.6.
 Passed: True.
 Fulltext methodological appraisal was not performed.
-\noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Figure~\ref{fig:main}.\par
+\noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_correlations}, Table~\ref{tab:table_groups}, Figure~\ref{fig:main}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}, Figure~\ref{fig:figure_scatter}.\par
 \begin{table}[htbp]
 \centering
 \caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:main}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lllll}
 \toprule
 group & file & bytes & kb & extension \\
 \midrule
-.claude-plugin & .claude-plugin/marketplace.json & 791.0 & 0.772 & .json \\
-.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478.0 & 0.467 & .md \\
-.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360.0 & 0.352 & .md \\
-.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177.0 & 0.173 & .md \\
-.github & .github/workflows/ci.yml & 1899.0 & 1.854 & .yml \\
-root & .gitignore & 77.0 & 0.075 & no\_ext \\
-root & CHANGELOG.md & 7213.0 & 7.044 & .md \\
-root & CITATION.cff & 1204.0 & 1.176 & .cff \\
-root & CODE\_OF\_CONDUCT.md & 5381.0 & 5.255 & .md \\
-root & CONTRIBUTING.md & 2975.0 & 2.905 & .md \\
-root & LICENSE & 11358.0 & 11.092 & no\_ext \\
-root & README.md & 10503.0 & 10.257 & .md \\
-root & SECURITY.md & 3232.0 & 3.156 & .md \\
-docs & docs/agent-verification-claude-code.md & 10930.0 & 10.674 & .md \\
-docs & docs/agent-verification-vibe.md & 14319.0 & 13.983 & .md \\
-docs & docs/agent-verification.md & 52436.0 & 51.207 & .md \\
-docs & docs/architecture.md & 7032.0 & 6.867 & .md \\
-docs & docs/quickstart.md & 3243.0 & 3.167 & .md \\
-examples & examples/make\_demo\_database.py & 2739.0 & 2.675 & .py \\
-root & plugin.json & 326.0 & 0.318 & .json \\
-root & pyproject.toml & 1266.0 & 1.236 & .toml \\
-scripts & scripts/test\_agent\_skills.py & 11370.0 & 11.104 & .py \\
-skills & skills/ontology-mcp-ask/SKILL.md & 3938.0 & 3.846 & .md \\
-skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474.0 & 2.416 & .md \\
-skills & skills/ontology-mcp-build/SKILL.md & 4552.0 & 4.445 & .md \\
-skills & skills/ontology-mcp-build/references/tool-reference.md & 3238.0 & 3.162 & .md \\
-skills & skills/ontology-mcp-build/references/validation-rules.md & 2336.0 & 2.281 & .md \\
-skills & skills/ontology-mcp-setup/SKILL.md & 3690.0 & 3.604 & .md \\
-skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377.0 & 2.321 & .md \\
-src & src/ontology\_mcp/\_\_init\_\_.py & 92.0 & 0.09 & .py \\
-src & src/ontology\_mcp/\_\_main\_\_.py & 203.0 & 0.198 & .py \\
-src & src/ontology\_mcp/config.py & 1832.0 & 1.789 & .py \\
-src & src/ontology\_mcp/db.py & 3689.0 & 3.603 & .py \\
-src & src/ontology\_mcp/ontology.py & 21140.0 & 20.645 & .py \\
-src & src/ontology\_mcp/search.py & 5117.0 & 4.997 & .py \\
-src & src/ontology\_mcp/server.py & 32751.0 & 31.983 & .py \\
-src & src/ontology\_mcp/session.py & 1277.0 & 1.247 & .py \\
-src & src/ontology\_mcp/source.py & 15093.0 & 14.739 & .py \\
-src & src/ontology\_mcp/validation.py & 9642.0 & 9.416 & .py \\
-tests & tests/test\_agent\_harness.py & 2355.0 & 2.3 & .py \\
-tests & tests/test\_end\_to\_end.py & 12088.0 & 11.805 & .py \\
-tests & tests/test\_mysql\_live.py & 6571.0 & 6.417 & .py \\
-tests & tests/test\_mysql\_source.py & 3095.0 & 3.022 & .py \\
-tests & tests/test\_ontology\_sqlite.py & 4438.0 & 4.334 & .py \\
-tests & tests/test\_search.py & 2085.0 & 2.036 & .py \\
-tests & tests/test\_session.py & 752.0 & 0.734 & .py \\
-tests & tests/test\_source\_redaction.py & 3101.0 & 3.028 & .py \\
-tests & tests/test\_validation.py & 4736.0 & 4.625 & .py \\
-tests & tests/test\_validation\_mysql.py & 3213.0 & 3.138 & .py \\
+.claude-plugin & .claude-plugin/marketplace.json & 791 & 0.77 & .json \\
+.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478 & 0.47 & .md \\
+.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360 & 0.35 & .md \\
+.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177 & 0.17 & .md \\
+.github & .github/workflows/ci.yml & 1899 & 1.85 & .yml \\
+root & .gitignore & 77 & 0.07 & no\_ext \\
+root & CHANGELOG.md & 7213 & 7.04 & .md \\
+root & CITATION.cff & 1204 & 1.18 & .cff \\
+root & CODE\_OF\_CONDUCT.md & 5381 & 5.25 & .md \\
+root & CONTRIBUTING.md & 2975 & 2.90 & .md \\
+root & LICENSE & 11358 & 11.09 & no\_ext \\
+root & README.md & 10503 & 10.26 & .md \\
+root & SECURITY.md & 3232 & 3.16 & .md \\
+docs & docs/agent-verification-claude-code.md & 10930 & 10.67 & .md \\
+docs & docs/agent-verification-vibe.md & 14319 & 13.98 & .md \\
+docs & docs/agent-verification.md & 52436 & 51.21 & .md \\
+docs & docs/architecture.md & 7032 & 6.87 & .md \\
+docs & docs/quickstart.md & 3243 & 3.17 & .md \\
+examples & examples/make\_demo\_database.py & 2739 & 2.67 & .py \\
+root & plugin.json & 326 & 0.32 & .json \\
+root & pyproject.toml & 1266 & 1.24 & .toml \\
+scripts & scripts/test\_agent\_skills.py & 11370 & 11.10 & .py \\
+skills & skills/ontology-mcp-ask/SKILL.md & 3938 & 3.85 & .md \\
+skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474 & 2.42 & .md \\
+skills & skills/ontology-mcp-build/SKILL.md & 4552 & 4.45 & .md \\
+skills & skills/ontology-mcp-build/references/tool-reference.md & 3238 & 3.16 & .md \\
+skills & skills/ontology-mcp-build/references/validation-rules.md & 2336 & 2.28 & .md \\
+skills & skills/ontology-mcp-setup/SKILL.md & 3690 & 3.60 & .md \\
+skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377 & 2.32 & .md \\
+src & src/ontology\_mcp/\_\_init\_\_.py & 92 & 0.09 & .py \\
+src & src/ontology\_mcp/\_\_main\_\_.py & 203 & 0.20 & .py \\
+src & src/ontology\_mcp/config.py & 1832 & 1.79 & .py \\
+src & src/ontology\_mcp/db.py & 3689 & 3.60 & .py \\
+src & src/ontology\_mcp/ontology.py & 21140 & 20.64 & .py \\
+src & src/ontology\_mcp/search.py & 5117 & 5.00 & .py \\
+src & src/ontology\_mcp/server.py & 32751 & 31.98 & .py \\
+src & src/ontology\_mcp/session.py & 1277 & 1.25 & .py \\
+src & src/ontology\_mcp/source.py & 15093 & 14.74 & .py \\
+src & src/ontology\_mcp/validation.py & 9642 & 9.42 & .py \\
+tests & tests/test\_agent\_harness.py & 2355 & 2.30 & .py \\
+tests & tests/test\_end\_to\_end.py & 12088 & 11.80 & .py \\
+tests & tests/test\_mysql\_live.py & 6571 & 6.42 & .py \\
+tests & tests/test\_mysql\_source.py & 3095 & 3.02 & .py \\
+tests & tests/test\_ontology\_sqlite.py & 4438 & 4.33 & .py \\
+tests & tests/test\_search.py & 2085 & 2.04 & .py \\
+tests & tests/test\_session.py & 752 & 0.73 & .py \\
+tests & tests/test\_source\_redaction.py & 3101 & 3.03 & .py \\
+tests & tests/test\_validation.py & 4736 & 4.62 & .py \\
+tests & tests/test\_validation\_mysql.py & 3213 & 3.14 & .py \\
 \bottomrule
 \end{tabular}
+}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{tab:table_summary}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llllllll}
+\toprule
+column & count & mean & median & std & iqr & min & max \\
+\midrule
+bytes & 49 & 6228.24 & 3232 & 9073.18 & 5200 & 77 & 52436 \\
+kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Numeric correlations for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{tab:table_correlations}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+pair & n & pearson\_r \\
+\midrule
+bytes vs kb & 49 & 1 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{tab:table_groups}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+group\_column & group & count & mean\_bytes & mean\_kb \\
+\midrule
+group & .claude-plugin & 1 & 791 & 0.77 \\
+group & .github & 4 & 728.50 & 0.71 \\
+group & docs & 5 & 17592 & 17.18 \\
+group & examples & 1 & 2739 & 2.67 \\
+group & root & 10 & 4353.50 & 4.25 \\
+group & scripts & 1 & 11370 & 11.10 \\
+group & skills & 7 & 3229.29 & 3.15 \\
+group & src & 10 & 9083.60 & 8.87 \\
+group & tests & 10 & 4243.40 & 4.14 \\
+\bottomrule
+\end{tabular}
+}
 \end{table}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/figure.pdf}
 \caption{Figure for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:main}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_trend.pdf}
+\caption{Trend of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{fig:figure_trend}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_histogram.pdf}
+\caption{Distribution of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{fig:figure_histogram}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_bar.pdf}
+\caption{Mean bytes by group for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{fig:figure_bar}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/figure_scatter.pdf}
+\caption{Relationship between bytes and kb}
+\label{fig:figure_scatter}
 \end{figure}
 \section{Declarations}
 \begin{itemize}

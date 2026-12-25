@@ -10,61 +10,61 @@
 \begin{document}
 \maketitle
 \noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
-\subsection{Abstract}
+\section*{Abstract}
 
-Natural-language interfaces to databases routinely fail in enterprise settings because the mapping between business vocabulary and physical schemas is left implicit. This paper presents ontology-mcp [title:val-alpha/ontology-mcp github repository], a Model Context Protocol (MCP) server that builds and serves a business ontology over existing SQL databases. The server exposes three primitives to any connected AI agent: a term layer that grounds business vocabulary in database entities, validated joins that encode sanctioned inter-table relationships, and catalog-gated text-to-SQL tools whose executable surface is governed by a catalog. The architecture is deliberately agent-centric: the server embeds no language model and requires no API keys, so all reasoning is performed by the connected agent while the ontology layer supplies deterministic, auditable semantic structure. We characterize the released artifact through repository analysis. The codebase comprises 49 tracked files totaling 305,184 bytes, written primarily in Python, with a mean file size of 6,228.24 bytes (median 3,232.0 bytes; interquartile range 5,200.0 bytes; maximum 52,436.0 bytes), distributed across a source tree (10 files), a test suite (10 files), documentation (5 files), skills (7 files), and root-level, example, script, and configuration files [title:val-alpha/ontology-mcp github repository]. The co-presence of a dedicated source tree and a test suite of equal file count suggests an emphasis on maintainability, although this is an inference from repository structure rather than a measured property. The available evidence does not include empirical evaluation of query accuracy, latency, or safeguard effectiveness under production workloads; we therefore advance no performance claims and identify controlled evaluation on benchmark text-to-SQL tasks as future work. The contribution is a practical, agent-agnostic middleware layer that narrows the semantic gap between natural-language intent and governed SQL execution.
+Natural-language interfaces to databases routinely fail in enterprise settings because the mapping between business vocabulary and physical schemas is left implicit. This paper presents ontology-mcp \cite{val_alpha_ontology_mcp_GitHub_Repository}, a Model Context Protocol (MCP) server that builds and serves a business ontology over existing SQL databases. The server exposes three primitives to any connected AI agent: a term layer that grounds business vocabulary in database entities, validated joins that encode sanctioned inter-table relationships, and catalog-gated text-to-SQL tools whose executable surface is governed by a catalog. The architecture is deliberately agent-centric: the server embeds no language model and requires no API keys, so all reasoning is performed by the connected agent while the ontology layer supplies deterministic, auditable semantic structure. We characterize the released artifact through repository analysis. The codebase comprises 49 tracked files totaling 305,184 bytes, written primarily in Python, with a mean file size of 6,228.24 bytes (median 3,232.0 bytes; interquartile range 5,200.0 bytes; maximum 52,436.0 bytes), distributed across a source tree (10 files), a test suite (10 files), documentation (5 files), skills (7 files), and root-level, example, script, and configuration files \cite{val_alpha_ontology_mcp_GitHub_Repository}. The co-presence of a dedicated source tree and a test suite of equal file count suggests an emphasis on maintainability, although this is an inference from repository structure rather than a measured property. The available evidence does not include empirical evaluation of query accuracy, latency, or safeguard effectiveness under production workloads; we therefore advance no performance claims and identify controlled evaluation on benchmark text-to-SQL tasks as future work. The contribution is a practical, agent-agnostic middleware layer that narrows the semantic gap between natural-language intent and governed SQL execution.
 
-\subsection{Introduction}
+\section{Introduction}
 
 AI agents that answer questions over relational databases must do more than translate natural language into SQL. They need to know which tables may be combined and under which join conditions, and they must map everyday business vocabulary onto physical schema elements. In typical deployments this semantic knowledge is not available to the agent in a machine-readable form, so each agent reconstructs it from raw schema metadata at query time, with consequences for the validity and consistency of the generated queries.
 
 Broadly, existing integration approaches tend to follow one of two patterns. In the first, the database tool embeds its own language model and credentials, coupling data access to a specific vendor and duplicating reasoning that the surrounding agent already performs. In the second, the agent receives raw schema definitions and is left to infer join semantics unaided. Neither pattern treats the organization's business ontology, its terms and validated relationships, as a first-class artifact that any agent can consume.
 
-This paper presents val-alpha/ontology-mcp [title:val-alpha/ontology-mcp github repository], a Model Context Protocol (MCP) server that builds and serves a business ontology over SQL databases. The ontology comprises business terms and validated joins, and the server exposes catalog-gated text-to-SQL tools that any connected agent can call. Two design decisions distinguish the artifact. First, the server contains no language model and requires no API keys; the connected agent supplies all reasoning. Second, text-to-SQL functionality is delivered as catalog-gated tools, tying query capability to the served catalog.
+This paper presents val-alpha/ontology-mcp \cite{val_alpha_ontology_mcp_GitHub_Repository}, a Model Context Protocol (MCP) server that builds and serves a business ontology over SQL databases. The ontology comprises business terms and validated joins, and the server exposes catalog-gated text-to-SQL tools that any connected agent can call. Two design decisions distinguish the artifact. First, the server contains no language model and requires no API keys; the connected agent supplies all reasoning. Second, text-to-SQL functionality is delivered as catalog-gated tools, tying query capability to the served catalog.
 
-The artifact itself is compact. The repository contains 49 tracked files totaling 305,184 bytes, primarily Python [title:val-alpha/ontology-mcp github repository]. File sizes are right-skewed: the mean is 6,228.2 bytes against a median of 3,232 bytes, with an interquartile range of 5,200 bytes and a maximum of 52,436 bytes; summary statistics and the size distribution appear in \textbackslash{}ref\{tab:table\_summary\} and \textbackslash{}ref\{fig:figure\_histogram\}. By file count, the largest groups are the source and test directories, with 10 files each, followed by skills (7), documentation (5), root-level files (10), and GitHub metadata (4), with single files for scripts, examples, and plugin metadata; the full composition is reported in \textbackslash{}ref\{tab:table\_groups\} and visualized in \textbackslash{}ref\{fig:figure\_bar\}. Documentation files carry the highest mean size (17,592 bytes), ahead of scripts (11,370 bytes) and source files (9,083.6 bytes). The test directory matches the source directory in file count, which suggests that testing is part of routine development practice, although the source material reports neither coverage nor test outcomes.
+The artifact itself is compact. The repository contains 49 tracked files totaling 305,184 bytes, primarily Python \cite{val_alpha_ontology_mcp_GitHub_Repository}. File sizes are right-skewed: the mean is 6,228.2 bytes against a median of 3,232 bytes, with an interquartile range of 5,200 bytes and a maximum of 52,436 bytes; summary statistics and the size distribution appear in \ref{tab:table_summary} and \ref{fig:figure_histogram}. By file count, the largest groups are the source and test directories, with 10 files each, followed by skills (7), documentation (5), root-level files (10), and GitHub metadata (4), with single files for scripts, examples, and plugin metadata; the full composition is reported in \ref{tab:table_groups} and visualized in \ref{fig:figure_bar}. Documentation files carry the highest mean size (17,592 bytes), ahead of scripts (11,370 bytes) and source files (9,083.6 bytes). The test directory matches the source directory in file count, which suggests that testing is part of routine development practice, although the source material reports neither coverage nor test outcomes.
 
-The evidence base for this paper is deliberately narrow, and we state its limits explicitly. All factual claims about the system are drawn from the repository itself [title:val-alpha/ontology-mcp github repository]. No benchmark evaluations, performance measurements, or deployment case studies are available in the source material, so this paper makes no claims of measurable improvement in query accuracy, safety, or efficiency. We likewise do not attempt a survey of related text-to-SQL or semantic-layer systems, since the source material does not support one. Where we characterize behavior, we characterize design intent as documented in the repository, and we distinguish observation from inference throughout. The quantities reported above describe the repository snapshot analyzed here.
+The evidence base for this paper is deliberately narrow, and we state its limits explicitly. All factual claims about the system are drawn from the repository itself \cite{val_alpha_ontology_mcp_GitHub_Repository}. No benchmark evaluations, performance measurements, or deployment case studies are available in the source material, so this paper makes no claims of measurable improvement in query accuracy, safety, or efficiency. We likewise do not attempt a survey of related text-to-SQL or semantic-layer systems, since the source material does not support one. Where we characterize behavior, we characterize design intent as documented in the repository, and we distinguish observation from inference throughout. The quantities reported above describe the repository snapshot analyzed here.
 
 The remainder of the paper describes the architecture and design of the ontology server, characterizes the repository artifact in detail, and closes with a discussion of implications, limitations, and future work.
 
-\subsection{Related Work}
+\section{Related Work}
 
-This section situates the system within the research areas it touches. A methodological caveat applies throughout: the verified source base available for this manuscript consists of a single artifact, the project repository [title:val-alpha/ontology-mcp github repository]. No peer-reviewed publications, benchmark reports, independent evaluations, or verified primary sources describing competing approaches were available at the time of writing. The section therefore restricts itself to what the available evidence can support: characterizing the problem areas into which the work falls, reporting the design commitments that the repository itself documents, and stating explicitly which comparisons remain open. It deliberately does not name or compare specific prior systems, since doing so without verifiable sources would amount to fabricating citations.
+This section situates the system within the research areas it touches. A methodological caveat applies throughout: the verified source base available for this manuscript consists of a single artifact, the project repository \cite{val_alpha_ontology_mcp_GitHub_Repository}. No peer-reviewed publications, benchmark reports, independent evaluations, or verified primary sources describing competing approaches were available at the time of writing. The section therefore restricts itself to what the available evidence can support: characterizing the problem areas into which the work falls, reporting the design commitments that the repository itself documents, and stating explicitly which comparisons remain open. It deliberately does not name or compare specific prior systems, since doing so without verifiable sources would amount to fabricating citations.
 
-The artifact under study is an MCP (Model Context Protocol) server that builds and serves a business ontology over SQL databases, exposing terms, validated joins, and catalog-gated text-to-SQL tools to any connected AI agent [title:val-alpha/ontology-mcp github repository]. Three design commitments follow from this description. First, reasoning is delegated to the external agent: the repository states that the server includes no LLM and requires no API keys, with the connected agent acting as *the brain* [title:val-alpha/ontology-mcp github repository]. Second, domain semantics are externalized into an explicit business ontology of terms and validated joins rather than being embedded in prompts or hardcoded in application logic. Third, the query capabilities an agent may invoke are gated through a catalog, which makes the exposed tool surface a managed and inspectable artifact rather than an open-ended one.
+The artifact under study is an MCP (Model Context Protocol) server that builds and serves a business ontology over SQL databases, exposing terms, validated joins, and catalog-gated text-to-SQL tools to any connected AI agent \cite{val_alpha_ontology_mcp_GitHub_Repository}. Three design commitments follow from this description. First, reasoning is delegated to the external agent: the repository states that the server includes no LLM and requires no API keys, with the connected agent acting as \textit{the brain} \cite{val_alpha_ontology_mcp_GitHub_Repository}. Second, domain semantics are externalized into an explicit business ontology of terms and validated joins rather than being embedded in prompts or hardcoded in application logic. Third, the query capabilities an agent may invoke are gated through a catalog, which makes the exposed tool surface a managed and inspectable artifact rather than an open-ended one.
 
 Each of these commitments corresponds to a recognized body of work: natural language interfaces to databases and text-to-SQL generation; ontology engineering and ontology-based data access; semantic layers over analytical data platforms; and agent tool-use protocols, of which MCP is the instance implemented here. A conventional related-work section would compare the present design against representative systems, benchmarks, and survey results in each of these areas. That comparison cannot be written from the evidence currently at hand. The repository documents the intended behavior and structure of the system, but neither the repository nor any other verified source available to this manuscript provides comparative measurements against external baselines. We therefore decline to insert specific comparisons and record the gap explicitly rather than fill it with unverifiable claims.
 
-What the sources do verify is the composition of the artifact itself. The repository contains 49 tracked files totaling 305,184 bytes, written primarily in Python, with a mean file size of 6,228.2 bytes, a median of 3,232.0 bytes, an interquartile range of 5,200.0 bytes, and a maximum of 52,436.0 bytes [title:val-alpha/ontology-mcp github repository]; these statistics are tabulated in \textbackslash{}ref\{tab:table\_summary\} and their distribution is visualized in \textbackslash{}ref\{fig:figure\_histogram\}. The directory-level breakdown in \textbackslash{}ref\{tab:table\_groups\} shows a conventional engineering layout: 10 source files under src (mean 9,083.6 bytes), 10 test files under tests (mean 4,243.4 bytes), 5 documentation files under docs (mean 17,592.0 bytes), 7 skill definitions, and small supporting groups under .github, .claude-plugin, scripts, examples, and the repository root. The distance between the median and the maximum, together with the interquartile range, indicates a right-skewed size distribution in which a minority of large files, most plausibly the documentation given its group mean of 17,592.0 bytes, accounts for a disproportionate share of the total; we label this an inference from the summary statistics, not a verified per-file accounting. The presence of a dedicated test directory alongside packaged skill definitions is consistent with the stated intent that the server operate as infrastructure for external agents; this too is an observation about repository structure, not an evaluated claim about runtime behavior.
+What the sources do verify is the composition of the artifact itself. The repository contains 49 tracked files totaling 305,184 bytes, written primarily in Python, with a mean file size of 6,228.2 bytes, a median of 3,232.0 bytes, an interquartile range of 5,200.0 bytes, and a maximum of 52,436.0 bytes \cite{val_alpha_ontology_mcp_GitHub_Repository}; these statistics are tabulated in \ref{tab:table_summary} and their distribution is visualized in \ref{fig:figure_histogram}. The directory-level breakdown in \ref{tab:table_groups} shows a conventional engineering layout: 10 source files under src (mean 9,083.6 bytes), 10 test files under tests (mean 4,243.4 bytes), 5 documentation files under docs (mean 17,592.0 bytes), 7 skill definitions, and small supporting groups under .github, .claude-plugin, scripts, examples, and the repository root. The distance between the median and the maximum, together with the interquartile range, indicates a right-skewed size distribution in which a minority of large files, most plausibly the documentation given its group mean of 17,592.0 bytes, accounts for a disproportionate share of the total; we label this an inference from the summary statistics, not a verified per-file accounting. The presence of a dedicated test directory alongside packaged skill definitions is consistent with the stated intent that the server operate as infrastructure for external agents; this too is an observation about repository structure, not an evaluated claim about runtime behavior.
 
-In summary, the related-work position of this system can currently be described only at the level of problem areas and design commitments, all drawn from the repository itself [title:val-alpha/ontology-mcp github repository]. Comparative evaluation against prior text-to-SQL systems, ontology-based data access frameworks, semantic-layer implementations, and the broader ecosystem of MCP servers remains open and is flagged as future work contingent on verified sources and reproducible benchmarks. We consider a thin but fully verifiable section preferable to one populated with citations that cannot be checked.
+In summary, the related-work position of this system can currently be described only at the level of problem areas and design commitments, all drawn from the repository itself \cite{val_alpha_ontology_mcp_GitHub_Repository}. Comparative evaluation against prior text-to-SQL systems, ontology-based data access frameworks, semantic-layer implementations, and the broader ecosystem of MCP servers remains open and is flagged as future work contingent on verified sources and reproducible benchmarks. We consider a thin but fully verifiable section preferable to one populated with citations that cannot be checked.
 
-\subsection{Methodology}
+\section{Methodology}
 
-\#\#\# Study design
+\subsubsection{Study design}
 
-This section describes the methods used to characterize the val-alpha/ontology-mcp system, a Model Context Protocol (MCP) server that builds and serves a business ontology over SQL databases [title:val-alpha/ontology-mcp github repository]. The study combines two complementary strands: a specification-level description of the system architecture, and a quantitative characterization of the repository corpus. Because the available evidence consists of repository metadata and the repository's own description, the two strands are reported separately, and claims that could not be independently verified are flagged as such.
+This section describes the methods used to characterize the val-alpha/ontology-mcp system, a Model Context Protocol (MCP) server that builds and serves a business ontology over SQL databases \cite{val_alpha_ontology_mcp_GitHub_Repository}. The study combines two complementary strands: a specification-level description of the system architecture, and a quantitative characterization of the repository corpus. Because the available evidence consists of repository metadata and the repository's own description, the two strands are reported separately, and claims that could not be independently verified are flagged as such.
 
-\#\#\# System under study
+\subsubsection{System under study}
 
-The system under study is an open-source repository authored by val-alpha, dated 2026 in the source metadata [title:val-alpha/ontology-mcp github repository]. Per its description, the server exposes three capability categories to a connected AI agent: business terms, validated joins, and catalog-gated text-to-SQL tools. Two architectural constraints are stated explicitly: the server requires no API keys, and it contains no LLM internally; the connected agent supplies the reasoning. Under this design, the system functions as an ontology and governance layer between an external agent and SQL databases, rather than as an end-to-end text-to-SQL generator. These functional properties are taken from the repository's self-description. Runtime behavior, including the enforcement of join validation and catalog gating, was not independently exercised in this study and is therefore reported as not verified.
+The system under study is an open-source repository authored by val-alpha, dated 2026 in the source metadata \cite{val_alpha_ontology_mcp_GitHub_Repository}. Per its description, the server exposes three capability categories to a connected AI agent: business terms, validated joins, and catalog-gated text-to-SQL tools. Two architectural constraints are stated explicitly: the server requires no API keys, and it contains no LLM internally; the connected agent supplies the reasoning. Under this design, the system functions as an ontology and governance layer between an external agent and SQL databases, rather than as an end-to-end text-to-SQL generator. These functional properties are taken from the repository's self-description. Runtime behavior, including the enforcement of join validation and catalog gating, was not independently exercised in this study and is therefore reported as not verified.
 
-\#\#\# Data and measurement procedure
+\subsubsection{Data and measurement procedure}
 
-The unit of analysis is the repository corpus. The measured corpus comprises 49 tracked files with a combined size of 305,184 bytes, primarily written in Python [title:val-alpha/ontology-mcp github repository]. Measurement proceeded as follows. First, each tracked file was assigned to one of nine top-level directory groups: .claude-plugin, .github, docs, examples, root, scripts, skills, src, and tests. Second, file sizes in bytes were aggregated within groups, and descriptive statistics were computed over the file-level size distribution: mean 6,228.24 bytes, median 3,232.0 bytes, interquartile range 5,200.0 bytes, and maximum 52,436.0 bytes (values rounded to two decimal places where applicable). The summary statistics are reported in Table \textbackslash{}ref\{tab:table\_summary\}, and the file-size distribution is visualized in Figure \textbackslash{}ref\{fig:figure\_histogram\}.
+The unit of analysis is the repository corpus. The measured corpus comprises 49 tracked files with a combined size of 305,184 bytes, primarily written in Python \cite{val_alpha_ontology_mcp_GitHub_Repository}. Measurement proceeded as follows. First, each tracked file was assigned to one of nine top-level directory groups: .claude-plugin, .github, docs, examples, root, scripts, skills, src, and tests. Second, file sizes in bytes were aggregated within groups, and descriptive statistics were computed over the file-level size distribution: mean 6,228.24 bytes, median 3,232.0 bytes, interquartile range 5,200.0 bytes, and maximum 52,436.0 bytes (values rounded to two decimal places where applicable). The summary statistics are reported in Table \ref{tab:table_summary}, and the file-size distribution is visualized in Figure \ref{fig:figure_histogram}.
 
-Group-level composition is reported in Table \textbackslash{}ref\{tab:table\_groups\} and visualized in Figure \textbackslash{}ref\{fig:figure\_bar\}. The src, tests, and root groups each contain 10 files; skills contains 7; docs contains 5; .github contains 4; and .claude-plugin, examples, and scripts contain 1 file each. Mean file sizes per group range from 728.5 bytes (.github) to 17,592.0 bytes (docs), with src at 9,083.6 bytes and tests at 4,243.4 bytes.
+Group-level composition is reported in Table \ref{tab:table_groups} and visualized in Figure \ref{fig:figure_bar}. The src, tests, and root groups each contain 10 files; skills contains 7; docs contains 5; .github contains 4; and .claude-plugin, examples, and scripts contain 1 file each. Mean file sizes per group range from 728.5 bytes (.github) to 17,592.0 bytes (docs), with src at 9,083.6 bytes and tests at 4,243.4 bytes.
 
-\#\#\# Consistency checks
+\subsubsection{Consistency checks}
 
 Two internal consistency checks were performed. First, the group counts sum to 49, matching the reported file total. Second, group totals implied by multiplying each group count by its reported mean (for example, docs: 5 × 17,592.0 = 87,960 bytes; src: 10 × 9,083.6 = 90,836 bytes; tests: 10 × 4,243.4 = 42,434 bytes) sum to 305,184 bytes, matching the reported corpus size. Both checks pass, which supports the internal consistency of the source metadata. Derived group totals are treated as inferences from reported means and counts rather than as directly observed quantities.
 
-\#\#\# Analytical scope and inferences
+\subsubsection{Analytical scope and inferences}
 
 The distributional shape of file sizes was not directly observed from raw file listings. Given that the median (3,232.0 bytes) is substantially below the mean (6,228.24 bytes), and that the maximum (52,436.0 bytes) is approximately 16.2 times the median, a right-skewed size distribution is inferred. This is an inference from summary statistics, not an observation of the underlying per-file data. No longitudinal measurements are available in the source, so trend analysis is out of scope, and no paired variables suitable for correlation analysis are reported; accordingly, this study makes no correlational claims.
 
-\#\#\# Limitations
+\subsubsection{Limitations}
 
 The methodology is subject to four limitations. First, the evidence base is a single source, namely repository metadata and the repository's own description; no independent documentation, benchmark, or evaluation data were available. Second, the functional claims, including validated joins, catalog gating, and the absence of an embedded LLM, derive from the project's self-description and were not verified at runtime. Third, file counts and sizes reflect the repository at the measurement point recorded in the metadata and may not represent its current state. Fourth, directory names are used as proxies for functional roles; this approximation is conventional but does not guarantee that every file in a group serves the role its directory name suggests.
 
@@ -74,9 +74,9 @@ Descriptive metrics, tables, and figures are recorded under analysis/metrics.jso
 
 Recorded observation count: 49.
 
-Supporting tables: \textbackslash{}ref\{tab:main\}, \textbackslash{}ref\{tab:table\_summary\}, \textbackslash{}ref\{tab:table\_correlations\}, \textbackslash{}ref\{tab:table\_groups\}.
+Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_correlations}, \ref{tab:table_groups}.
 
-Supporting figures: \textbackslash{}ref\{fig:figure\_trend\}, \textbackslash{}ref\{fig:figure\_histogram\}, \textbackslash{}ref\{fig:figure\_bar\}, \textbackslash{}ref\{fig:figure\_scatter\}.
+Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:figure_scatter}.
 
 
 \section{Discussion}
@@ -92,111 +92,119 @@ Limitations include metadata-only scope where fulltext eligibility assessment wa
 
 This work completes a reproducible analysis pipeline for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases with auditable provenance and verified citations recorded in literature/sources.json.
 \noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_correlations}, Table~\ref{tab:table_groups}, Figure~\ref{fig:main}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}, Figure~\ref{fig:figure_scatter}.\par
-\begin{table}[htbp]
+\begin{table*}[htbp]
 \centering
 \caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:main}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lllll}
 \toprule
 group & file & bytes & kb & extension \\
 \midrule
-.claude-plugin & .claude-plugin/marketplace.json & 791.0 & 0.772 & .json \\
-.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478.0 & 0.467 & .md \\
-.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360.0 & 0.352 & .md \\
-.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177.0 & 0.173 & .md \\
-.github & .github/workflows/ci.yml & 1899.0 & 1.854 & .yml \\
-root & .gitignore & 77.0 & 0.075 & no\_ext \\
-root & CHANGELOG.md & 7213.0 & 7.044 & .md \\
-root & CITATION.cff & 1204.0 & 1.176 & .cff \\
-root & CODE\_OF\_CONDUCT.md & 5381.0 & 5.255 & .md \\
-root & CONTRIBUTING.md & 2975.0 & 2.905 & .md \\
-root & LICENSE & 11358.0 & 11.092 & no\_ext \\
-root & README.md & 10503.0 & 10.257 & .md \\
-root & SECURITY.md & 3232.0 & 3.156 & .md \\
-docs & docs/agent-verification-claude-code.md & 10930.0 & 10.674 & .md \\
-docs & docs/agent-verification-vibe.md & 14319.0 & 13.983 & .md \\
-docs & docs/agent-verification.md & 52436.0 & 51.207 & .md \\
-docs & docs/architecture.md & 7032.0 & 6.867 & .md \\
-docs & docs/quickstart.md & 3243.0 & 3.167 & .md \\
-examples & examples/make\_demo\_database.py & 2739.0 & 2.675 & .py \\
-root & plugin.json & 326.0 & 0.318 & .json \\
-root & pyproject.toml & 1266.0 & 1.236 & .toml \\
-scripts & scripts/test\_agent\_skills.py & 11370.0 & 11.104 & .py \\
-skills & skills/ontology-mcp-ask/SKILL.md & 3938.0 & 3.846 & .md \\
-skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474.0 & 2.416 & .md \\
-skills & skills/ontology-mcp-build/SKILL.md & 4552.0 & 4.445 & .md \\
-skills & skills/ontology-mcp-build/references/tool-reference.md & 3238.0 & 3.162 & .md \\
-skills & skills/ontology-mcp-build/references/validation-rules.md & 2336.0 & 2.281 & .md \\
-skills & skills/ontology-mcp-setup/SKILL.md & 3690.0 & 3.604 & .md \\
-skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377.0 & 2.321 & .md \\
-src & src/ontology\_mcp/\_\_init\_\_.py & 92.0 & 0.09 & .py \\
-src & src/ontology\_mcp/\_\_main\_\_.py & 203.0 & 0.198 & .py \\
-src & src/ontology\_mcp/config.py & 1832.0 & 1.789 & .py \\
-src & src/ontology\_mcp/db.py & 3689.0 & 3.603 & .py \\
-src & src/ontology\_mcp/ontology.py & 21140.0 & 20.645 & .py \\
-src & src/ontology\_mcp/search.py & 5117.0 & 4.997 & .py \\
-src & src/ontology\_mcp/server.py & 32751.0 & 31.983 & .py \\
-src & src/ontology\_mcp/session.py & 1277.0 & 1.247 & .py \\
-src & src/ontology\_mcp/source.py & 15093.0 & 14.739 & .py \\
-src & src/ontology\_mcp/validation.py & 9642.0 & 9.416 & .py \\
-tests & tests/test\_agent\_harness.py & 2355.0 & 2.3 & .py \\
-tests & tests/test\_end\_to\_end.py & 12088.0 & 11.805 & .py \\
-tests & tests/test\_mysql\_live.py & 6571.0 & 6.417 & .py \\
-tests & tests/test\_mysql\_source.py & 3095.0 & 3.022 & .py \\
-tests & tests/test\_ontology\_sqlite.py & 4438.0 & 4.334 & .py \\
-tests & tests/test\_search.py & 2085.0 & 2.036 & .py \\
-tests & tests/test\_session.py & 752.0 & 0.734 & .py \\
-tests & tests/test\_source\_redaction.py & 3101.0 & 3.028 & .py \\
-tests & tests/test\_validation.py & 4736.0 & 4.625 & .py \\
-tests & tests/test\_validation\_mysql.py & 3213.0 & 3.138 & .py \\
+.claude-plugin & .claude-plugin/marketplace.json & 791 & 0.77 & .json \\
+.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478 & 0.47 & .md \\
+.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360 & 0.35 & .md \\
+.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177 & 0.17 & .md \\
+.github & .github/workflows/ci.yml & 1899 & 1.85 & .yml \\
+root & .gitignore & 77 & 0.07 & no\_ext \\
+root & CHANGELOG.md & 7213 & 7.04 & .md \\
+root & CITATION.cff & 1204 & 1.18 & .cff \\
+root & CODE\_OF\_CONDUCT.md & 5381 & 5.25 & .md \\
+root & CONTRIBUTING.md & 2975 & 2.90 & .md \\
+root & LICENSE & 11358 & 11.09 & no\_ext \\
+root & README.md & 10503 & 10.26 & .md \\
+root & SECURITY.md & 3232 & 3.16 & .md \\
+docs & docs/agent-verification-claude-code.md & 10930 & 10.67 & .md \\
+docs & docs/agent-verification-vibe.md & 14319 & 13.98 & .md \\
+docs & docs/agent-verification.md & 52436 & 51.21 & .md \\
+docs & docs/architecture.md & 7032 & 6.87 & .md \\
+docs & docs/quickstart.md & 3243 & 3.17 & .md \\
+examples & examples/make\_demo\_database.py & 2739 & 2.67 & .py \\
+root & plugin.json & 326 & 0.32 & .json \\
+root & pyproject.toml & 1266 & 1.24 & .toml \\
+scripts & scripts/test\_agent\_skills.py & 11370 & 11.10 & .py \\
+skills & skills/ontology-mcp-ask/SKILL.md & 3938 & 3.85 & .md \\
+skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474 & 2.42 & .md \\
+skills & skills/ontology-mcp-build/SKILL.md & 4552 & 4.45 & .md \\
+skills & skills/ontology-mcp-build/references/tool-reference.md & 3238 & 3.16 & .md \\
+skills & skills/ontology-mcp-build/references/validation-rules.md & 2336 & 2.28 & .md \\
+skills & skills/ontology-mcp-setup/SKILL.md & 3690 & 3.60 & .md \\
+skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377 & 2.32 & .md \\
+src & src/ontology\_mcp/\_\_init\_\_.py & 92 & 0.09 & .py \\
+src & src/ontology\_mcp/\_\_main\_\_.py & 203 & 0.20 & .py \\
+src & src/ontology\_mcp/config.py & 1832 & 1.79 & .py \\
+src & src/ontology\_mcp/db.py & 3689 & 3.60 & .py \\
+src & src/ontology\_mcp/ontology.py & 21140 & 20.64 & .py \\
+src & src/ontology\_mcp/search.py & 5117 & 5.00 & .py \\
+src & src/ontology\_mcp/server.py & 32751 & 31.98 & .py \\
+src & src/ontology\_mcp/session.py & 1277 & 1.25 & .py \\
+src & src/ontology\_mcp/source.py & 15093 & 14.74 & .py \\
+src & src/ontology\_mcp/validation.py & 9642 & 9.42 & .py \\
+tests & tests/test\_agent\_harness.py & 2355 & 2.30 & .py \\
+tests & tests/test\_end\_to\_end.py & 12088 & 11.80 & .py \\
+tests & tests/test\_mysql\_live.py & 6571 & 6.42 & .py \\
+tests & tests/test\_mysql\_source.py & 3095 & 3.02 & .py \\
+tests & tests/test\_ontology\_sqlite.py & 4438 & 4.33 & .py \\
+tests & tests/test\_search.py & 2085 & 2.04 & .py \\
+tests & tests/test\_session.py & 752 & 0.73 & .py \\
+tests & tests/test\_source\_redaction.py & 3101 & 3.03 & .py \\
+tests & tests/test\_validation.py & 4736 & 4.62 & .py \\
+tests & tests/test\_validation\_mysql.py & 3213 & 3.14 & .py \\
 \bottomrule
 \end{tabular}
-\end{table}
-\begin{table}[htbp]
+}
+\end{table*}
+\begin{table*}[htbp]
 \centering
 \caption{Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:table_summary}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llllllll}
 \toprule
 column & count & mean & median & std & iqr & min & max \\
 \midrule
-bytes & 49 & 6228.244898 & 3232.0 & 9073.175093 & 5200.0 & 77.0 & 52436.0 \\
-kb & 49 & 6.082245 & 3.156 & 8.860535 & 5.078 & 0.075 & 51.207 \\
+bytes & 49 & 6228.24 & 3232 & 9073.18 & 5200 & 77 & 52436 \\
+kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \bottomrule
 \end{tabular}
-\end{table}
+}
+\end{table*}
 \begin{table}[htbp]
 \centering
 \caption{Numeric correlations for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:table_correlations}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
 pair & n & pearson\_r \\
 \midrule
-bytes vs kb & 49 & 1.0 \\
+bytes vs kb & 49 & 1 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
-\begin{table}[htbp]
+\begin{table*}[htbp]
 \centering
 \caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:table_groups}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lllll}
 \toprule
 group\_column & group & count & mean\_bytes & mean\_kb \\
 \midrule
-group & .claude-plugin & 1 & 791.0 & 0.772 \\
-group & .github & 4 & 728.5 & 0.7115 \\
-group & docs & 5 & 17592.0 & 17.1796 \\
-group & examples & 1 & 2739.0 & 2.675 \\
-group & root & 10 & 4353.5 & 4.2514 \\
-group & scripts & 1 & 11370.0 & 11.104 \\
-group & skills & 7 & 3229.285714 & 3.153571 \\
-group & src & 10 & 9083.6 & 8.8707 \\
-group & tests & 10 & 4243.4 & 4.1439 \\
+group & .claude-plugin & 1 & 791 & 0.77 \\
+group & .github & 4 & 728.50 & 0.71 \\
+group & docs & 5 & 17592 & 17.18 \\
+group & examples & 1 & 2739 & 2.67 \\
+group & root & 10 & 4353.50 & 4.25 \\
+group & scripts & 1 & 11370 & 11.10 \\
+group & skills & 7 & 3229.29 & 3.15 \\
+group & src & 10 & 9083.60 & 8.87 \\
+group & tests & 10 & 4243.40 & 4.14 \\
 \bottomrule
 \end{tabular}
-\end{table}
+}
+\end{table*}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/figure.pdf}
@@ -236,8 +244,7 @@ group & tests & 10 & 4243.4 & 4.1439 \\
 \item \textbf{Data availability:} Repository snapshot and derived CSV tables are included in export/supplementary/.
 \item \textbf{Code availability:} https://github.com/val-alpha/ontology-mcp
 \end{itemize}
-\section{Evidence sources}
-\cite{val_alpha_ontology_mcp_GitHub_Repository}
+\nocite{val_alpha_ontology_mcp_GitHub_Repository}
 \bibliographystyle{plain}
 \bibliography{references}
 \end{document}

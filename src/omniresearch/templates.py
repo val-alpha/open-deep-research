@@ -1,7 +1,8 @@
-"""LaTeX templates, venue presets, and deterministic Markdown rendering."""
+"""LaTeX templates, venue presets, and publication-grade Markdown-to-LaTeX rendering."""
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .export import latex_escape
@@ -72,6 +73,26 @@ JOURNAL_VENUE_PRESETS: dict[str, dict[str, str]] = {
     },
 }
 
+_TOP_LEVEL_HEADINGS = {
+    "abstract",
+    "introduction",
+    "related work",
+    "methodology",
+    "method",
+    "results",
+    "discussion",
+    "conclusion",
+    "conclusions",
+}
+
+_INLINE_TOKEN_RE = re.compile(
+    r"(\\(?:ref|cite)\{[A-Za-z0-9_:\-.,]+\})"
+    r"|(\[(?:doi|arxiv|pmid|pmcid|title):[^\]]+\])"
+    r"|(\*\*[^*\n]+\*\*)"
+    r"|(\*[^*\n]+\*)"
+    r"|(`[^`\n]+`)"
+)
+
 
 def resolve_conference_venue(venue: str | None) -> dict[str, str]:
     key = (venue or "default").strip().lower()
@@ -83,19 +104,117 @@ def resolve_journal_venue(venue: str | None) -> dict[str, str]:
     return JOURNAL_VENUE_PRESETS.get(key, JOURNAL_VENUE_PRESETS["elsarticle"])
 
 
-def _table_environment(rows: list[dict[str, Any]], caption: str, *, label: str | None = None) -> str:
+def _normalize_lookup(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+
+def _resolve_bib_key(raw_token: str, cite_map: dict[str, str] | None, reference_keys: list[str] | None) -> str | None:
+    inner = raw_token.strip()[1:-1].strip()
+    lowered = inner.lower()
+    stripped = re.sub(r"^(doi|arxiv|pmid|pmcid|title):", "", lowered).strip()
+    if cite_map:
+        if lowered in cite_map:
+            return cite_map[lowered]
+        if stripped in cite_map:
+            return cite_map[stripped]
+        norm_stripped = _normalize_lookup(stripped)
+        for key, bib_key in cite_map.items():
+            norm_key = _normalize_lookup(key)
+            if norm_stripped and (norm_stripped == norm_key or norm_stripped in norm_key or norm_key in norm_stripped):
+                return bib_key
+    if reference_keys:
+        norm_stripped = _normalize_lookup(stripped)
+        for bib_key in reference_keys:
+            norm_bib = _normalize_lookup(bib_key)
+            if norm_stripped and (norm_stripped == norm_bib or norm_stripped in norm_bib or norm_bib in norm_stripped):
+                return bib_key
+        if len(reference_keys) == 1:
+            return reference_keys[0]
+    return None
+
+
+def _render_inline_tex(
+    text: str,
+    *,
+    cite_map: dict[str, str] | None = None,
+    reference_keys: list[str] | None = None,
+) -> tuple[str, bool]:
+    """Convert safe inline Markdown/LaTeX tokens without double-escaping \\ref or \\cite."""
+    out: list[str] = []
+    pos = 0
+    has_cite = False
+    for match in _INLINE_TOKEN_RE.finditer(text):
+        start, end = match.span()
+        if start > pos:
+            out.append(latex_escape(text[pos:start]))
+        latex_cmd, raw_cite, bold, italic, code = match.groups()
+        if latex_cmd is not None:
+            out.append(latex_cmd)
+            if latex_cmd.startswith("\\cite{"):
+                has_cite = True
+        elif raw_cite is not None:
+            bib_key = _resolve_bib_key(raw_cite, cite_map, reference_keys)
+            if bib_key:
+                out.append(f"\\cite{{{bib_key}}}")
+                has_cite = True
+            else:
+                out.append(latex_escape(raw_cite))
+        elif bold is not None:
+            out.append(f"\\textbf{{{latex_escape(bold[2:-2])}}}")
+        elif italic is not None:
+            out.append(f"\\textit{{{latex_escape(italic[1:-1])}}}")
+        elif code is not None:
+            out.append(f"\\texttt{{{latex_escape(code[1:-1])}}}")
+        pos = end
+    if pos < len(text):
+        out.append(latex_escape(text[pos:]))
+    return "".join(out), has_cite
+
+
+def _format_cell(value: Any) -> str:
+    if isinstance(value, bool) or value is None:
+        return "" if value is None else str(value)
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if value.is_integer():
+            return str(int(value))
+        if abs(value) >= 0.01:
+            return f"{value:.2f}"
+        return f"{value:.4g}"
+    raw = str(value)
+    if re.fullmatch(r"-?\d+\.\d{4,}", raw):
+        try:
+            num = float(raw)
+            return f"{num:.2f}" if abs(num) >= 0.01 else f"{num:.4g}"
+        except ValueError:
+            pass
+    return raw
+
+
+def _table_environment(
+    rows: list[dict[str, Any]],
+    caption: str,
+    *,
+    label: str | None = None,
+    twocolumn: bool = False,
+) -> str:
     if not rows:
         return ""
     headers = list(rows[0].keys())
+    wide = twocolumn and len(headers) >= 4
+    env = "table*" if wide else "table"
+    fit_width = "\\textwidth" if wide else "\\columnwidth"
     separator = " " + "\\" * 2
     lines = [
-        "\\begin{table}[htbp]",
+        f"\\begin{{{env}}}[htbp]",
         "\\centering",
         f"\\caption{{{latex_escape(caption)}}}",
     ]
     if label:
         lines.append(f"\\label{{{label}}}")
     lines.extend([
+        f"\\resizebox{{{fit_width}}}{{!}}{{%",
         "\\begin{tabular}{" + "l" * len(headers) + "}",
         "\\toprule",
         " & ".join(latex_escape(str(header)) for header in headers) + separator,
@@ -103,34 +222,61 @@ def _table_environment(rows: list[dict[str, Any]], caption: str, *, label: str |
     ])
     for row in rows:
         lines.append(
-            " & ".join(latex_escape(str(row.get(header, ""))) for header in headers) + separator
+            " & ".join(latex_escape(_format_cell(row.get(header, ""))) for header in headers) + separator
         )
-    lines.extend(["\\bottomrule", "\\end{tabular}", "\\end{table}"])
+    lines.extend(["\\bottomrule", "\\end{tabular}", "}", f"\\end{{{env}}}"])
     return "\n".join(lines)
 
 
-def _markdown_parts(markdown: str) -> list[str]:
+def _markdown_parts(
+    markdown: str,
+    *,
+    cite_map: dict[str, str] | None = None,
+    reference_keys: list[str] | None = None,
+) -> tuple[list[str], bool]:
     parts: list[str] = []
     in_itemize = False
+    body_has_cite = False
     for line in markdown.splitlines():
         stripped = line.strip()
         if stripped == "## References":
             break
-        if stripped.startswith("# "):
+        if stripped.startswith("### "):
             if in_itemize:
                 parts.append("\\end{itemize}")
                 in_itemize = False
-            parts.append(f"\\section{{{latex_escape(stripped[2:])}}}")
+            heading = stripped[4:].strip()
+            parts.append(f"\\subsubsection{{{latex_escape(heading)}}}")
         elif stripped.startswith("## "):
             if in_itemize:
                 parts.append("\\end{itemize}")
                 in_itemize = False
-            parts.append(f"\\subsection{{{latex_escape(stripped[3:])}}}")
+            heading = stripped[3:].strip()
+            norm = heading.lower()
+            if norm == "abstract":
+                parts.append("\\section*{Abstract}")
+            elif norm in _TOP_LEVEL_HEADINGS:
+                parts.append(f"\\section{{{latex_escape(heading)}}}")
+            else:
+                parts.append(f"\\subsection{{{latex_escape(heading)}}}")
+        elif stripped.startswith("# "):
+            if in_itemize:
+                parts.append("\\end{itemize}")
+                in_itemize = False
+            heading = stripped[2:].strip()
+            if heading.lower() == "abstract":
+                parts.append("\\section*{Abstract}")
+            else:
+                parts.append(f"\\section{{{latex_escape(heading)}}}")
         elif stripped.startswith("- "):
             if not in_itemize:
                 parts.append("\\begin{itemize}")
                 in_itemize = True
-            parts.append(f"\\item {latex_escape(stripped[2:])}")
+            rendered, cited = _render_inline_tex(
+                stripped[2:], cite_map=cite_map, reference_keys=reference_keys
+            )
+            body_has_cite = body_has_cite or cited
+            parts.append(f"\\item {rendered}")
         elif stripped.startswith("|"):
             if in_itemize:
                 parts.append("\\end{itemize}")
@@ -145,10 +291,14 @@ def _markdown_parts(markdown: str) -> list[str]:
             if in_itemize:
                 parts.append("\\end{itemize}")
                 in_itemize = False
-            parts.append(latex_escape(stripped))
+            rendered, cited = _render_inline_tex(
+                stripped, cite_map=cite_map, reference_keys=reference_keys
+            )
+            body_has_cite = body_has_cite or cited
+            parts.append(rendered)
     if in_itemize:
         parts.append("\\end{itemize}")
-    return parts
+    return parts, body_has_cite
 
 
 def _append_table_and_figure(
@@ -159,6 +309,7 @@ def _append_table_and_figure(
     *,
     extra_figures: list[dict[str, Any]] | None = None,
     extra_tables: list[dict[str, Any]] | None = None,
+    twocolumn: bool = False,
 ) -> None:
     ref_items: list[str] = []
     if table_rows:
@@ -179,7 +330,7 @@ def _append_table_and_figure(
         )
     if table_rows:
         caption = (table or {}).get("caption", "Data table")
-        parts.append(_table_environment(table_rows, caption, label="tab:main"))
+        parts.append(_table_environment(table_rows, caption, label="tab:main", twocolumn=twocolumn))
     for item in extra_tables or []:
         rows = item.get("rows") or []
         if not rows:
@@ -189,6 +340,7 @@ def _append_table_and_figure(
                 rows,
                 item.get("caption", item.get("id", "Table")),
                 label=item.get("label"),
+                twocolumn=twocolumn,
             )
         )
     if figure:
@@ -267,8 +419,17 @@ def _append_declarations(parts: list[str], declarations: dict[str, Any] | None) 
     parts.append("\\end{itemize}")
 
 
-def _append_citations(parts: list[str], reference_keys: list[str] | None) -> None:
+def _append_citations(
+    parts: list[str],
+    reference_keys: list[str] | None,
+    *,
+    body_has_cite: bool = False,
+) -> None:
     keys = reference_keys or []
+    if body_has_cite:
+        if keys:
+            parts.append("\\nocite{" + ",".join(keys) + "}")
+        return
     if keys:
         parts.extend(["\\section{Evidence sources}", "\\cite{" + ",".join(keys) + "}"])
     else:
@@ -287,6 +448,7 @@ def render_conference_tex(
     table_rows: list[dict[str, Any]] | None = None,
     references: bool = True,
     reference_keys: list[str] | None = None,
+    cite_map: dict[str, str] | None = None,
     authors: list[dict[str, Any]] | None = None,
     keywords: list[str] | None = None,
     declarations: dict[str, Any] | None = None,
@@ -294,6 +456,7 @@ def render_conference_tex(
     """Render the pipeline manuscript using the selected conference venue preset."""
 
     preset = resolve_conference_venue(venue)
+    twocolumn = "twocolumn" in preset["documentclass"]
     parts = [
         preset["comment"],
         preset["documentclass"],
@@ -310,12 +473,23 @@ def render_conference_tex(
     if keywords:
         keyword_text = ", ".join(latex_escape(str(item)) for item in keywords)
         parts.append(f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par")
-    parts.extend(_markdown_parts(markdown))
-    _append_table_and_figure(parts, figure, table, table_rows, extra_figures=extra_figures, extra_tables=extra_tables)
+    body_parts, body_has_cite = _markdown_parts(
+        markdown, cite_map=cite_map, reference_keys=reference_keys
+    )
+    parts.extend(body_parts)
+    _append_table_and_figure(
+        parts,
+        figure,
+        table,
+        table_rows,
+        extra_figures=extra_figures,
+        extra_tables=extra_tables,
+        twocolumn=twocolumn,
+    )
     if declarations:
         _append_declarations(parts, declarations)
     if references:
-        _append_citations(parts, reference_keys)
+        _append_citations(parts, reference_keys, body_has_cite=body_has_cite)
         parts.extend([f"\\bibliographystyle{{{preset['bibstyle']}}}", "\\bibliography{references}"])
     parts.append("\\end{document}")
     return "\n".join(parts) + "\n"
@@ -338,12 +512,14 @@ def render_journal_tex(
     quality: dict[str, Any] | None = None,
     prisma: dict[str, Any] | None = None,
     reference_keys: list[str] | None = None,
+    cite_map: dict[str, str] | None = None,
     authors: list[dict[str, Any]] | None = None,
     declarations: dict[str, Any] | None = None,
 ) -> str:
     """Render a journal manuscript using the selected journal venue preset."""
 
     preset = resolve_journal_venue(venue)
+    twocolumn = "twocolumn" in preset["documentclass"]
     keyword_text = ", ".join(latex_escape(str(item)) for item in (keywords or ["systematic review", "metadata"]))
     parts = [preset["comment"], preset["documentclass"]]
     if preset["geometry"]:
@@ -371,7 +547,10 @@ def render_journal_tex(
             f"\\begin{{abstract}}\n{latex_escape(abstract)}\n\\end{{abstract}}",
             f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par",
         ])
-    parts.extend(_markdown_parts(markdown))
+    body_parts, body_has_cite = _markdown_parts(
+        markdown, cite_map=cite_map, reference_keys=reference_keys
+    )
+    parts.extend(body_parts)
     if prisma is not None:
         parts.extend([
             "\\section{PRISMA review flow}",
@@ -401,10 +580,18 @@ def render_journal_tex(
             f"Passed: {latex_escape(str(bool(quality.get('passed'))))}.",
             "Fulltext methodological appraisal was not performed.",
         ])
-    _append_table_and_figure(parts, figure, table, table_rows, extra_figures=extra_figures, extra_tables=extra_tables)
+    _append_table_and_figure(
+        parts,
+        figure,
+        table,
+        table_rows,
+        extra_figures=extra_figures,
+        extra_tables=extra_tables,
+        twocolumn=twocolumn,
+    )
     _append_declarations(parts, declarations)
     if references:
-        _append_citations(parts, reference_keys)
+        _append_citations(parts, reference_keys, body_has_cite=body_has_cite)
         parts.extend([f"\\bibliographystyle{{{preset['bibstyle']}}}", "\\bibliography{references}"])
     parts.append("\\end{document}")
     return "\n".join(parts) + "\n"

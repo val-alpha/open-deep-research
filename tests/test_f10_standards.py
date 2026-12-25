@@ -323,3 +323,40 @@ def test_pipeline_paper_cross_references_and_supplementary_package(tmp_path: Pat
     assert any(p.suffix == ".csv" for p in supp.iterdir())
     readme = (supp / "README_REPRODUCE.md").read_text(encoding="utf-8")
     assert "\u2014" not in readme
+
+
+def test_tex_renderer_fixes_markdown_leaks_and_wide_tables() -> None:
+    md = (
+        "## Abstract\n\n"
+        "Summary citing [title:val-alpha/ontology-mcp github repository].\n\n"
+        "## Introduction\n\n"
+        "The agent acts as *the brain* with stats in \\ref{tab:table_summary} and \\ref{fig:figure_histogram}.\n\n"
+        "## Methodology\n\n"
+        "### Study design\n\n"
+        "Details here.\n"
+    )
+    tex = render_conference_tex(
+        md,
+        title="Leak Fix Test",
+        venue="ieee",
+        table_rows=[
+            {"group": "src", "count": 10, "mean": 6228.244898, "std": 9073.175093},
+        ],
+        reference_keys=["val_alpha_ontology_mcp"],
+        cite_map={"title:val-alpha/ontology-mcp github repository": "val_alpha_ontology_mcp"},
+    )
+    assert "### " not in tex
+    assert "\\subsubsection{Study design}" in tex
+    assert "\\section*{Abstract}" in tex
+    assert "\\section{Introduction}" in tex
+    assert "\\ref{tab:table_summary}" in tex
+    assert "\\ref{fig:figure_histogram}" in tex
+    assert "\\textbackslash{}ref" not in tex
+    assert "\\cite{val_alpha_ontology_mcp}" in tex
+    assert "\\textit{the brain}" in tex
+    assert "*the brain*" not in tex
+    assert "\\section{Evidence sources}" not in tex
+    assert "\\begin{table*}[htbp]" in tex
+    assert "\\resizebox{\\textwidth}{!}" in tex
+    assert "6228.24" in tex
+    assert "6228.244898" not in tex

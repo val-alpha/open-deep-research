@@ -442,6 +442,26 @@ class ResearchPipeline:
             extra_tables.append(entry)
         return extra_figures, extra_tables
 
+    def _source_cite_map(self) -> dict[str, str]:
+        from .tools import coerce_source
+
+        sources = self.context.get("sources", [])
+        keys = source_keys(sources)
+        mapping: dict[str, str] = {}
+        for source, bib_key in zip(sources, keys):
+            rec = coerce_source(source)
+            dedup = (rec.dedup_key() or "").strip().lower()
+            if dedup:
+                mapping[dedup] = bib_key
+            title = (rec.title or "").strip().lower()
+            if title:
+                mapping[title] = bib_key
+            if rec.doi:
+                mapping[f"doi:{rec.doi.strip().lower()}"] = bib_key
+            if rec.arxiv_id:
+                mapping[f"arxiv:{rec.arxiv_id.strip().lower()}"] = bib_key
+        return mapping
+
     def _paper_tex(self, markdown: str) -> str:
         assert self.spec is not None
         decl = self.spec.declarations.model_dump()
@@ -461,6 +481,7 @@ class ResearchPipeline:
             table_rows=self.context.get("table_rows", []),
             references=bool(self.context.get("sources")),
             reference_keys=source_keys(self.context.get("sources", [])),
+            cite_map=self._source_cite_map(),
         )
 
     def _journal_tex(self, markdown: str) -> str:
@@ -486,6 +507,7 @@ class ResearchPipeline:
             quality=self.context.get("journal_quality"),
             prisma=self.context.get("prisma_flow"),
             reference_keys=source_keys(self.context.get("sources", [])),
+            cite_map=self._source_cite_map(),
         )
 
     def _assemble(self, stage: str = "S10") -> None:
