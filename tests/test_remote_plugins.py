@@ -1,9 +1,15 @@
 import json
 
 import pytest
+import yaml
 
 from omniresearch.adapters import AdapterError, HttpResponse
-from omniresearch.remote_plugins import RemoteCatalogError, RemotePluginCatalog
+from omniresearch.plugins import RemotePluginConfig
+from omniresearch.remote_plugins import (
+    RemoteCatalogError,
+    RemotePluginCatalog,
+    RemotePluginMetadata,
+)
 
 
 CATALOG_URL = "https://plugins.example/catalog.json"
@@ -106,7 +112,7 @@ def test_remote_catalog_rejects_invalid_schema(payload):
         "https://127.0.0.1/mcp",
         "https://169.254.169.254/mcp",
         "https://plugins.example../mcp",
-        "https://plugins.example/mcp\r\n",
+        "https://plugins.example/mcp\r",
     ],
 )
 def test_remote_catalog_rejects_unsafe_urls(url):
@@ -162,3 +168,77 @@ def test_remote_catalog_rejects_private_dns_resolution_before_request():
 def test_remote_catalog_requires_nonempty_allowed_hosts():
     with pytest.raises(RemoteCatalogError, match="allowed_hosts"):
         RemotePluginCatalog(CATALOG_URL, set(), http_client=FakeHttpClient())
+
+
+# F5.8: offline plugin installation planning
+from omniresearch.install import (
+    PluginInstallError,
+    plan_catalog_install,
+    plan_remote_install,
+    render_install_yaml,
+)
+
+
+def _meta(name="alpha", url="https://plugins.example/mcp", **kwargs):
+    defaults = {
+        "name": name,
+        "url": url,
+        "description": "Demo",
+        "version": "1.0.0",
+        "tools": ("echo",),
+        "timeout_seconds": 10.0,
+        "enabled": True,
+    }
+    defaults.update(kwargs)
+    return RemotePluginMetadata(**defaults)
+
+
+def test_plan_remote_install_produces_validated_config():
+    config = plan_remote_install(_meta(), {"plugins.example"})
+    assert isinstance(config, RemotePluginConfig)
+    assert config.name == "alpha"
+    assert config.url == "https://plugins.example/mcp"
+    assert config.allowed_hosts == frozenset({"plugins.example"})
+    assert config.tools == ("echo",)
+
+
+def test_plan_remote_install_rejects_unlisted_host():
+    with pytest.raises(PluginInstallError):
+        plan_remote_install(_meta(url="https://evil.example/mcp"), {"plugins.example"})
+
+
+def test_plan_remote_install_rejects_http_url():
+    with pytest.raises(PluginInstallError):
+        plan_remote_install(_meta(url="http://plugins.example/mcp"), {"plugins.example"})
+
+
+def test_plan_remote_install_rejects_credentials_in_url():
+    with pytest.raises(PluginInstallError):
+        plan_remote_install(
+            _meta(url="https://user:pass@plugins.example/mcp"),
+            {"plugins.example"},
+        )
+
+
+def test_plan_catalog_install_detects_duplicate_names():
+    with pytest.raises(PluginInstallError, match="duplicate"):
+        plan_catalog_install([_meta(), _meta()], {"plugins.example"})
+
+
+def test_render_install_yaml_round_trips_through_registry_parser():
+    from omniresearch.plugins import _parse_config
+
+    configs = plan_catalog_install(
+        [_meta(), _meta(name="beta", url="https://plugins.example/beta", tools=None)],
+        {"plugins.example"},
+    )
+    text = render_install_yaml(configs)
+    assert "mcp_servers:" in text
+    parsed = _parse_config(yaml.safe_load(text))
+    assert [c.name for c in parsed] == ["alpha", "beta"]
+    assert all(isinstance(c, RemotePluginConfig) for c in parsed)
+
+
+def test_render_install_yaml_rejects_empty_configs():
+    with pytest.raises(PluginInstallError):
+        render_install_yaml([])

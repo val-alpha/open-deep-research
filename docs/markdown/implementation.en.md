@@ -128,6 +128,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Offline tests cover proxy opener construction, injected `opener` taking priority over `proxies`, and forwarding `proxies` to the internal HTTP client.
 - Live verification through a proxy remains `not verified` because no live proxy or endpoint is available.
 
+## F5.8 Offline plugin installation planning
+
+- `install.py` provides `plan_remote_install`, `plan_catalog_install`, and `render_install_yaml`. The module turns validated catalog metadata into registry-ready `RemotePluginConfig` objects and a renderable YAML document, with no network access and no plugin code execution.
+- `plan_remote_install` revalidates the plugin URL against normalized `allowed_hosts` through `_validate_url`, then validates the result again through `_parse_config` so the produced configuration is accepted by the registry parser. Validation failures raise `PluginInstallError`.
+- `plan_catalog_install` plans every catalog entry and fails closed on duplicate plugin names.
+- `render_install_yaml` rejects empty lists, checks types and duplicates, rejects non-finite floats, and renders configuration with `yaml.safe_dump`. YAML round-trip is verified through the registry parser in tests.
+- Writing installation files to disk is an explicit caller action and is not part of this increment.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

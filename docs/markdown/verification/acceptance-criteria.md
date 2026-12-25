@@ -221,6 +221,17 @@ Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pin
 
 `HttpClient` dan `RemoteMcpClient` mendukung `proxies` untuk egress proxy. Verifikasi live melewati proxy tetap `not verified`. Suite lengkap dijalankan dan lulus (236 tes).
 
+## Pembaruan verifikasi F5.8
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.8 | `python -m pytest tests/test_remote_plugins.py -q` | 33 passed |
+| Suite lengkap | `python -m pytest -q` | 243 collected, exit=0 |
+| Round-trip YAML | `test_render_install_yaml_round_trips_through_registry_parser` | Konfigurasi diterima `_parse_config` |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+`install.py` menyediakan perencanaan instalasi offline tanpa akses jaringan dan tanpa eksekusi kode plugin. Penulisan file ke disk bukan bagian increment ini dan verifikasi live tetap `not verified`.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

@@ -114,6 +114,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Tes offline mencakup pembangunan opener proxy, prioritas `opener` diinject di atas `proxies`, dan penerusan `proxies` ke klien HTTP internal.
 - Verifikasi live melewati proxy tetap `not verified` karena tidak ada proxy atau endpoint live yang tersedia.
 
+## F5.8 Perencanaan instalasi plugin offline
+
+- `install.py` menyediakan `plan_remote_install`, `plan_catalog_install`, dan `render_install_yaml`. Modul ini mengubah metadata katalog tervalidasi menjadi `RemotePluginConfig` yang siap registry dan dokumen YAML yang dapat dirender, tanpa akses jaringan dan tanpa mengeksekusi kode plugin.
+- `plan_remote_install` memvalidasi ulang URL plugin terhadap `allowed_hosts` yang dinormalisasi melalui `_validate_url`, lalu memvalidasi hasilnya kembali melalui `_parse_config` agar konfigurasi yang dihasilkan diterima parser registry. Kegagalan validasi menghasilkan `PluginInstallError`.
+- `plan_catalog_install` merencanakan seluruh entri katalog dan gagal tertutup pada nama plugin duplikat.
+- `render_install_yaml` menolak daftar kosong, memeriksa tipe dan duplikat, menolak nilai float non-finite, dan merender konfigurasi dengan `yaml.safe_dump`. Round-trip YAML diverifikasi melalui parser registry pada tes.
+- Penulisan file instalasi ke disk adalah aksi eksplisit pemanggil dan bukan bagian dari increment ini.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

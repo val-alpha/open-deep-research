@@ -221,6 +221,17 @@ Remote plugins do not yet support live verification, GET, sessions, or OAuth. DN
 
 `HttpClient` and `RemoteMcpClient` support `proxies` for egress proxy. Live verification through a proxy remains `not verified`. The full suite was run and passed (236 tests).
 
+## F5.8 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.8 tests | `python -m pytest tests/test_remote_plugins.py -q` | 33 passed |
+| Full suite | `python -m pytest -q` | 243 collected, exit=0 |
+| YAML round-trip | `test_render_install_yaml_round_trips_through_registry_parser` | Config accepted by `_parse_config` |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+`install.py` provides offline installation planning without network access and without plugin code execution. Writing files to disk is not part of this increment and live verification remains `not verified`.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
