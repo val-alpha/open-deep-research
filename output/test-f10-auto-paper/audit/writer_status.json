@@ -3,7 +3,7 @@
     "abstract": "llm",
     "intro": "llm",
     "related_work": "llm",
-    "method": "fallback: LlmWriterError",
+    "method": "llm",
     "results": "llm",
     "discussion": "llm",
     "conclusion": "llm"
@@ -28,9 +28,9 @@
       "model": "claude-haiku-5-5"
     },
     "method": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503",
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
       "model": "claude-haiku-5-5"
     },
     "results": {
