@@ -142,6 +142,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The function executes no plugin and performs no network access. The written file can be read back by the PluginRegistry `_parse_config` (verified in a round-trip test).
 - Live verification against a remote catalog and execution of the written plugin remain `not verified`.
 
+## F5.10 Plugin installation CLI from a catalog snapshot
+
+- New module `omniresearch/install_cli.py` provides a separate `omni-install` entry point, decoupled from the report CLI. It loads a local JSON catalog snapshot (no network fetch), plans the installation through `plan_catalog_install`, and writes `mcp_servers.yaml` through `write_install_yaml`.
+- Arguments: `--catalog` (snapshot JSON path), `--output-dir` (an existing directory), `--allowed-hosts` (comma-separated allowlist, required), and `--overwrite` (optional). Fail-closed errors exit with code 2.
+- The snapshot is validated: the `{"plugins": [...]}` schema is required, and non-object entries or invalid fields are rejected. The written file can be read back by PluginRegistry through `_parse_config` (verified in tests).
+- Remote catalog fetching and live verification remain `not verified`; this CLI only accepts local snapshots.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

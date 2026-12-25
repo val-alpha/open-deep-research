@@ -128,6 +128,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Fungsi tidak mengeksekusi plugin dan tidak melakukan akses jaringan. File yang dihasilkan dapat dibaca kembali oleh `_parse_config` PluginRegistry (diverifikasi pada tes round-trip).
 - Verifikasi live dengan katalog jarak jauh dan eksekusi plugin yang ditulis tetap `not verified`.
 
+## F5.10 CLI instalasi plugin dari snapshot katalog
+
+- Modul baru `omniresearch/install_cli.py` menyediakan entry point `omni-install` yang terpisah dari CLI report. Ia memuat snapshot katalog JSON lokal (bukan fetch jaringan), merencanakan instalasi melalui `plan_catalog_install`, dan menulis `mcp_servers.yaml` melalui `write_install_yaml`.
+- Argumen: `--catalog` (path snapshot JSON), `--output-dir` (direktori yang sudah ada), `--allowed-hosts` (allowlist dipisah koma, wajib), dan `--overwrite` (opsional). Error fail-closed keluar dengan kode 2.
+- Snapshot tervalidasi: skema `{"plugins": [...]}` wajib, entri non-objek dan field tidak valid ditolak. File hasil dapat dibaca PluginRegistry melalui `_parse_config` (diverifikasi pada tes).
+- Fetch katalog jarak jauh dan verifikasi live tetap `not verified`; CLI ini hanya menerima snapshot lokal.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

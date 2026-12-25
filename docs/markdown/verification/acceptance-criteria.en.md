@@ -241,6 +241,16 @@ Increment F5.8 adds offline plugin installation planning and fixes the `allowed_
 
 F5.9 adds `write_install_yaml`: atomic write, fail-closed against symlinks and implicit overwrite, no plugin execution. The full suite passed (253 tests). Live catalog verification and plugin execution remain `not verified`.
 
+## F5.10 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.10 tests | `python -m pytest tests/test_install_cli.py tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 108 passed |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+F5.10 adds a plugin installation CLI from a local catalog snapshot with fail-closed validation. The full suite passed (261 tests). Remote catalog fetching and live verification remain `not verified`.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
