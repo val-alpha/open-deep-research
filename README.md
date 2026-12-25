@@ -113,13 +113,16 @@ Hasil demo ditulis ke direktori sementara. CLI demo tidak mengklaim telah mengam
 - **F10.1:** Metadata penulis (`AuthorSpec`: nama, afiliasi, ORCID, *corresponding author*), `keywords`, dan blok `Declarations` (`DeclarationsSpec`: funding, conflict of interest, ethics approval, consent, data availability, code availability) pada `ResearchSpec`, `render_conference_tex()`, dan `render_journal_tex()`. Mode `journal` selalu menampilkan `\section{Declarations}` dengan default `Not applicable.` bila kosong.
 - **F10.2:** Injeksi ringkasan `analysis/metrics.json` dan label `fig:*`/`tab:*` ke `LlmSectionWriter`, *numeric guard* untuk menolak angka yang tidak cocok dengan metrik/sumber, sanitasi error non-rahasia ke `audit/writer_status.json`, section `related_work` pada `default_academic_sections(mode="paper")`, serta sub-bagian `## Reproducibility` dan `## Limitations`.
 - **F10.3:** Preset venue LaTeX (`default`, `ieee`, `acm` untuk `paper`; `elsarticle`, `springer`, `generic` untuk `journal`), diagram alur PRISMA visual (`figures/prisma_flow.svg/.pdf`), serta checklist opsional `STROBE` dan `CONSORT`.
-- **F10.4:** Cross-reference `ef{tab:...}` dan `ef{fig:...}` untuk seluruh tabel `booktabs` dan grafik yang dihasilkan, serta paket `export/supplementary/` (`dataset_snapshot.json`, `metrics.json`, skrip reproduksi gambar, tabel CSV, dan `README_REPRODUCE.md`).
+- **F10.4:** Cross-reference `
+ef{tab:...}` dan `
+ef{fig:...}` untuk seluruh tabel `booktabs` dan grafik yang dihasilkan, serta paket `export/supplementary/` (`dataset_snapshot.json`, `metrics.json`, skrip reproduksi gambar, tabel CSV, dan `README_REPRODUCE.md`).
 
 ## Dokumentasi
 
 - `docs/markdown/plans/PLAN-gabungan-v0-v1.md`: rencana gabungan berbahasa Indonesia.
 - `docs/markdown/plans/PLAN-gabungan-v0-v1.en.md`: versi bahasa Inggris.
 - `docs/markdown/plans/ROADMAP-F10.md` dan `docs/markdown/plans/ROADMAP-F10.en.md`: roadmap dan status F10 standar publikasi.
+- `docs/markdown/plans/ROADMAP-F11.md` dan `docs/markdown/plans/ROADMAP-F11.en.md`: TODO poles tipografi, layout PDF, dan kedalaman riset.
 - `docs/markdown/implementation.md`: tahap pipeline, identifier, dan batas MVP.
 - `docs/markdown/verification/`: hasil verifikasi akses dan penerimaan.
 - `docs/pdf/plans/`: PDF plan dan blueprint.

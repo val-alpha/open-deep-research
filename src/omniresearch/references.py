@@ -57,7 +57,7 @@ def sources_to_bib(values: Iterable[SourceRecord | dict[str, Any]]) -> str:
             ])
         if source.url:
             fields.append(f"  url = {{{latex_escape(source.url)}}}")
-        note = f"Verified: {source.verified}; License: {source.license or 'not recorded'}"
-        fields.append(f"  note = {{{latex_escape(note)}}}")
+        if source.license:
+            fields.append(f"  note = {{{latex_escape(f'License: {source.license}')}}}")
         entries.append(f"@{entry_type}{{{key},\n" + ",\n".join(fields) + "\n}")
     return "\n\n".join(entries) + ("\n" if entries else "")

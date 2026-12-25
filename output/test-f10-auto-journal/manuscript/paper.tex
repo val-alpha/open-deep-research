@@ -3,6 +3,8 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{placeins}
+\sloppy
 \begin{document}
 \title{val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \author{Val Alpha (Val Labs, Corresponding author)}
@@ -12,11 +14,6 @@
 Metadata-based systematic review of val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases. Fulltext eligibility assessment was not performed.
 \end{abstract}
 \noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
-\section*{Abstract}
-
-This manuscript examines val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases using 1 verified source record(s). All claims remain bounded to retrieved evidence and recorded analysis artifacts.
-
-
 \section{Introduction}
 
 Topic: val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases
@@ -77,7 +74,7 @@ Fulltext methodological appraisal was not performed.
 \centering
 \caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:main}
-\resizebox{\columnwidth}{!}{%
+\sbox0{%
 \begin{tabular}{lllll}
 \toprule
 group & file & bytes & kb & extension \\
@@ -132,14 +129,14 @@ tests & tests/test\_source\_redaction.py & 3101 & 3.03 & .py \\
 tests & tests/test\_validation.py & 4736 & 4.62 & .py \\
 tests & tests/test\_validation\_mysql.py & 3213 & 3.14 & .py \\
 \bottomrule
-\end{tabular}
-}
+\end{tabular}}
+\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
 \begin{table}[htbp]
 \centering
 \caption{Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:table_summary}
-\resizebox{\columnwidth}{!}{%
+\sbox0{%
 \begin{tabular}{llllllll}
 \toprule
 column & count & mean & median & std & iqr & min & max \\
@@ -147,28 +144,28 @@ column & count & mean & median & std & iqr & min & max \\
 bytes & 49 & 6228.24 & 3232 & 9073.18 & 5200 & 77 & 52436 \\
 kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \bottomrule
-\end{tabular}
-}
+\end{tabular}}
+\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
 \begin{table}[htbp]
 \centering
 \caption{Numeric correlations for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:table_correlations}
-\resizebox{\columnwidth}{!}{%
+\sbox0{%
 \begin{tabular}{lll}
 \toprule
 pair & n & pearson\_r \\
 \midrule
 bytes vs kb & 49 & 1 \\
 \bottomrule
-\end{tabular}
-}
+\end{tabular}}
+\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
 \begin{table}[htbp]
 \centering
 \caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{tab:table_groups}
-\resizebox{\columnwidth}{!}{%
+\sbox0{%
 \begin{tabular}{lllll}
 \toprule
 group\_column & group & count & mean\_bytes & mean\_kb \\
@@ -183,8 +180,8 @@ group & skills & 7 & 3229.29 & 3.15 \\
 group & src & 10 & 9083.60 & 8.87 \\
 group & tests & 10 & 4243.40 & 4.14 \\
 \bottomrule
-\end{tabular}
-}
+\end{tabular}}
+\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
 \begin{figure}[htbp]
 \centering
@@ -216,6 +213,8 @@ group & tests & 10 & 4243.40 & 4.14 \\
 \caption{Relationship between bytes and kb}
 \label{fig:figure_scatter}
 \end{figure}
+\FloatBarrier
+\begin{samepage}
 \section{Declarations}
 \begin{itemize}
 \item \textbf{Funding:} Self-funded by Val Labs.
@@ -225,6 +224,7 @@ group & tests & 10 & 4243.40 & 4.14 \\
 \item \textbf{Data availability:} Repository snapshot and derived CSV tables are included in export/supplementary/.
 \item \textbf{Code availability:} https://github.com/val-alpha/ontology-mcp
 \end{itemize}
+\end{samepage}
 \section{Evidence sources}
 \cite{val_alpha_ontology_mcp_GitHub_Repository}
 \bibliographystyle{plain}

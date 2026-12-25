@@ -1,0 +1,18 @@
+# Roadmap F11: TODO Poles Tipografi, Tata Letak PDF, & Kedalaman Riset
+
+Dokumen ini mencatat seluruh temuan audit visual pada `output/test-f10-auto-paper/export/paper.pdf` dan `output/test-f10-auto-journal/export/paper.pdf` (commit `c46400f`, 26 Desember 2026) sebagai daftar TODO terstruktur agar tidak ada yang terlewat.
+
+## Sudah Dikerjakan (Selesai pada F11)
+- [x] **F11.1 Skala tabel *shrink-only*:** Ganti `\resizebox{\columnwidth}{!}` di `src/omniresearch/templates.py` dengan `\sbox0{...}\ifdim\wd0>...` agar tabel kecil (seperti `Table 3`) tidak membesar raksasa, sementara tabel lebar tetap muat di margin.
+- [x] **F11.2 Hapus duplikasi `Abstract` di mode jurnal:** Tambahkan `skip_abstract=True` di `_markdown_parts()` saat dipanggil dari `render_journal_tex()` sehingga `Abstract` hanya muncul satu kali di frontmatter jurnal.
+- [x] **F11.3 Hierarki subheading & cegah `Declarations` terbelah:** Promosikan `###` ke `\subsection` bila belum ada `##` di bawah `\section` aktif (`3.1`, bukan `3.0.1`), lalu tambahkan `\usepackage{placeins}` + `\FloatBarrier` sebelum `\section{Declarations}` dan sebelum `References` (plus `\begin{samepage}`/`\nopagebreak`) agar float tidak membelah blok deklarasi.
+- [x] **F11.4 Pematahan baris path panjang & pembersihan catatan internal BibTeX:** Tambahkan `\sloppy` di preamble LaTeX agar path panjang seperti `spec/research_spec.json` tidak meluap margin kanan, dan hapus teks internal `Verified: True; License: not recorded` dari field `note` BibTeX (`src/omniresearch/references.py`).
+
+## Berikutnya (Terencana / Belum Dikerjakan)
+- [ ] **F11.5 Filter korelasi trivial & duplikasi grafik:** Hindari memplot `Figure 1` yang identik dengan `figure_trend`, serta beri guard agar korelasi derivatif trivial (mis. `bytes vs kb`, `r = 1.0`) tidak menjadi `Table 3` / `Figure 5` utama.
+- [ ] **F11.6 Pengayaan kedalaman akademik & sitasi:**
+  - Ambil minimal 5-10 sumber eksternal terverifikasi (Crossref/OpenAlex/arXiv) untuk menggantikan basis sumber tunggal (`n = 1`).
+  - Jalankan ulang `output/test-f10-auto-journal/` saat gateway LLM stabil agar 6/6 section ditulis live (tanpa fallback deterministik dan tanpa duplikasi `Limitations`).
+  - Hubungkan evaluator *fulltext eligibility* (`src/omniresearch/eval.py`) ke alur PRISMA jurnal.
+  - Tambahkan paritas blok `Declarations` dan ORCID ke ekspor DOCX jurnal.
+  - Evaluasi opsi kelas LaTeX resmi penerbit (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`) bila paket tersedia di lingkungan kompilasi.

@@ -214,7 +214,7 @@ def _table_environment(
     if label:
         lines.append(f"\\label{{{label}}}")
     lines.extend([
-        f"\\resizebox{{{fit_width}}}{{!}}{{%",
+        "\\sbox0{%",
         "\\begin{tabular}{" + "l" * len(headers) + "}",
         "\\toprule",
         " & ".join(latex_escape(str(header)) for header in headers) + separator,
@@ -224,7 +224,12 @@ def _table_environment(
         lines.append(
             " & ".join(latex_escape(_format_cell(row.get(header, ""))) for header in headers) + separator
         )
-    lines.extend(["\\bottomrule", "\\end{tabular}", "}", f"\\end{{{env}}}"])
+    lines.extend([
+        "\\bottomrule",
+        "\\end{tabular}}",
+        f"\\ifdim\\wd0>{fit_width}\\resizebox{{{fit_width}}}{{!}}{{\\usebox0}}\\else\\usebox0\\fi",
+        f"\\end{{{env}}}",
+    ])
     return "\n".join(lines)
 
 
@@ -233,20 +238,26 @@ def _markdown_parts(
     *,
     cite_map: dict[str, str] | None = None,
     reference_keys: list[str] | None = None,
+    skip_abstract: bool = False,
 ) -> tuple[list[str], bool]:
     parts: list[str] = []
     in_itemize = False
     body_has_cite = False
+    seen_subsection = False
+    skipping_abstract = False
     for line in markdown.splitlines():
         stripped = line.strip()
         if stripped == "## References":
             break
         if stripped.startswith("### "):
+            if skipping_abstract:
+                continue
             if in_itemize:
                 parts.append("\\end{itemize}")
                 in_itemize = False
             heading = stripped[4:].strip()
-            parts.append(f"\\subsubsection{{{latex_escape(heading)}}}")
+            cmd = "\\subsubsection" if seen_subsection else "\\subsection"
+            parts.append(f"{cmd}{{{latex_escape(heading)}}}")
         elif stripped.startswith("## "):
             if in_itemize:
                 parts.append("\\end{itemize}")
@@ -254,10 +265,17 @@ def _markdown_parts(
             heading = stripped[3:].strip()
             norm = heading.lower()
             if norm == "abstract":
-                parts.append("\\section*{Abstract}")
+                skipping_abstract = skip_abstract
+                seen_subsection = False
+                if not skip_abstract:
+                    parts.append("\\section*{Abstract}")
             elif norm in _TOP_LEVEL_HEADINGS:
+                skipping_abstract = False
+                seen_subsection = False
                 parts.append(f"\\section{{{latex_escape(heading)}}}")
             else:
+                skipping_abstract = False
+                seen_subsection = True
                 parts.append(f"\\subsection{{{latex_escape(heading)}}}")
         elif stripped.startswith("# "):
             if in_itemize:
@@ -265,9 +283,16 @@ def _markdown_parts(
                 in_itemize = False
             heading = stripped[2:].strip()
             if heading.lower() == "abstract":
-                parts.append("\\section*{Abstract}")
+                skipping_abstract = skip_abstract
+                seen_subsection = False
+                if not skip_abstract:
+                    parts.append("\\section*{Abstract}")
             else:
+                skipping_abstract = False
+                seen_subsection = False
                 parts.append(f"\\section{{{latex_escape(heading)}}}")
+        elif skipping_abstract:
+            continue
         elif stripped.startswith("- "):
             if not in_itemize:
                 parts.append("\\begin{itemize}")
@@ -412,11 +437,15 @@ def _append_declarations(parts: list[str], declarations: dict[str, Any] | None) 
         ("Data availability", str(data.get("data_availability") or "").strip() or "Not applicable."),
         ("Code availability", str(data.get("code_availability") or "").strip() or "Not applicable."),
     ]
-    parts.append("\\section{Declarations}")
-    parts.append("\\begin{itemize}")
+    parts.extend([
+        "\\FloatBarrier",
+        "\\begin{samepage}",
+        "\\section{Declarations}",
+        "\\begin{itemize}",
+    ])
     for label, value in items:
         parts.append(f"\\item \\textbf{{{latex_escape(label)}:}} {latex_escape(value)}")
-    parts.append("\\end{itemize}")
+    parts.extend(["\\end{itemize}", "\\end{samepage}"])
 
 
 def _append_citations(
@@ -463,7 +492,9 @@ def render_conference_tex(
         preset["geometry"],
         "\\usepackage{graphicx}",
         "\\usepackage{booktabs}",
+        "\\usepackage{placeins}",
         "\\usepackage{natbib}",
+        "\\sloppy",
         f"\\title{{{latex_escape(title)}}}",
         f"\\author{{{_format_authors_tex(authors)}}}",
         "\\date{}",
@@ -527,6 +558,8 @@ def render_journal_tex(
     parts.extend([
         "\\usepackage{graphicx}",
         "\\usepackage{booktabs}",
+        "\\usepackage{placeins}",
+        "\\sloppy",
         "\\begin{document}",
     ])
     if preset["frontmatter"] == "elsarticle":
@@ -548,7 +581,7 @@ def render_journal_tex(
             f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par",
         ])
     body_parts, body_has_cite = _markdown_parts(
-        markdown, cite_map=cite_map, reference_keys=reference_keys
+        markdown, cite_map=cite_map, reference_keys=reference_keys, skip_abstract=True
     )
     parts.extend(body_parts)
     if prisma is not None:

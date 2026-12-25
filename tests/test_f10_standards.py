@@ -346,7 +346,7 @@ def test_tex_renderer_fixes_markdown_leaks_and_wide_tables() -> None:
         cite_map={"title:val-alpha/ontology-mcp github repository": "val_alpha_ontology_mcp"},
     )
     assert "### " not in tex
-    assert "\\subsubsection{Study design}" in tex
+    assert "\\subsection{Study design}" in tex
     assert "\\section*{Abstract}" in tex
     assert "\\section{Introduction}" in tex
     assert "\\ref{tab:table_summary}" in tex
@@ -357,6 +357,23 @@ def test_tex_renderer_fixes_markdown_leaks_and_wide_tables() -> None:
     assert "*the brain*" not in tex
     assert "\\section{Evidence sources}" not in tex
     assert "\\begin{table*}[htbp]" in tex
-    assert "\\resizebox{\\textwidth}{!}" in tex
+    assert "\\ifdim\\wd0>\\textwidth" in tex
     assert "6228.24" in tex
     assert "6228.244898" not in tex
+
+
+def test_journal_deduplicates_abstract_and_uses_float_barrier() -> None:
+    md = "# Abstract\n\nDuplicate abstract body.\n\n# Introduction\n\nBody text.\n"
+    tex = render_journal_tex(
+        md,
+        title="Journal F11 Test",
+        abstract="Primary frontmatter abstract.",
+        declarations={"funding": "Val Labs"},
+    )
+    assert tex.count("\\begin{abstract}") == 1
+    assert "\\section*{Abstract}" not in tex
+    assert "Duplicate abstract body." not in tex
+    assert "Primary frontmatter abstract." in tex
+    assert "\\usepackage{placeins}" in tex
+    assert "\\FloatBarrier" in tex
+    assert "\\sloppy" in tex
