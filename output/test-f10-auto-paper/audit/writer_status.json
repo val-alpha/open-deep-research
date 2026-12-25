@@ -1,0 +1,48 @@
+{
+  "sections": {
+    "abstract": "llm",
+    "intro": "llm",
+    "related_work": "llm",
+    "method": "llm",
+    "results": "fallback: LlmWriterError",
+    "discussion": "fallback: LlmWriterError",
+    "conclusion": "fallback: LlmWriterError"
+  },
+  "details": {
+    "abstract": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
+    },
+    "intro": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
+    },
+    "related_work": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
+    },
+    "method": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
+    },
+    "results": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "discussion": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "conclusion": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    }
+  }
+}

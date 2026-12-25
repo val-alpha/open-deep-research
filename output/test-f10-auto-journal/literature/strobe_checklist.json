@@ -1,0 +1,36 @@
+{
+  "guideline": "STROBE",
+  "status": "partial",
+  "items": [
+    {
+      "item": "Title and abstract indicate study design and metadata scope",
+      "status": "done",
+      "evidence": "manuscript/paper.md"
+    },
+    {
+      "item": "Background, rationale, and objectives stated",
+      "status": "done",
+      "evidence": "sections/intro.md"
+    },
+    {
+      "item": "Data sources and screening eligibility documented",
+      "status": "done",
+      "evidence": "literature/screening.json"
+    },
+    {
+      "item": "Quantitative variables and metrics recorded",
+      "status": "done",
+      "evidence": "analysis/metrics.json"
+    },
+    {
+      "item": "Limitations and metadata-only bias disclosed",
+      "status": "done",
+      "evidence": "sections/discussion.md"
+    },
+    {
+      "item": "Funding and declarations block present",
+      "status": "done",
+      "evidence": "manuscript/paper.tex"
+    }
+  ]
+}

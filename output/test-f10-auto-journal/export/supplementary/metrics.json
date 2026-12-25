@@ -1,0 +1,254 @@
+{
+  "row_count": 49,
+  "column_count": 5,
+  "primary_numeric_column": "bytes",
+  "primary_group_column": "group",
+  "descriptive": {
+    "bytes": {
+      "count": 49,
+      "missing": 0,
+      "sum": 305184.0,
+      "mean": 6228.244898,
+      "median": 3232.0,
+      "std": 9073.175093,
+      "q1": 1832.0,
+      "q3": 7032.0,
+      "iqr": 5200.0,
+      "min": 77.0,
+      "max": 52436.0
+    },
+    "kb": {
+      "count": 49,
+      "missing": 0,
+      "sum": 298.03,
+      "mean": 6.082245,
+      "median": 3.156,
+      "std": 8.860535,
+      "q1": 1.789,
+      "q3": 6.867,
+      "iqr": 5.078,
+      "min": 0.075,
+      "max": 51.207
+    }
+  },
+  "correlations": {
+    "bytes__kb": 1.0
+  },
+  "group_summaries": {
+    "group": {
+      ".claude-plugin": {
+        "count": 1,
+        "numeric_means": {
+          "bytes": 791.0,
+          "kb": 0.772
+        }
+      },
+      ".github": {
+        "count": 4,
+        "numeric_means": {
+          "bytes": 728.5,
+          "kb": 0.7115
+        }
+      },
+      "docs": {
+        "count": 5,
+        "numeric_means": {
+          "bytes": 17592.0,
+          "kb": 17.1796
+        }
+      },
+      "examples": {
+        "count": 1,
+        "numeric_means": {
+          "bytes": 2739.0,
+          "kb": 2.675
+        }
+      },
+      "root": {
+        "count": 10,
+        "numeric_means": {
+          "bytes": 4353.5,
+          "kb": 4.2514
+        }
+      },
+      "scripts": {
+        "count": 1,
+        "numeric_means": {
+          "bytes": 11370.0,
+          "kb": 11.104
+        }
+      },
+      "skills": {
+        "count": 7,
+        "numeric_means": {
+          "bytes": 3229.285714,
+          "kb": 3.153571
+        }
+      },
+      "src": {
+        "count": 10,
+        "numeric_means": {
+          "bytes": 9083.6,
+          "kb": 8.8707
+        }
+      },
+      "tests": {
+        "count": 10,
+        "numeric_means": {
+          "bytes": 4243.4,
+          "kb": 4.1439
+        }
+      }
+    },
+    "extension": {
+      ".cff": {
+        "count": 1,
+        "numeric_means": {
+          "bytes": 1204.0,
+          "kb": 1.176
+        }
+      },
+      ".json": {
+        "count": 2,
+        "numeric_means": {
+          "bytes": 558.5,
+          "kb": 0.545
+        }
+      },
+      ".md": {
+        "count": 20,
+        "numeric_means": {
+          "bytes": 7044.2,
+          "kb": 6.8791
+        }
+      },
+      ".py": {
+        "count": 22,
+        "numeric_means": {
+          "bytes": 6699.045455,
+          "kb": 6.542045
+        }
+      },
+      ".toml": {
+        "count": 1,
+        "numeric_means": {
+          "bytes": 1266.0,
+          "kb": 1.236
+        }
+      },
+      ".yml": {
+        "count": 1,
+        "numeric_means": {
+          "bytes": 1899.0,
+          "kb": 1.854
+        }
+      },
+      "no_ext": {
+        "count": 2,
+        "numeric_means": {
+          "bytes": 5717.5,
+          "kb": 5.5835
+        }
+      }
+    }
+  },
+  "summary_rows": [
+    {
+      "column": "bytes",
+      "count": 49,
+      "mean": 6228.244898,
+      "median": 3232.0,
+      "std": 9073.175093,
+      "iqr": 5200.0,
+      "min": 77.0,
+      "max": 52436.0
+    },
+    {
+      "column": "kb",
+      "count": 49,
+      "mean": 6.082245,
+      "median": 3.156,
+      "std": 8.860535,
+      "iqr": 5.078,
+      "min": 0.075,
+      "max": 51.207
+    }
+  ],
+  "correlation_rows": [
+    {
+      "pair": "bytes vs kb",
+      "n": 49,
+      "pearson_r": 1.0
+    }
+  ],
+  "group_rows": [
+    {
+      "group_column": "group",
+      "group": ".claude-plugin",
+      "count": 1,
+      "mean_bytes": 791.0,
+      "mean_kb": 0.772
+    },
+    {
+      "group_column": "group",
+      "group": ".github",
+      "count": 4,
+      "mean_bytes": 728.5,
+      "mean_kb": 0.7115
+    },
+    {
+      "group_column": "group",
+      "group": "docs",
+      "count": 5,
+      "mean_bytes": 17592.0,
+      "mean_kb": 17.1796
+    },
+    {
+      "group_column": "group",
+      "group": "examples",
+      "count": 1,
+      "mean_bytes": 2739.0,
+      "mean_kb": 2.675
+    },
+    {
+      "group_column": "group",
+      "group": "root",
+      "count": 10,
+      "mean_bytes": 4353.5,
+      "mean_kb": 4.2514
+    },
+    {
+      "group_column": "group",
+      "group": "scripts",
+      "count": 1,
+      "mean_bytes": 11370.0,
+      "mean_kb": 11.104
+    },
+    {
+      "group_column": "group",
+      "group": "skills",
+      "count": 7,
+      "mean_bytes": 3229.285714,
+      "mean_kb": 3.153571
+    },
+    {
+      "group_column": "group",
+      "group": "src",
+      "count": 10,
+      "mean_bytes": 9083.6,
+      "mean_kb": 8.8707
+    },
+    {
+      "group_column": "group",
+      "group": "tests",
+      "count": 10,
+      "mean_bytes": 4243.4,
+      "mean_kb": 4.1439
+    }
+  ],
+  "count": 49,
+  "sum": 305184.0,
+  "mean": 6228.244898,
+  "min": 77.0,
+  "max": 52436.0
+}

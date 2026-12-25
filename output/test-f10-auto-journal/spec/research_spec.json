@@ -1,0 +1,104 @@
+{
+  "run_id": "test-f10-auto-journal",
+  "mode": "journal",
+  "topic": "val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases",
+  "source_language": "auto",
+  "language": "en",
+  "venue": "springer",
+  "reporting_guideline": "strobe",
+  "quality_threshold": 0.6,
+  "sections": [
+    {
+      "id": "abstract",
+      "title": "Abstract",
+      "word_target": 250,
+      "depends_on": []
+    },
+    {
+      "id": "intro",
+      "title": "Introduction",
+      "word_target": 600,
+      "depends_on": [
+        "abstract"
+      ]
+    },
+    {
+      "id": "method",
+      "title": "Methodology",
+      "word_target": 800,
+      "depends_on": [
+        "intro"
+      ]
+    },
+    {
+      "id": "results",
+      "title": "Results",
+      "word_target": 800,
+      "depends_on": [
+        "method"
+      ]
+    },
+    {
+      "id": "discussion",
+      "title": "Discussion",
+      "word_target": 600,
+      "depends_on": [
+        "results"
+      ]
+    },
+    {
+      "id": "conclusion",
+      "title": "Conclusion",
+      "word_target": 300,
+      "depends_on": [
+        "discussion"
+      ]
+    }
+  ],
+  "required_sources": {
+    "min_papers": 1,
+    "databases": [
+      "openalex",
+      "s2",
+      "arxiv"
+    ]
+  },
+  "rubric": [
+    "novelty",
+    "evidence",
+    "clarity"
+  ],
+  "budget": {
+    "usd_max": 5.0,
+    "tokens_max": 4000000
+  },
+  "authors": [
+    {
+      "name": "Val Alpha",
+      "affiliation": "Val Labs",
+      "orcid": "",
+      "corresponding": true
+    }
+  ],
+  "keywords": [
+    "ontology",
+    "MCP",
+    "text-to-SQL",
+    "business semantics",
+    "reproducible pipeline"
+  ],
+  "declarations": {
+    "funding": "Self-funded by Val Labs.",
+    "conflicts_of_interest": "The author maintains the evaluated open-source repository val-alpha/ontology-mcp.",
+    "ethics_approval": "Not applicable (software metadata and repository analysis only).",
+    "consent": "Not applicable.",
+    "data_availability": "Repository snapshot and derived CSV tables are included in export/supplementary/.",
+    "code_availability": "https://github.com/val-alpha/ontology-mcp"
+  },
+  "gates": [
+    "citation",
+    "numeric",
+    "claim_evidence",
+    "result_fitness"
+  ]
+}

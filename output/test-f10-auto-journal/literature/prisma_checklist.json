@@ -1,0 +1,26 @@
+{
+  "status": "partial",
+  "items": [
+    {
+      "item": "Identification and deduplication recorded",
+      "status": "done",
+      "evidence": "literature/prisma_flow.json"
+    },
+    {
+      "item": "Screening decisions and exclusion reasons recorded",
+      "status": "done",
+      "evidence": "literature/screening.json"
+    },
+    {
+      "item": "Fulltext eligibility assessment",
+      "status": "not_performed",
+      "evidence": "literature/prisma_flow.json"
+    },
+    {
+      "item": "Metadata quality scoring",
+      "status": "done",
+      "evidence": "literature/quality.json",
+      "passed": true
+    }
+  ]
+}

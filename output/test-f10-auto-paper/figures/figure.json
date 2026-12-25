@@ -1,0 +1,9 @@
+{
+  "run_id": "test-f10-auto-paper",
+  "path": "figures/figure.svg",
+  "script_path": "figures/reproduce_figure.py",
+  "data_artifact": "data/values.json",
+  "caption": "Figure for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases",
+  "pdf": "figures/figure.pdf",
+  "png": "figures/figure.png"
+}

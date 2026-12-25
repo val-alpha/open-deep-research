@@ -1,0 +1,42 @@
+{
+  "sections": {
+    "abstract": "fallback: LlmWriterError",
+    "intro": "fallback: LlmWriterError",
+    "method": "fallback: LlmWriterError",
+    "results": "fallback: LlmWriterError",
+    "discussion": "fallback: LlmWriterError",
+    "conclusion": "fallback: LlmWriterError"
+  },
+  "details": {
+    "abstract": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "intro": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "method": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "results": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "discussion": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    },
+    "conclusion": {
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503"
+    }
+  }
+}

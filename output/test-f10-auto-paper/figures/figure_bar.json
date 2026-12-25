@@ -1,0 +1,11 @@
+{
+  "id": "figure_bar",
+  "kind": "bar",
+  "label": "fig:figure_bar",
+  "caption": "Mean bytes by group for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases",
+  "path": "figures/figure_bar.svg",
+  "pdf": "figures/figure_bar.pdf",
+  "png": "figures/figure_bar.png",
+  "script_path": "figures/reproduce_figures.py",
+  "data_artifact": "data/dataset_snapshot.json"
+}

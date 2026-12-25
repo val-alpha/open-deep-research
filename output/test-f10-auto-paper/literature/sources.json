@@ -1,0 +1,27 @@
+[
+  {
+    "title": "val-alpha/ontology-mcp GitHub Repository",
+    "doi": null,
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://github.com/val-alpha/ontology-mcp",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "val-alpha"
+      ],
+      "published": {
+        "year": "2026"
+      },
+      "abstract": "MCP server that builds and serves a business ontology over your SQL databases: terms, validated joins, and catalog-gated text-to-SQL tools for any AI agent. No API keys, no LLM inside; your connected agent is the brain. Repository contains 49 tracked files totaling 305184 bytes primarily in Python. Mean file size is 6228.244898 bytes, median 3232.0 bytes, IQR 5200.0 bytes, max 52436.0 bytes. Groups: {\".claude-plugin\": {\"count\": 1, \"numeric_means\": {\"bytes\": 791.0, \"kb\": 0.772}}, \".github\": {\"count\": 4, \"numeric_means\": {\"bytes\": 728.5, \"kb\": 0.7115}}, \"docs\": {\"count\": 5, \"numeric_means\": {\"bytes\": 17592.0, \"kb\": 17.1796}}, \"examples\": {\"count\": 1, \"numeric_means\": {\"bytes\": 2739.0, \"kb\": 2.675}}, \"root\": {\"count\": 10, \"numeric_means\": {\"bytes\": 4353.5, \"kb\": 4.2514}}, \"scripts\": {\"count\": 1, \"numeric_means\": {\"bytes\": 11370.0, \"kb\": 11.104}}, \"skills\": {\"count\": 7, \"numeric_means\": {\"bytes\": 3229.285714, \"kb\": 3.153571}}, \"src\": {\"count\": 10, \"numeric_means\": {\"bytes\": 9083.6, \"kb\": 8.8707}}, \"tests\": {\"count\": 10, \"numeric_means\": {\"bytes\": 4243.4, \"kb\": 4.1439}}}."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://api.github.com/repos/val-alpha/ontology-mcp",
+      "retrieved_at": "2026-12-25T14:00:00Z",
+      "method": "github_api_live"
+    }
+  }
+]

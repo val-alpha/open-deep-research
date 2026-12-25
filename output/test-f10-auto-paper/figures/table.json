@@ -1,0 +1,5 @@
+{
+  "path": "figures/table.tex",
+  "data_artifact": "data/values.json",
+  "caption": "Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases"
+}
