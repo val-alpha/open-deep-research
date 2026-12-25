@@ -203,6 +203,7 @@ function FigurePanel({ runs }: { runs: Run[] }) {
   const figureRun = runs.find((run) => run.status === 'done');
   const [svg, setSvg] = useState<string | null>(null);
   const [meta, setMeta] = useState<string | null>(null);
+  const [table, setTable] = useState<{ headers: string[]; rows: string[][] } | null>(null);
 
   useEffect(() => {
     if (!figureRun) return;
@@ -219,6 +220,16 @@ function FigurePanel({ runs }: { runs: Run[] }) {
         if (!cancelled && text && text.includes('<svg')) setSvg(text);
       })
       .catch(() => undefined);
+    fetch(`/api/runs/${figureRun.id}/figure/table-csv`)
+      .then((response) => (response.ok ? response.text() : null))
+      .then((text: string | null) => {
+        if (cancelled || !text || !text.trim()) return;
+        const lines = text.trim().split(/\r?\n/);
+        if (lines.length < 2) return;
+        const splitRow = (line: string) => line.split(',').map((cell) => cell.trim());
+        setTable({ headers: splitRow(lines[0]), rows: lines.slice(1).map(splitRow) });
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -230,7 +241,17 @@ function FigurePanel({ runs }: { runs: Run[] }) {
         <h3>Figure dari run</h3>
         <div className="figure-frame" dangerouslySetInnerHTML={{ __html: svg }} />
         {meta && <p className="muted">{meta}</p>}
-        <p className="muted">SVG dari artefak run {figureRun?.id}. Ukuran asli dipertahankan.</p>
+        {table && (
+          <table className="data-table">
+            <thead><tr>{table.headers.map((header) => <th key={header}>{header}</th>)}</tr></thead>
+            <tbody>
+              {table.rows.map((row, index) => (
+                <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex} data-label={table.headers[cellIndex]}>{cell}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="muted">SVG dan tabel dari artefak run {figureRun?.id}. Ukuran asli dipertahankan.</p>
       </>
     );
   }

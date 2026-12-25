@@ -444,6 +444,18 @@ F4d menghubungkan panel Detail run ke gates, quality, dan biaya aktual dari file
 | Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## Pembaruan verifikasi F4f
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes web lengkap | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 23 passed, exit=0 |
+| Tabel endpoint tes | table-json, table-csv, table-md pada `test_run_figure_endpoint` | Caption diteruskan, content type CSV/Markdown benar, kunci tak dikenal 404 |
+| End-to-end tabel nyata | Backend `--runs-dir`, `GET /api/runs/demo-journal/figure/table-csv` | Isi CSV `index,value` baris 1..3; table-json 200 application/json; table-md Markdown; figure json caption tetap benar |
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (33.90 kB JS) |
+| Suite penuh | `python -m pytest` | 342 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

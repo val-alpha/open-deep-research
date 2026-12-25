@@ -25,7 +25,19 @@ FIGURE_FILES = {
     "png": "figures/figure.png",
     "json": "figures/figure.json",
 }
-CONTENT_TYPES = {"svg": "image/svg+xml", "png": "image/png", "json": "application/json; charset=utf-8"}
+TABLE_FILES = {
+    "table-csv": "figures/table.csv",
+    "table-json": "figures/table.json",
+    "table-md": "figures/table.md",
+}
+CONTENT_TYPES = {
+    "svg": "image/svg+xml",
+    "png": "image/png",
+    "json": "application/json; charset=utf-8",
+    "table-csv": "text/csv; charset=utf-8",
+    "table-json": "application/json; charset=utf-8",
+    "table-md": "text/markdown; charset=utf-8",
+}
 DETAIL_FILES = {
     "gates": "audit/gates.json",
     "quality": "literature/quality.json",
@@ -149,16 +161,18 @@ def run_detail(root: Path, run_id: str) -> dict[str, Any] | None:
 def read_run_file(root: Path, run_id: str, relative: str) -> tuple[bytes, str] | None:
     """Read one allowlisted file from a run directory, fail-closed.
 
-    Only paths in FIGURE_FILES are served; the resolved path must stay
-    inside the run directory. Returns (bytes, content_type) or None.
+    Only paths in FIGURE_FILES and TABLE_FILES are served; the resolved
+    path must stay inside the run directory. Returns
+    (bytes, content_type) or None.
     """
 
-    if relative not in FIGURE_FILES:
+    allowed = FIGURE_FILES | TABLE_FILES
+    if relative not in allowed:
         return None
     run_dir = _run_dir(root, run_id)
     if run_dir is None:
         return None
-    target = (run_dir / FIGURE_FILES[relative]).resolve()
+    target = (run_dir / allowed[relative]).resolve()
     if run_dir not in target.parents:
         return None
     try:

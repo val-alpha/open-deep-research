@@ -332,6 +332,9 @@ def test_run_figure_endpoint(tmp_path):
     (figures / "figure.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'></svg>", encoding="utf-8")
     (figures / "figure.json").write_text('{"caption": "Uji figure"}', encoding="utf-8")
     (figures / "figure.png").write_bytes(b"\x89PNG\r\n\x1a\nfake")
+    (figures / "table.csv").write_text("index,value\r\n1,1\r\n2,2\r\n", encoding="utf-8")
+    (figures / "table.json").write_text('{"caption": "Uji tabel"}', encoding="utf-8")
+    (figures / "table.md").write_text("| index | value |\n| --- | --- |\n| 1 | 1 |\n", encoding="utf-8")
 
     srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -359,6 +362,26 @@ def test_run_figure_endpoint(tmp_path):
         assert response.status == 200
         assert response.getheader("Content-Type") == "image/png"
         assert body.startswith(b"\x89PNG")
+
+        status, data = get(base, "/api/runs/demo-fig/figure/table-json")
+        assert status == 200
+        assert data["caption"] == "Uji tabel"
+
+        conn = HTTPConnection(f"{host}:{port}", timeout=5)
+        conn.request("GET", "/api/runs/demo-fig/figure/table-csv")
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        assert response.status == 200
+        assert response.getheader("Content-Type") == "text/csv; charset=utf-8"
+        assert body.startswith(b"index,value")
+
+        import urllib.request as _urllib
+
+        with _urllib.urlopen(base + "/api/runs/demo-fig/figure/table-md", timeout=5) as response:
+            assert response.status == 200
+            assert response.getheader("Content-Type") == "text/markdown; charset=utf-8"
+            assert b"| index | value |" in response.read()
 
         status, _ = get(base, "/api/runs/demo-fig/figure/txt")
         assert status == 404

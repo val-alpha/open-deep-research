@@ -240,6 +240,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `GraphPanel` mengambil endpoint graph untuk run selesai (atau run pertama) dan merender SVG deterministik dengan node dan edge aktual, lengkap dengan ringkasan jumlah section, sumber, dan edge. Tanpa backend, panel kembali ke graph demo.
 - Tes baru di `tests/test_web_server.py`: graph lengkap dengan 2 section dan 2 sumber (edge `depends_on` dan source ke topic), run minimal tanpa spesifikasi menghasilkan hanya node topic, dan 404 untuk run tidak dikenal.
 
+## F4f Tabel run aktual pada Figure Studio
+
+- `web_runs.py` menambahkan `TABLE_FILES` (`figures/table.csv`, `figures/table.json`, `figures/table.md`) ke allowlist `read_run_file` dengan content type `text/csv`, `application/json`, dan `text/markdown`. Kunci `table-csv`, `table-json`, dan `table-md` dipakai agar tidak menimpa kunci figure; batas 1 MB dan resolusi path fail-closed tetap berlaku.
+- Endpoint `GET /api/runs/{id}/figure/table-csv`, `table-json`, dan `table-md` melayani artefak tabel dari run; kunci tak dikenal tetap 404.
+- Frontend `FigurePanel` mengambil CSV tabel dan merendernya sebagai tabel HTML di bawah figure run, dengan header dan sel dari artefak aktual. Tanpa tabel, panel hanya menampilkan figure.
+- Tes `test_run_figure_endpoint` diperluas: table-json mengembalikan caption, table-csv mengembalikan CSV dengan content type benar, table-md mengembalikan Markdown, dan kunci tak dikenal tetap 404.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

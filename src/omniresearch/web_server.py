@@ -73,7 +73,7 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/api/runs/"):
             parts = path[len("/api/runs/"):].split("/")
-            if len(parts) == 3 and parts[1] == "figure" and parts[2] in ("svg", "png", "json"):
+            if len(parts) == 3 and parts[1] == "figure" and parts[2] in ("svg", "png", "json", "table-csv", "table-json", "table-md"):
                 if self.runs_dir is None:
                     self._send_json(404, {"error": "run not found"})
                     return

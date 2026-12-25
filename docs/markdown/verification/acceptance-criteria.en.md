@@ -444,6 +444,18 @@ F4d connects the run detail panel to actual gates, quality, and cost from run au
 | Compile | `python -m compileall -q src tests` | Passed |
 | Character audit | Byte scan of src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## F4f verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Full web tests | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 23 passed, exit=0 |
+| Table endpoint tests | table-json, table-csv, table-md in `test_run_figure_endpoint` | Caption passed through, correct CSV/Markdown content types, unknown key 404 |
+| Real end-to-end tables | Backend `--runs-dir`, `GET /api/runs/demo-journal/figure/table-csv` | CSV content `index,value` rows 1..3; table-json 200 application/json; table-md Markdown; figure json caption still correct |
+| Frontend build | `npm run build` in `web/` | Passed, clean TypeScript check (33.90 kB JS) |
+| Full suite | `python -m pytest` | 342 passed, 2 skipped, exit=0 |
+| Compile | `python -m compileall -q src tests` | Passed |
+| Character audit | Byte scan of src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

@@ -254,6 +254,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The frontend `GraphPanel` fetches the graph endpoint for the completed run (or the first run) and renders a deterministic SVG with the actual nodes and edges, including a summary of section, source, and edge counts. Without a backend, the panel falls back to the demo graph.
 - New tests in `tests/test_web_server.py`: a full graph with 2 sections and 2 sources (depends_on edges and source-to-topic edges), a minimal run without a spec yielding only the topic node, and 404 for unknown runs.
 
+## F4f Actual run tables in Figure Studio
+
+- `web_runs.py` adds `TABLE_FILES` (`figures/table.csv`, `figures/table.json`, `figures/table.md`) to the `read_run_file` allowlist with content types `text/csv`, `application/json`, and `text/markdown`. The keys `table-csv`, `table-json`, and `table-md` are used so figure keys are not shadowed; the 1 MB limit and fail-closed path resolution still apply.
+- The `GET /api/runs/{id}/figure/table-csv`, `table-json`, and `table-md` endpoints serve table artifacts from a run; unknown keys still return 404.
+- The frontend `FigurePanel` fetches the table CSV and renders it as an HTML table below the run figure, with headers and cells from the actual artifact. Without a table, the panel only shows the figure.
+- The `test_run_figure_endpoint` test is extended: table-json returns the caption, table-csv returns CSV with the correct content type, table-md returns Markdown, and unknown keys still return 404.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.
