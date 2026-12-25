@@ -1,0 +1,624 @@
+{
+  "run_id": "test-llm-auto-paper",
+  "artifacts": [
+    {
+      "path": "spec/problem_tree.md",
+      "kind": "text",
+      "produced_by_stage": "S1",
+      "sha256": "e072640b3a94999363a4e32f4f12efe96c26fef926f5d4d3125b0781867ef152",
+      "size": 114
+    },
+    {
+      "path": "spec/scope.json",
+      "kind": "json",
+      "produced_by_stage": "S1",
+      "sha256": "d14c8fee813041dc5aea275e96a492f6a07b581ad096f3eb0bbb2a606eddf516",
+      "size": 1048
+    },
+    {
+      "path": "spec/research_spec.json",
+      "kind": "json",
+      "produced_by_stage": "S2",
+      "sha256": "5ceffb8a095a8f8ed055656a456e6d6b50f6270221c15d126f4e720ab8495110",
+      "size": 1432
+    },
+    {
+      "path": "literature/sources.json",
+      "kind": "json",
+      "produced_by_stage": "S3",
+      "sha256": "fc1e7d1550040615fd963b3d7488c610ec0e17716a2e1b03ef0c581885939dc4",
+      "size": 1776
+    },
+    {
+      "path": "literature/iterations.json",
+      "kind": "json",
+      "produced_by_stage": "S3",
+      "sha256": "d2dfb227c42ba76f620dbba99c7edb103db0be55e1c511ac17ba6b692b370ff2",
+      "size": 62
+    },
+    {
+      "path": "literature/screening.json",
+      "kind": "json",
+      "produced_by_stage": "S4",
+      "sha256": "4270bce322868fe86be36fbad89855d3615a5aeb4190bb8fb8b70c03dd091a6f",
+      "size": 248
+    },
+    {
+      "path": "analysis/knowledge_cards.json",
+      "kind": "json",
+      "produced_by_stage": "S5",
+      "sha256": "28a6686ad2d2a66a1b200fe4e0a38278e02d5de06c7ba2bc4433eaa0540955c2",
+      "size": 149
+    },
+    {
+      "path": "analysis/synthesis.md",
+      "kind": "text",
+      "produced_by_stage": "S6",
+      "sha256": "4454870ff87c674c06cd555f7a73c4bfaf02a83b911be37261bd141a62c087b0",
+      "size": 171
+    },
+    {
+      "path": "analysis/metrics.json",
+      "kind": "json",
+      "produced_by_stage": "S7",
+      "sha256": "d7467190ef7c7130f4dfcdf9d203cc7c4dac5a3c66d72a7730017d03b92187e0",
+      "size": 4801
+    },
+    {
+      "path": "data/values.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "382f508517eb131dd28f46db9231b70d0fd940dffc2bb0c0d97120162fc4bce8",
+      "size": 607
+    },
+    {
+      "path": "data/dataset_snapshot.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "86f5f3aab8e0c9708053ebc6fb41c627e5da368e3baf6dcbde47bd8fde4cf9ed",
+      "size": 7681
+    },
+    {
+      "path": "data/input.csv",
+      "kind": "csv",
+      "produced_by_stage": "S8",
+      "sha256": "93abee0f46c095ea08886a6c83a4acab0d4e3b690741f738736b2e2580930eb6",
+      "size": 2491
+    },
+    {
+      "path": "figures/table.md",
+      "kind": "text",
+      "produced_by_stage": "S8",
+      "sha256": "31d2fccbf3ba7cf34e84c26d92285f5ef98f6b4117691b7bbae2050e6f49f029",
+      "size": 3171
+    },
+    {
+      "path": "figures/table.tex",
+      "kind": "tex",
+      "produced_by_stage": "S8",
+      "sha256": "06a96d4adb5aac8a7164bde3790b267b53f585c07866d804361d1dd732903e14",
+      "size": 3243
+    },
+    {
+      "path": "figures/table.csv",
+      "kind": "csv",
+      "produced_by_stage": "S8",
+      "sha256": "a7dd4448630fed064be2721cd90f7542b9cf7cc117da95def35d132539e239a1",
+      "size": 2589
+    },
+    {
+      "path": "figures/table.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "46f9d3cba5e8a10609af33935916cd495db7cd8bfd9146c6f6286555f9535cd9",
+      "size": 199
+    },
+    {
+      "path": "figures/table_summary.md",
+      "kind": "text",
+      "produced_by_stage": "S8",
+      "sha256": "ad95d9fc1020c796c5dbc51d47e8e4a023b95d02013f508575d3bbd175b1d276",
+      "size": 254
+    },
+    {
+      "path": "figures/table_summary.tex",
+      "kind": "tex",
+      "produced_by_stage": "S8",
+      "sha256": "63b44cc6b0b2c9f8b2ed70387a35fe11f901385bb5171d2655c8848467cb7c16",
+      "size": 308
+    },
+    {
+      "path": "figures/table_summary.csv",
+      "kind": "csv",
+      "produced_by_stage": "S8",
+      "sha256": "a5934bd49270984af0dfa8eef9c95c6c886f9f760c14ca764c5f6b9f28153ecb",
+      "size": 153
+    },
+    {
+      "path": "figures/table_summary.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "aa9e8e28c7bf9eeaaaed4ff785e09c2f5a1f6ce8ceede281c8579381663071e1",
+      "size": 249
+    },
+    {
+      "path": "figures/table_correlations.md",
+      "kind": "text",
+      "produced_by_stage": "S8",
+      "sha256": "b0822010dfddbd25fcf3463d0633af84e1e9286510a046234c178efc23dc1502",
+      "size": 72
+    },
+    {
+      "path": "figures/table_correlations.tex",
+      "kind": "tex",
+      "produced_by_stage": "S8",
+      "sha256": "3296d7d46017ac1227c9365a640b362ea2d73aec33d30c3c341096f612f5035f",
+      "size": 153
+    },
+    {
+      "path": "figures/table_correlations.csv",
+      "kind": "csv",
+      "produced_by_stage": "S8",
+      "sha256": "5ef49a4e80a1650fe0fb8191c8e3f17ab6c0ba4ffd59a6f01cf78a4d672a0a32",
+      "size": 38
+    },
+    {
+      "path": "figures/table_correlations.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "729eef5185544dec72c5dd68d10f7ecfcfa8f0e0db58dea59d0b6c5bf4610030",
+      "size": 257
+    },
+    {
+      "path": "figures/table_groups.md",
+      "kind": "text",
+      "produced_by_stage": "S8",
+      "sha256": "ae0abcd59cb1d4cd27d9d651b998d1af27fcfa579c6a677d5635be482226482f",
+      "size": 470
+    },
+    {
+      "path": "figures/table_groups.tex",
+      "kind": "tex",
+      "produced_by_stage": "S8",
+      "sha256": "521127b141515a0a3534fe0adb4d6d44cf96977b6e887e827a0d9678a034c7df",
+      "size": 535
+    },
+    {
+      "path": "figures/table_groups.csv",
+      "kind": "csv",
+      "produced_by_stage": "S8",
+      "sha256": "15355d08ab7b648c8811de930e62cc0eb75ad00d8df67bdc493bb9a6fc7f7c01",
+      "size": 328
+    },
+    {
+      "path": "figures/table_groups.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "43618f41e0c811d2181e82e2f850039578336e1233ccd48c1fa18ee654389807",
+      "size": 240
+    },
+    {
+      "path": "figures/tables_index.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "df147df1f94e4029af74e3d0e0d5a822ff8a0f9f19224784b6f7b4947375c125",
+      "size": 1001
+    },
+    {
+      "path": "figures/figures_index.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "20a29d28b697b0ac320f8c458adbbac21ef022c8a45e852e88627cadeb0bf6d4",
+      "size": 1765
+    },
+    {
+      "path": "figures/reproduce_figures.py",
+      "kind": "py",
+      "produced_by_stage": "S8",
+      "sha256": "ddb45c076d740f8ab65e762b46365045b7a8225a27cf826a210fb3a647e7db6a",
+      "size": 623
+    },
+    {
+      "path": "figures/figure_trend.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "cc556e945ef66af8c0d31bb3dfee670da027c4a327e05e7cfdf78a009178c5e8",
+      "size": 426
+    },
+    {
+      "path": "figures/figure_trend.svg",
+      "kind": "svg",
+      "produced_by_stage": "S8",
+      "sha256": "f9c349d37f4099c3ae905f77e190959ab295ce6bfb8ce27d6b80228aee79a3e3",
+      "size": 27943
+    },
+    {
+      "path": "figures/figure_trend.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S8",
+      "sha256": "1db5a8bdaa1961d59cf01857be7b3961c09b54373fb81da32cb81122f7cd39a9",
+      "size": 11123
+    },
+    {
+      "path": "figures/figure_trend.png",
+      "kind": "png",
+      "produced_by_stage": "S8",
+      "sha256": "6214835312593e5110047307457e464cca1170ae25e699796854d14da0a77383",
+      "size": 26843
+    },
+    {
+      "path": "figures/figure_histogram.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "f5006e5fb3c362d3ee7358df45086c2147c5bc9f7e187142c57920bf5f32aa10",
+      "size": 458
+    },
+    {
+      "path": "figures/figure_histogram.svg",
+      "kind": "svg",
+      "produced_by_stage": "S8",
+      "sha256": "2663ae13b1d543afe3077e9be9ec4d8360db8c252b0c2d4de7153b26a97543bc",
+      "size": 23934
+    },
+    {
+      "path": "figures/figure_histogram.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S8",
+      "sha256": "53b39367862a39013d05a139d92473b5aca3522da33f079dff0d7bc4cb4759a1",
+      "size": 10057
+    },
+    {
+      "path": "figures/figure_histogram.png",
+      "kind": "png",
+      "produced_by_stage": "S8",
+      "sha256": "ac0b47257d2678c9490a143076fc8a8f13daef609ceaf0ca330f33c40c1068b6",
+      "size": 12332
+    },
+    {
+      "path": "figures/figure_bar.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "98485a8c8e973c5f66790efad5ba6153cb21275d0d7971744e8243014c6d4c3e",
+      "size": 420
+    },
+    {
+      "path": "figures/figure_bar.svg",
+      "kind": "svg",
+      "produced_by_stage": "S8",
+      "sha256": "ee8d89a69d7be4114bc81fbdb899cf98add4af37105e443d5ad73734a8544f9d",
+      "size": 31232
+    },
+    {
+      "path": "figures/figure_bar.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S8",
+      "sha256": "2a5d0d80f664fa9c0a1339e2b50c20d2f071c8fff3457429a33998692196d592",
+      "size": 12266
+    },
+    {
+      "path": "figures/figure_bar.png",
+      "kind": "png",
+      "produced_by_stage": "S8",
+      "sha256": "dcc395567ffdfed53e1e398d26f3277d6913d44003056715e133730ceeba30f6",
+      "size": 22948
+    },
+    {
+      "path": "figures/figure_scatter.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "47df0f27e6248a16bfeb4ecfa00f6f2833f6b8eed34dc6dc6ef309efc736ca13",
+      "size": 358
+    },
+    {
+      "path": "figures/figure_scatter.svg",
+      "kind": "svg",
+      "produced_by_stage": "S8",
+      "sha256": "a6150e1fc8bd0ea5864cedfd8550242c8f9f3a7c56f3c8fff47d15dda69ee064",
+      "size": 22301
+    },
+    {
+      "path": "figures/figure_scatter.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S8",
+      "sha256": "b85fb8324d841c008a6176693c9d9f2233c357c34359dd68bc58d3b06128b9a9",
+      "size": 8753
+    },
+    {
+      "path": "figures/figure_scatter.png",
+      "kind": "png",
+      "produced_by_stage": "S8",
+      "sha256": "db6d81106b1f439bba8530f717b2219529118e3e186040b158d9ce8c0af04376",
+      "size": 12419
+    },
+    {
+      "path": "figures/figure.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "40925a26a5861bffb3aec6b79e5700c15fdda0c11c55bfbbd9cb3d714727e07c",
+      "size": 341
+    },
+    {
+      "path": "figures/figure.svg",
+      "kind": "svg",
+      "produced_by_stage": "S8",
+      "sha256": "610caa288d021e6e5d35b419f4a3f6627d8ebd9c94129e2aeadc2b351510a8b4",
+      "size": 29696
+    },
+    {
+      "path": "figures/figure.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S8",
+      "sha256": "bfb78cf7130105ea64917973ca8caa7c769cc7444851b59321f4d449a1427d75",
+      "size": 12576
+    },
+    {
+      "path": "figures/figure.png",
+      "kind": "png",
+      "produced_by_stage": "S8",
+      "sha256": "d8adb17e0cd47128f8ad38741d298bc5b1b3810191347ac3486d6557f477480d",
+      "size": 26161
+    },
+    {
+      "path": "figures/reproduce_figure.py",
+      "kind": "py",
+      "produced_by_stage": "S8",
+      "sha256": "bfd48c1a37e72170e46b6fe2b73ac5d418e1b87273b3c3d69cc02edf4d5ce3cc",
+      "size": 943
+    },
+    {
+      "path": "sections/abstract.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "8d0a4bc36801509b81e800c54024b0be4e5b477d92a26540e8bed16a4f81f2b3",
+      "size": 1786
+    },
+    {
+      "path": "sections/intro.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "ae18359f8179c81d053ba4d0860f6c962eb44d347e396a736d6e2595e1dcf055",
+      "size": 263
+    },
+    {
+      "path": "sections/method.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "3127940c7f69a935e1f88942398814f64e1f0ecd792ba47048e9e5fde722d1ab",
+      "size": 236
+    },
+    {
+      "path": "sections/results.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "8c6d9c599f1e9a20d5444217f885aa1cb77250a0f441a6a79416f83de18d413b",
+      "size": 189
+    },
+    {
+      "path": "sections/discussion.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "5f10ee2e167a41fa46a84f5707b5dfa697b5d9f9fb486f420d24da2ccb634fa1",
+      "size": 288
+    },
+    {
+      "path": "sections/conclusion.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "104e4f730f7937e6bbe62286a3981a8626d4d57ffd9549bcc762410e77bb84ff",
+      "size": 253
+    },
+    {
+      "path": "manuscript/paper.md",
+      "kind": "text",
+      "produced_by_stage": "S10",
+      "sha256": "fa05cb296481790a594a5c56ebe41916932883383814aa65508a88f876f704c1",
+      "size": 3025
+    },
+    {
+      "path": "manuscript/references.bib",
+      "kind": "text",
+      "produced_by_stage": "S10",
+      "sha256": "868fcedfc26791fd7e76c541f3f900406472a6c4c2718968a387d287b2a4b261",
+      "size": 247
+    },
+    {
+      "path": "audit/gates.json",
+      "kind": "json",
+      "produced_by_stage": "S11",
+      "sha256": "c0ffb919f73e9d463f7928165c6eabf6a1ae4fa77ac4d88bdb01d7af3a362152",
+      "size": 253
+    },
+    {
+      "path": "review/reviews.json",
+      "kind": "json",
+      "produced_by_stage": "S12",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "size": 2
+    },
+    {
+      "path": "review/review_report.md",
+      "kind": "text",
+      "produced_by_stage": "S12",
+      "sha256": "3c4b13e951dc22e85edb31ab99eb9fd16dc7efc53d9aafa6bb156a390157b201",
+      "size": 35
+    },
+    {
+      "path": "manuscript/paper.natural.md",
+      "kind": "text",
+      "produced_by_stage": "S13",
+      "sha256": "fa05cb296481790a594a5c56ebe41916932883383814aa65508a88f876f704c1",
+      "size": 3025
+    },
+    {
+      "path": "manuscript/paraphrase.json",
+      "kind": "json",
+      "produced_by_stage": "S13",
+      "sha256": "7e670d2b62f9adf6fdd5d0fb4bcfcaf65617582a1e33965bdb4a79df185d352e",
+      "size": 408
+    },
+    {
+      "path": "manuscript/paper.tex",
+      "kind": "tex",
+      "produced_by_stage": "S13",
+      "sha256": "421b7cc114afb1cedd65b6ec6ab298bc42b2b14a198ca58720755d1ccc039b48",
+      "size": 7103
+    },
+    {
+      "path": "export/paper.md",
+      "kind": "text",
+      "produced_by_stage": "S14",
+      "sha256": "fa05cb296481790a594a5c56ebe41916932883383814aa65508a88f876f704c1",
+      "size": 3025
+    },
+    {
+      "path": "export/paper.tex",
+      "kind": "tex",
+      "produced_by_stage": "S14",
+      "sha256": "421b7cc114afb1cedd65b6ec6ab298bc42b2b14a198ca58720755d1ccc039b48",
+      "size": 7103
+    },
+    {
+      "path": "export/figures/figure.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S14",
+      "sha256": "bfb78cf7130105ea64917973ca8caa7c769cc7444851b59321f4d449a1427d75",
+      "size": 12576
+    },
+    {
+      "path": "export/figures/figure_bar.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S14",
+      "sha256": "2a5d0d80f664fa9c0a1339e2b50c20d2f071c8fff3457429a33998692196d592",
+      "size": 12266
+    },
+    {
+      "path": "export/figures/figure_histogram.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S14",
+      "sha256": "53b39367862a39013d05a139d92473b5aca3522da33f079dff0d7bc4cb4759a1",
+      "size": 10057
+    },
+    {
+      "path": "export/figures/figure_scatter.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S14",
+      "sha256": "b85fb8324d841c008a6176693c9d9f2233c357c34359dd68bc58d3b06128b9a9",
+      "size": 8753
+    },
+    {
+      "path": "export/figures/figure_trend.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S14",
+      "sha256": "1db5a8bdaa1961d59cf01857be7b3961c09b54373fb81da32cb81122f7cd39a9",
+      "size": 11123
+    },
+    {
+      "path": "export/references.bib",
+      "kind": "bib",
+      "produced_by_stage": "S14",
+      "sha256": "868fcedfc26791fd7e76c541f3f900406472a6c4c2718968a387d287b2a4b261",
+      "size": 247
+    },
+    {
+      "path": "export/paper.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S14",
+      "sha256": "c7ae4f6866af8ecad951c99660fc3bd8897fead9da63588b963301cc72ef7e68",
+      "size": 36965
+    },
+    {
+      "path": "export/paper.docx",
+      "kind": "docx",
+      "produced_by_stage": "S14",
+      "sha256": "6e1ed225f6bd04eea97d00664bb518c7ea61deadbcc2745c741742414eb5d5a2",
+      "size": 2283
+    },
+    {
+      "path": "export/slides.pptx",
+      "kind": "pptx",
+      "produced_by_stage": "S14",
+      "sha256": "ab74ff7183ecd502494f202f68cc1b752916a2b0fd16ea841803bcb6fb521169",
+      "size": 30161
+    },
+    {
+      "path": "audit/run_summary.json",
+      "kind": "json",
+      "produced_by_stage": "S15",
+      "sha256": "f792931cea4163adecd6a020b8fc28640709c6bf5e03b89b075301590e8031ee",
+      "size": 186
+    },
+    {
+      "path": "audit/cost_log.json",
+      "kind": "json",
+      "produced_by_stage": "S15",
+      "sha256": "3e2ca7dd739cc2ae062658823d054515a3415e270229f60c11856d3a9161a560",
+      "size": 4926
+    }
+  ],
+  "stages": {
+    "S0": {
+      "status": "done",
+      "error": null
+    },
+    "S1": {
+      "status": "done",
+      "error": null
+    },
+    "S2": {
+      "status": "done",
+      "error": null
+    },
+    "S3": {
+      "status": "done",
+      "error": null
+    },
+    "S4": {
+      "status": "done",
+      "error": null
+    },
+    "S5": {
+      "status": "done",
+      "error": null
+    },
+    "S6": {
+      "status": "done",
+      "error": null
+    },
+    "S7": {
+      "status": "done",
+      "error": null
+    },
+    "S8": {
+      "status": "done",
+      "error": null
+    },
+    "S9": {
+      "status": "done",
+      "error": null
+    },
+    "S10": {
+      "status": "done",
+      "error": null
+    },
+    "S11": {
+      "status": "done",
+      "error": null
+    },
+    "S12": {
+      "status": "done",
+      "error": null
+    },
+    "S13": {
+      "status": "done",
+      "error": null
+    },
+    "S14": {
+      "status": "done",
+      "error": null
+    },
+    "S15": {
+      "status": "done",
+      "error": null
+    }
+  }
+}

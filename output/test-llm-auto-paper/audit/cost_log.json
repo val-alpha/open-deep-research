@@ -1,0 +1,187 @@
+{
+  "usd_max": 5.0,
+  "tokens_max": 4000000,
+  "spent_usd": 0.016,
+  "spent_tokens": 160,
+  "remaining_usd": 4.984,
+  "remaining_tokens": 3999840,
+  "entry_count": 16,
+  "entries": [
+    {
+      "entry": 1,
+      "recorded_at": "2026-12-25T14:03:22.424992+00:00",
+      "stage": "S0",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.001,
+      "spent_tokens_after": 10
+    },
+    {
+      "entry": 2,
+      "recorded_at": "2026-12-25T14:03:22.447594+00:00",
+      "stage": "S1",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.002,
+      "spent_tokens_after": 20
+    },
+    {
+      "entry": 3,
+      "recorded_at": "2026-12-25T14:03:22.477291+00:00",
+      "stage": "S2",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.003,
+      "spent_tokens_after": 30
+    },
+    {
+      "entry": 4,
+      "recorded_at": "2026-12-25T14:03:22.494241+00:00",
+      "stage": "S3",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.004,
+      "spent_tokens_after": 40
+    },
+    {
+      "entry": 5,
+      "recorded_at": "2026-12-25T14:03:22.523165+00:00",
+      "stage": "S4",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.005,
+      "spent_tokens_after": 50
+    },
+    {
+      "entry": 6,
+      "recorded_at": "2026-12-25T14:03:22.540345+00:00",
+      "stage": "S5",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.006,
+      "spent_tokens_after": 60
+    },
+    {
+      "entry": 7,
+      "recorded_at": "2026-12-25T14:03:22.558273+00:00",
+      "stage": "S6",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.007,
+      "spent_tokens_after": 70
+    },
+    {
+      "entry": 8,
+      "recorded_at": "2026-12-25T14:03:22.576904+00:00",
+      "stage": "S7",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.008,
+      "spent_tokens_after": 80
+    },
+    {
+      "entry": 9,
+      "recorded_at": "2026-12-25T14:03:22.597333+00:00",
+      "stage": "S8",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.009,
+      "spent_tokens_after": 90
+    },
+    {
+      "entry": 10,
+      "recorded_at": "2026-12-25T14:03:25.104467+00:00",
+      "stage": "S9",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.01,
+      "spent_tokens_after": 100
+    },
+    {
+      "entry": 11,
+      "recorded_at": "2026-12-25T14:03:25.188651+00:00",
+      "stage": "S10",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.011,
+      "spent_tokens_after": 110
+    },
+    {
+      "entry": 12,
+      "recorded_at": "2026-12-25T14:03:25.236586+00:00",
+      "stage": "S11",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.012,
+      "spent_tokens_after": 120
+    },
+    {
+      "entry": 13,
+      "recorded_at": "2026-12-25T14:03:25.262229+00:00",
+      "stage": "S12",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.013,
+      "spent_tokens_after": 130
+    },
+    {
+      "entry": 14,
+      "recorded_at": "2026-12-25T14:03:25.297507+00:00",
+      "stage": "S13",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.014,
+      "spent_tokens_after": 140
+    },
+    {
+      "entry": 15,
+      "recorded_at": "2026-12-25T14:03:25.357234+00:00",
+      "stage": "S14",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.015,
+      "spent_tokens_after": 150
+    },
+    {
+      "entry": 16,
+      "recorded_at": "2026-12-25T14:03:27.854463+00:00",
+      "stage": "S15",
+      "operation": "pipeline_stage",
+      "cost_basis": "demo_fixed_charge",
+      "cost_usd": 0.001,
+      "tokens": 10,
+      "spent_usd_after": 0.016,
+      "spent_tokens_after": 160
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "id": "table_summary",
+  "path": "figures/table_summary.tex",
+  "data_artifact": "analysis/metrics.json",
+  "caption": "Descriptive statistics for val-alpha/ontology-mcp: A Zero-LLM Catalog-Gated Business Ontology MCP Server for SQL Databases"
+}
