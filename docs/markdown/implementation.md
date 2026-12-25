@@ -225,6 +225,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `FigurePanel` mengambil `figure/json` (caption) dan `figure/svg` dari run berstatus done pertama, lalu menampilkan SVG aktual dalam frame; tanpa run selesai atau bila fetch gagal, panel tetap memakai demo SVG.
 - Satu tes endpoint di `tests/test_web_server.py` mencakup svg/png/json, 404 format tidak dikenal, run tanpa figures, dan path ekstra. Verifikasi end-to-end nyata: figure JSON run demo-journal mengembalikan caption dan metadata, serta SVG 28.063 byte terkirim dengan `image/svg+xml`.
 
+## F4d Panel detail run dari data aktual
+
+- `web_runs.py` menambahkan `run_detail`: memperluas summary dengan hasil gate dari `audit/gates.json`, detail quality (aggregate, passed, threshold, issues) dari `literature/quality.json`, dan snapshot biaya dari `audit/cost_log.json`. File audit dibaca read-only dan fail-closed; file yang tidak ada menjadi field null.
+- Endpoint baru `GET /api/runs/{id}/detail` mengembalikan payload detail; 404 untuk run tidak dikenal atau format path lain. Rute summary `GET /api/runs/{id}` tidak berubah.
+- Frontend `RunDetailPanel` mengambil endpoint detail untuk run selesai (atau run pertama) dan menampilkan mode, status, daftar gate dengan status lulus/gagal, jumlah gate lulus, dan quality terhadap threshold. Tanpa backend, panel tetap memakai placeholder demo.
+- Tes endpoint detail diperluas di `tests/test_web_server.py`: gates dibaca dari gates.json, failures diteruskan, dan run tidak dikenal 404. Verifikasi end-to-end nyata: detail run demo-journal menunjukkan 6 dari 6 gate lulus, quality aggregate 0.767 (threshold 0.6), dan snapshot biaya dengan entri biaya aktual.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

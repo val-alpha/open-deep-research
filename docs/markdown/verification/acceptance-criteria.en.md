@@ -415,6 +415,21 @@ F4b connects the Web UI run table to actual runs through manifests and specs, wi
 
 F4c connects Figure Studio to completed-run figure artifacts (svg, png, json) through a fail-closed allowlisted endpoint. The graph editor remains demo data and live LLM remains `not verified` (not implemented yet).
 
+## F4d verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Full web tests | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 21 passed, exit=0 |
+| End-to-end real detail | Backend `--runs-dir`, `GET /api/runs/demo-journal/detail` | 6 of 6 gates passed; quality aggregate 0.767 (threshold 0.6); cost snapshot with actual entries |
+| Summary route intact | `GET /api/runs/demo-journal` | 200, unchanged |
+| Detail 404 | `GET /api/runs/nope/detail` | 404 |
+| Frontend build | `npm run build` in `web/` | Passed, TypeScript check clean (31.64 kB JS) |
+| Full suite | `python -m pytest -q` | 342 collected, exit=0 |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F4d connects the run detail panel to actual gates, quality, and cost from run audit files. The graph editor remains demo data and live LLM remains `not verified` (not implemented yet).
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

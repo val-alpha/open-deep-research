@@ -266,6 +266,71 @@ function GraphPanel() {
   );
 }
 
+function RunDetailPanel({ runs }: { runs: Run[] }) {
+  const target = runs.find((run) => run.status === 'done') ?? runs[0];
+  type Detail = {
+    title?: string; mode?: string; status?: string; quality?: string;
+    gates?: Record<string, { passed?: boolean; failures?: string[] }> | null;
+    quality_detail?: { aggregate?: number; passed?: boolean; threshold?: number } | null;
+  };
+  const [detail, setDetail] = useState<Detail | null>(null);
+
+  useEffect(() => {
+    if (!target) return;
+    let cancelled = false;
+    fetch(`/api/runs/${target.id}/detail`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: Detail | null) => {
+        if (!cancelled && data) setDetail(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [target?.id]);
+
+  const gateEntries = detail?.gates ? Object.entries(detail.gates) : [];
+  const passedCount = gateEntries.filter(([, gate]) => gate.passed).length;
+  return (
+    <aside className="card" aria-labelledby="detail-title">
+      <h2 id="detail-title">Detail run</h2>
+      {detail ? (
+        <>
+          <p><strong>{detail.title ?? target?.title}</strong></p>
+          <p className="muted">Mode {detail.mode ?? '-'}<br />Status {detail.status ?? '-'}<br />Quality {detail.quality ?? '-'}</p>
+          <h3>Audit</h3>
+          {gateEntries.length > 0 ? (
+            <ul className="gate-list">
+              {gateEntries.map(([name, gate]) => (
+                <li key={name}>
+                  <span className={`status ${gate.passed ? 'success' : 'failed'}`}>{gate.passed ? 'Lulus' : 'Gagal'}</span> {name}
+                  {!gate.passed && Array.isArray(gate.failures) && gate.failures.length > 0 && (
+                    <span className="muted"> ({gate.failures.join(', ')})</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Tidak ada data gate.</p>
+          )}
+          {passedCount > 0 && <p className="muted">{passedCount} dari {gateEntries.length} gate lulus.</p>}
+          {detail.quality_detail && typeof detail.quality_detail.aggregate === 'number' && (
+            <p className="muted">Quality {detail.quality_detail.aggregate.toFixed(2)} (threshold {detail.quality_detail.threshold ?? '-'}).</p>
+          )}
+        </>
+      ) : (
+        <>
+          <p><strong>BERT systematic review</strong></p>
+          <p className="muted">Mode journal<br />Status selesai<br />6 gate lulus</p>
+          <h3>Audit</h3>
+          <p>Citation, numeric, claim evidence, result fitness, PRISMA, dan quality.</p>
+          <p className="prototype-note">Jalankan omni-web --runs-dir untuk detail run aktual.</p>
+        </>
+      )}
+    </aside>
+  );
+}
+
 export default function App() {
   const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 767px)').matches);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -391,16 +456,9 @@ export default function App() {
               <div id="panel-figure" role="tabpanel" aria-labelledby="tab-figure" hidden={activeTab !== 'figure'}><FigurePanel runs={remoteRuns} /></div>
               <div id="panel-graph" role="tabpanel" aria-labelledby="tab-graph" hidden={activeTab !== 'graph'}><GraphPanel /></div>
             </section>
-            <aside className="card" aria-labelledby="detail-title">
-              <h2 id="detail-title">Detail run</h2>
-              <p><strong>BERT systematic review</strong></p>
-              <p className="muted">Mode journal<br />Status selesai<br />6 gate lulus</p>
-              <h3>Audit</h3>
-              <p>Citation, numeric, claim evidence, result fitness, PRISMA, dan quality.</p>
-              <p className="prototype-note">Klik tab Figure atau Graph untuk melihat variasi detail.</p>
-            </aside>
+            <RunDetailPanel runs={remoteRuns} />
           </div>
-          <p className="prototype-note">Chat dan daftar run terhubung ke backend F4a/F4b (offline, deterministik). Jalankan omni-web --runs-dir untuk run aktual. Panel Figure/Graph masih demo. Belum ada LLM live atau run live.</p>
+          <p className="prototype-note">Chat dan daftar run terhubung ke backend F4a/F4b/F4d (offline, deterministik). Jalankan omni-web --runs-dir untuk run aktual. Graph editor masih demo. Belum ada LLM live atau run live.</p>
         </main>
       </div>
     </>

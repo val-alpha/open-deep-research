@@ -239,6 +239,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Frontend `FigurePanel` fetches `figure/json` (caption) and `figure/svg` from the first done run and renders the actual SVG in a frame; without a completed run or when fetching fails, the panel keeps the demo SVG.
 - One endpoint test in `tests/test_web_server.py` covers svg/png/json, 404 for unknown formats, runs without figures, and extra path segments. Real end-to-end verification: the demo-journal figure JSON returned its caption and metadata, and the 28,063-byte SVG was served as `image/svg+xml`.
 
+## F4d Run detail panel from actual data
+
+- `web_runs.py` adds `run_detail`: extends the summary with gate results from `audit/gates.json`, quality details (aggregate, passed, threshold, issues) from `literature/quality.json`, and a cost snapshot from `audit/cost_log.json`. Audit files are read read-only and fail closed; missing files become null fields.
+- New endpoint `GET /api/runs/{id}/detail` returns the detail payload; unknown runs or other path shapes return 404. The summary route `GET /api/runs/{id}` is unchanged.
+- Frontend `RunDetailPanel` fetches the detail endpoint for the completed run (or the first run) and shows mode, status, the gate list with pass/fail statuses, the passed-gate count, and quality against its threshold. Without a backend, the panel keeps the demo placeholder.
+- The detail endpoint test is extended in `tests/test_web_server.py`: gates read from gates.json, failures passed through, and unknown runs return 404. Real end-to-end verification: the demo-journal detail showed 6 of 6 gates passed, quality aggregate 0.767 (threshold 0.6), and a cost snapshot with actual cost entries.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

@@ -196,6 +196,12 @@ def test_run_detail_endpoint(tmp_path):
     spec_dir = run_dir / "spec"
     spec_dir.mkdir()
     (spec_dir / "research_spec.json").write_text(json.dumps({"topic": "Uji detail", "mode": "report"}), encoding="utf-8")
+    audit_dir = run_dir / "audit"
+    audit_dir.mkdir()
+    (audit_dir / "gates.json").write_text(
+        json.dumps({"citation": {"passed": True, "failures": []}, "quality": {"passed": False, "failures": ["below"]}}),
+        encoding="utf-8",
+    )
 
     srv = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
     import threading
@@ -210,6 +216,13 @@ def test_run_detail_endpoint(tmp_path):
         assert data["title"] == "Uji detail"
         assert data["status"] == "running"
         assert data["artifacts"][0]["path"] == "report.md"
+        status, detail = get(base, "/api/runs/demo-1/detail")
+        assert status == 200
+        assert detail["gates"]["citation"]["passed"] is True
+        assert detail["gates"]["quality"]["failures"] == ["below"]
+        assert "gates" not in {k: v for k, v in detail.items() if k == "artifacts"}
+        status, _ = get(base, "/api/runs/missing-run/detail")
+        assert status == 404
         status, _ = get(base, "/api/runs/missing-run")
         assert status == 404
         status, _ = get(base, "/api/runs/..%2Fescape")

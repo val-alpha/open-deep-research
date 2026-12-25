@@ -26,6 +26,40 @@ FIGURE_FILES = {
     "json": "figures/figure.json",
 }
 CONTENT_TYPES = {"svg": "image/svg+xml", "png": "image/png", "json": "application/json; charset=utf-8"}
+DETAIL_FILES = {
+    "gates": "audit/gates.json",
+    "quality": "literature/quality.json",
+}
+
+
+def run_detail(root: Path, run_id: str) -> dict[str, Any] | None:
+    """Build the detail payload for one run, or None when unreadable.
+
+    Extends the run summary with gate results, quality details, and a
+    cost snapshot when present. All auxiliary files are read-only and
+    fail closed; missing files become null fields.
+    """
+
+    summary = summarize_run(root, run_id)
+    if summary is None:
+        return None
+    run_dir = _run_dir(root, run_id)
+    assert run_dir is not None
+    gates = _read_json(run_dir / "audit" / "gates.json")
+    quality = _read_json(run_dir / "literature" / "quality.json")
+    cost = _read_json(run_dir / "audit" / "cost_log.json")
+    summary["gates"] = gates.get("gates") if isinstance(gates, dict) and isinstance(gates.get("gates"), dict) else (
+        {key: value for key, value in gates.items() if isinstance(value, dict) and set(value) <= {"passed", "failures"}}
+        if isinstance(gates, dict) else None
+    )
+    summary["quality_detail"] = {
+        "aggregate": quality.get("aggregate"),
+        "passed": quality.get("passed"),
+        "threshold": quality.get("threshold"),
+        "issues": quality.get("issues"),
+    } if isinstance(quality, dict) else None
+    summary["cost"] = cost if isinstance(cost, dict) else None
+    return summary
 
 
 def read_run_file(root: Path, run_id: str, relative: str) -> tuple[bytes, str] | None:
