@@ -130,6 +130,21 @@ def check_installed(
     allowed_hosts: set[str],
 ) -> dict[str, object]:
     """Compare an installed mcp_servers.yaml against a catalog snapshot."""
+    expected_entries = _load_catalog_snapshot(snapshot)
+    return check_installed_entries(installed_yaml, expected_entries, allowed_hosts)
+
+
+def check_installed_entries(
+    installed_yaml: str | Path,
+    expected_entries: list[RemotePluginMetadata],
+    allowed_hosts: set[str],
+) -> dict[str, object]:
+    """Compare an installed mcp_servers.yaml against catalog entries.
+
+    Accepting entries directly lets callers compare against a remote
+    catalog fetched through RemotePluginCatalog without writing a
+    snapshot file first.
+    """
     try:
         data = yaml.safe_load(Path(installed_yaml).read_text(encoding="utf-8"))
     except (OSError, UnicodeError) as exc:
@@ -140,7 +155,6 @@ def check_installed(
         installed = _parse_config(data)
     except PluginConfigError as exc:
         raise PluginInstallError(f"installed config is invalid: {exc}") from exc
-    expected_entries = _load_catalog_snapshot(snapshot)
     expected = plan_catalog_install(expected_entries, allowed_hosts)
 
     expected_map = {config.name: config for config in expected}
@@ -316,10 +330,15 @@ def registry_main(argv: list[str] | None = None) -> int:
 def build_doctor_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="omni-doctor",
-        description="Compare an installed plugin config against a catalog snapshot",
+        description="Compare an installed plugin config against a catalog snapshot or remote catalog",
     )
     parser.add_argument("--installed", required=True, help="Path to the installed mcp_servers.yaml")
-    parser.add_argument("--snapshot", required=True, help="Path to the catalog JSON snapshot")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--snapshot", help="Path to the catalog JSON snapshot")
+    source.add_argument(
+        "--catalog-url",
+        help="Fetch and validate a remote catalog through RemotePluginCatalog instead of a local snapshot",
+    )
     parser.add_argument(
         "--allowed-hosts",
         required=True,
@@ -375,7 +394,11 @@ def doctor_main(argv: list[str] | None = None) -> int:
     if not hosts:
         parser.error("--allowed-hosts must not be empty")
     try:
-        report = check_installed(args.installed, args.snapshot, set(hosts))
+        if args.catalog_url is not None:
+            entries = _snapshot_from_remote(args.catalog_url, set(hosts))
+            report = check_installed_entries(args.installed, entries, set(hosts))
+        else:
+            report = check_installed(args.installed, args.snapshot, set(hosts))
     except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
         parser.exit(2, f"error: {exc}\n")
     print(json.dumps(report, sort_keys=True))

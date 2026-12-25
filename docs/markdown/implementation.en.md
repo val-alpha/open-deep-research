@@ -210,6 +210,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Tests perform read-only GET requests through `RemotePluginCatalog`, so every F5.6a safeguard stays active: mandatory HTTPS, host allowlist, non-public DNS validation, redirect rejection, and schema validation.
 - Without those environment variables the default suite stays deterministic and performs no network access. The first test proves catalog fetching through `RemotePluginCatalog` and validates that every entry uses HTTPS and has a name; the second proves rejection of a catalog URL whose host is outside the allowlist. Live configuration was unavailable in this session, so both tests were reported `SKIPPED`; live verification remains `not verified`.
 
+## F5.21 omni-doctor against a remote catalog
+
+- `omni-doctor` now accepts `--catalog-url` as an alternative source to `--snapshot`. The two options are mutually exclusive and exactly one is required; with neither, the CLI exits with code 2.
+- `check_installed_entries` extracts the comparison logic from `check_installed` so doctor can use entries fetched from a remote catalog directly without writing a snapshot first. `check_installed` remains a snapshot-based wrapper and its behavior is unchanged.
+- Remote fetching goes through `RemotePluginCatalog`, so every F5.6a safeguard stays active: mandatory HTTPS, host allowlist, DNS validation, redirect rejection, and schema validation. A non-HTTPS URL is rejected with exit code 2.
+- Four new tests in `tests/test_install_doctor.py`: doctor healthy against a stubbed remote catalog, rejection of a non-HTTPS URL, rejection of a missing or duplicate source, and mismatch reporting (exit 1) when a plugin URL changed in the remote catalog.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

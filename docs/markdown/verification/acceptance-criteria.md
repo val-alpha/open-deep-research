@@ -363,6 +363,17 @@ F5.19 menambahkan mode dry-run pada `omni-uninstall` dengan fail-closed tetap ak
 
 F5.20 menambahkan dua tes live opsional untuk katalog remote, dilewati secara default sampai konfigurasi live diatur. Suite default tetap deterministik dan tanpa akses jaringan (319 tes terkumpul, 2 di-skip). Verifikasi live tetap `not verified` karena kredensial dan endpoint live belum tersedia.
 
+## Pembaruan verifikasi F5.21
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus | `python -m pytest tests/test_install_doctor.py tests/test_install_security.py -q` | 28 passed |
+| Suite penuh | `python -m pytest tests/ -q` | 329 passed, 2 skipped (live) |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.21 menambahkan `--catalog-url` pada `omni-doctor` sebagai sumber katalog alternatif selain `--snapshot`, melalui `RemotePluginCatalog` dengan pengaman F5.6a aktif. Logika perbandingan diekstrak ke `check_installed_entries`; `check_installed` tetap kompatibel. Empat tes baru mencakup fetch remote yang di-stub, penolakan non-HTTPS, validasi sumber mutually exclusive, dan pelaporan mismatch. Verifikasi live katalog tetap `not verified` karena endpoint live belum tersedia.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

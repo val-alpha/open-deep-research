@@ -196,7 +196,19 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Pengujian hanya melakukan GET read-only melalui `RemotePluginCatalog`, sehingga semua pengaman F5.6a tetap aktif: HTTPS wajib, allowlist host, validasi DNS non-public, penolakan redirect, dan validasi skema.
 - Tanpa variabel environment, suite default tetap deterministik dan tidak melakukan akses jaringan. Tes pertama membuktikan fetch katalog melalui `RemotePluginCatalog` dan memvalidasi setiap entry memakai HTTPS serta memiliki nama; tes kedua membuktikan penolakan URL katalog yang host-nya di luar allowlist. Pada sesi ini konfigurasi live belum tersedia sehingga kedua tes dilaporkan `SKIPPED`; verifikasi live tetap `not verified`.
 
-## Paper mode F2
+## F5.21 omni-doctor terhadap katalog remote
+
+- `omni-doctor` kini menerima `--catalog-url` sebagai sumber alternatif selain `--snapshot`. Kedua opsi bersifat mutually exclusive dan tepat satu wajib diisi; tanpa salah satu keduanya CLI keluar dengan kode 2.
+- `check_installed_entries` mengekstrak logika perbandingan dari `check_installed` sehingga doctor dapat memakai entri katalog hasil fetch remote langsung tanpa menulis snapshot lebih dulu. `check_installed` tetap sebagai wrapper berbasis snapshot dan perilakunya tidak berubah.
+- Fetch remote memakai `RemotePluginCatalog`, sehingga pengaman F5.6a tetap aktif: HTTPS wajib, allowlist host, validasi DNS, penolakan redirect, dan validasi skema. URL non-HTTPS ditolak dengan kode 2.
+- Empat tes baru di `tests/test_install_doctor.py`: doctor sehat terhadap katalog remote hasil stub, penolakan URL non-HTTPS, penolakan sumber yang kurang atau ganda, dan pelaporan mismatch (exit 1) saat URL plugin berubah di katalog remote.
+
+## F4a Fondasi backend Web UI M4
+
+- Modul baru `omniresearch/web_server.py` (stdlib-only) menyediakan server HTTP yang mengikat default ke `127.0.0.1`. Endpoint: `GET /api/health`, `GET /api/runs` (data demo), `POST /api/chat` (JSON `{"message": ...}`, balasan deterministik offline), dan `GET /api/chat/stream?message=...` (SSE dengan event `start`, `message`, `done`).
+- Server tidak melakukan network egress dan tidak memanggil LLM. Reply chat deterministik (`chat_reply`) sehingga tes tetap offline. Entry point `omni-web` menambahkan `--host` (wajib loopback 127.x.x.x) dan `--port` untuk menjalankan server.
+- Frontend `web/src/App.tsx` menghubungkan ChatPanel ke `POST /api/chat` melalui Vite proxy (`web/vite.config.ts`, target `OMNI_WEB_PORT` default 8765). Bila backend tidak terjangkau, chat menampilkan pesan fallback. Daftar run dan panel Figure/Graph masih data demo.
+- Delapan tes di `tests/test_web_server.py` menjalankan server HTTP nyata pada loopback port ephemeral dan menguji health, runs, chat deterministik, penolakan payload tidak valid (JSON rusak, pesan kosong atau bukan string, key tambahan, body kosong), SSE well-formed, dan 404. Verifikasi end-to-end dilakukan dengan server backend + Vite dev: chat POST lewat proxy terjawab backend, SSE menghasilkan tiga event, dan setelah backend dihentikan proxy mengembalikan 500 sehingga frontend masuk branch fallback. Build frontend lulus dengan TypeScript check. Belum ada LLM live atau run live.
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
 - Paper S8 menulis `data/values.json`, figure SVG/PDF/PNG, `figures/reproduce_figure.py`, `figures/figure.json`, serta tabel Markdown, booktabs, CSV, dan JSON. Report mode dapat memakai fallback SVG stdlib bila dependensi `figures` tidak tersedia.

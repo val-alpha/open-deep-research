@@ -363,6 +363,17 @@ F5.19 adds a dry-run mode to `omni-uninstall` with fail-closed rules intact, inc
 
 F5.20 adds two optional live tests for the remote catalog, skipped by default until live configuration is set. The default suite stays deterministic and performs no network access (319 collected, 2 skipped). Live verification remains `not verified` because live credentials and endpoints are unavailable.
 
+## F5.21 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused tests | `python -m pytest tests/test_install_doctor.py tests/test_install_security.py -q` | 28 passed |
+| Full suite | `python -m pytest tests/ -q` | 329 passed, 2 skipped (live) |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on changed files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+F5.21 adds `--catalog-url` to `omni-doctor` as an alternative catalog source to `--snapshot`, fetched through `RemotePluginCatalog` with all F5.6a safeguards active. The comparison logic is extracted into `check_installed_entries`; `check_installed` remains compatible. Four new tests cover a stubbed remote fetch, non-HTTPS rejection, mutually exclusive source validation, and mismatch reporting. Live catalog verification remains `not verified` because no live endpoint is available.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

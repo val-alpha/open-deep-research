@@ -182,3 +182,102 @@ def test_check_installed_detects_field_mismatch(tmp_path, field, value):
     report = check_installed(installed, catalog, {"plugins.example"})
     assert report["healthy"] is False
     assert report["mismatched"] == ["alpha"]
+
+
+def test_doctor_main_remote_catalog_url(tmp_path, monkeypatch):
+    from omniresearch.remote_plugins import RemotePluginCatalog, RemotePluginMetadata
+
+    catalog, installed = setup_installed(tmp_path)
+    calls = {}
+
+    class FakeCatalog:
+        def __init__(self, url, hosts):
+            calls["url"] = url
+            calls["hosts"] = set(hosts)
+
+        def fetch(self):
+            return [
+                RemotePluginMetadata(
+                    name="alpha",
+                    url="https://plugins.example/mcp",
+                    tools=("echo",),
+                ),
+                RemotePluginMetadata(
+                    name="beta",
+                    url="https://plugins.example/beta",
+                    tools=None,
+                ),
+            ]
+
+    monkeypatch.setattr(RemotePluginCatalog, "__init__", FakeCatalog.__init__)
+    monkeypatch.setattr(RemotePluginCatalog, "fetch", FakeCatalog.fetch)
+
+    assert doctor_main([
+        "--installed", str(installed),
+        "--catalog-url", "https://plugins.example/catalog.json",
+        "--allowed-hosts", HOSTS,
+    ]) == 0
+    assert calls["url"] == "https://plugins.example/catalog.json"
+    assert calls["hosts"] == {"plugins.example"}
+
+
+def test_doctor_main_remote_url_rejects_non_https(tmp_path):
+    catalog, installed = setup_installed(tmp_path)
+    with pytest.raises(SystemExit) as excinfo:
+        doctor_main([
+            "--installed", str(installed),
+            "--catalog-url", "http://plugins.example/catalog.json",
+            "--allowed-hosts", HOSTS,
+        ])
+    assert excinfo.value.code == 2
+
+
+def test_doctor_main_requires_exactly_one_source(tmp_path):
+    catalog, installed = setup_installed(tmp_path)
+    with pytest.raises(SystemExit) as excinfo:
+        doctor_main([
+            "--installed", str(installed),
+            "--allowed-hosts", HOSTS,
+        ])
+    assert excinfo.value.code == 2
+    with pytest.raises(SystemExit) as excinfo:
+        doctor_main([
+            "--installed", str(installed),
+            "--snapshot", str(catalog),
+            "--catalog-url", "https://plugins.example/catalog.json",
+            "--allowed-hosts", HOSTS,
+        ])
+    assert excinfo.value.code == 2
+
+
+def test_doctor_main_remote_url_reports_mismatch(tmp_path, monkeypatch):
+    from omniresearch.remote_plugins import RemotePluginCatalog, RemotePluginMetadata
+
+    catalog, installed = setup_installed(tmp_path)
+
+    class FakeCatalog:
+        def __init__(self, url, hosts):
+            pass
+
+        def fetch(self):
+            return [
+                RemotePluginMetadata(
+                    name="alpha",
+                    url="https://plugins.example/changed",
+                    tools=("echo",),
+                ),
+                RemotePluginMetadata(
+                    name="beta",
+                    url="https://plugins.example/beta",
+                    tools=None,
+                ),
+            ]
+
+    monkeypatch.setattr(RemotePluginCatalog, "__init__", FakeCatalog.__init__)
+    monkeypatch.setattr(RemotePluginCatalog, "fetch", FakeCatalog.fetch)
+
+    assert doctor_main([
+        "--installed", str(installed),
+        "--catalog-url", "https://plugins.example/catalog.json",
+        "--allowed-hosts", HOSTS,
+    ]) == 1
