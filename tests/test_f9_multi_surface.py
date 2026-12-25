@@ -44,7 +44,7 @@ def test_build_run_spec_academic_parity() -> None:
     assert spec.language == "id"
     assert [s.id for s in spec.sections] == [
         "abstract",
-        "intro",
+        "intro", "related_work",
         "method",
         "results",
         "discussion",

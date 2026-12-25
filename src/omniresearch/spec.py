@@ -21,6 +21,26 @@ class BudgetSpec(BaseModel):
     tokens_max: int = Field(default=4_000_000, gt=0)
 
 
+class AuthorSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    affiliation: str = ""
+    orcid: str = ""
+    corresponding: bool = False
+
+
+class DeclarationsSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    funding: str = ""
+    conflicts_of_interest: str = ""
+    ethics_approval: str = ""
+    consent: str = ""
+    data_availability: str = ""
+    code_availability: str = ""
+
+
 class ResearchSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -30,6 +50,7 @@ class ResearchSpec(BaseModel):
     source_language: Literal["auto", "en", "id"] = "auto"
     language: Literal["en", "id"] = "en"
     venue: str = "none"
+    reporting_guideline: Literal["auto", "prisma", "strobe", "consort", "none"] = "auto"
     quality_threshold: float = Field(default=0.6, ge=0, le=1)
     sections: list[SectionSpec] = Field(min_length=1)
     required_sources: dict[str, Any] = Field(
@@ -40,6 +61,9 @@ class ResearchSpec(BaseModel):
     )
     rubric: list[str] = Field(default_factory=lambda: ["novelty", "evidence", "clarity"])
     budget: BudgetSpec = Field(default_factory=BudgetSpec)
+    authors: list[AuthorSpec] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list)
+    declarations: DeclarationsSpec = Field(default_factory=DeclarationsSpec)
     gates: list[str] = Field(
         default_factory=lambda: ["citation", "numeric", "claim_evidence", "result_fitness"]
     )

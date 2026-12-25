@@ -50,7 +50,7 @@ def build_run_spec(
     """Shared ResearchSpec builder for CLI, Web, and MCP surfaces."""
     _validate_run_id(run_id)
     sections = (
-        default_academic_sections()
+        default_academic_sections(mode=mode)
         if academic_sections and mode in {"paper", "journal"}
         else [
             SectionSpec(id="intro", title="Introduction", word_target=300),

@@ -108,10 +108,18 @@ Hasil demo ditulis ke direktori sementara. CLI demo tidak mengklaim telah mengam
 - **F8 (F8.1-F8.4):** Scoping/klarifikasi opsional, evaluator celah bukti, loop pencarian terbatas anggaran/iterasi/sumber tanpa duplikasi, dan jejak audit `literature/iterations.json` (`src/omniresearch/iterative.py`).
 - **F9 (F9.1-F9.4):** Lapisan workflow bersama (`src/omniresearch/workflows.py`), 5 tool tingkat tinggi pada server MCP (`run_research`, `generate_paper`, `generate_journal`, `get_run_status`, `get_run_artifact`), serta endpoint `POST /api/runs` dan `GET /api/runs/<run_id>/status` di `omni-web`. Verifikasi live HTTP MCP (`OMNI_LIVE=1`, F9.5) masih `not verified`.
 
+## F10 Standar publikasi akademik (paper dan jurnal)
+
+- **F10.1:** Metadata penulis (`AuthorSpec`: nama, afiliasi, ORCID, *corresponding author*), `keywords`, dan blok `Declarations` (`DeclarationsSpec`: funding, conflict of interest, ethics approval, consent, data availability, code availability) pada `ResearchSpec`, `render_conference_tex()`, dan `render_journal_tex()`. Mode `journal` selalu menampilkan `\section{Declarations}` dengan default `Not applicable.` bila kosong.
+- **F10.2:** Injeksi ringkasan `analysis/metrics.json` dan label `fig:*`/`tab:*` ke `LlmSectionWriter`, *numeric guard* untuk menolak angka yang tidak cocok dengan metrik/sumber, sanitasi error non-rahasia ke `audit/writer_status.json`, section `related_work` pada `default_academic_sections(mode="paper")`, serta sub-bagian `## Reproducibility` dan `## Limitations`.
+- **F10.3:** Preset venue LaTeX (`default`, `ieee`, `acm` untuk `paper`; `elsarticle`, `springer`, `generic` untuk `journal`), diagram alur PRISMA visual (`figures/prisma_flow.svg/.pdf`), serta checklist opsional `STROBE` dan `CONSORT`.
+- **F10.4:** Cross-reference `ef{tab:...}` dan `ef{fig:...}` untuk seluruh tabel `booktabs` dan grafik yang dihasilkan, serta paket `export/supplementary/` (`dataset_snapshot.json`, `metrics.json`, skrip reproduksi gambar, tabel CSV, dan `README_REPRODUCE.md`).
+
 ## Dokumentasi
 
 - `docs/markdown/plans/PLAN-gabungan-v0-v1.md`: rencana gabungan berbahasa Indonesia.
 - `docs/markdown/plans/PLAN-gabungan-v0-v1.en.md`: versi bahasa Inggris.
+- `docs/markdown/plans/ROADMAP-F10.md` dan `docs/markdown/plans/ROADMAP-F10.en.md`: roadmap dan status F10 standar publikasi.
 - `docs/markdown/implementation.md`: tahap pipeline, identifier, dan batas MVP.
 - `docs/markdown/verification/`: hasil verifikasi akses dan penerimaan.
 - `docs/pdf/plans/`: PDF plan dan blueprint.

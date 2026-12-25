@@ -17,6 +17,9 @@ from .paraphrase import DeterministicParaphraseProvider, ParaphraseError, Paraph
 from .journal import (
     build_prisma_checklist,
     build_prisma_flow,
+    build_reporting_checklist,
+    make_prisma_flow_figure,
+    reporting_checklist_markdown,
     journal_slide_content,
     normalize_screening_decisions,
     prisma_checklist_markdown,
@@ -235,6 +238,18 @@ class ResearchPipeline:
             self.context["prisma_checklist"] = checklist
             self._write("literature/prisma_checklist.json", json.dumps(checklist, indent=2), "S4", "json")
             self._write("literature/prisma_checklist.md", prisma_checklist_markdown(checklist), "S4")
+            guideline = getattr(self.spec, "reporting_guideline", "auto")
+            if guideline in {"strobe", "consort"}:
+                extra_checklist = build_reporting_checklist(guideline, prisma_flow)
+                self._write(f"literature/{guideline}_checklist.json", json.dumps(extra_checklist, indent=2), "S4", "json")
+                self._write(f"literature/{guideline}_checklist.md", reporting_checklist_markdown(extra_checklist), "S4")
+            run_dir = self.store.root / self.spec.run_id
+            prisma_fig = make_prisma_flow_figure(prisma_flow, run_dir / "figures")
+            self.context["prisma_figure"] = prisma_fig
+            self._write("figures/prisma_flow.json", json.dumps(prisma_fig, indent=2), "S4", "json")
+            self.store.register_artifact(self.spec.run_id, prisma_fig["path"], "S4", "svg")
+            if prisma_fig.get("pdf") and (run_dir / prisma_fig["pdf"]).is_file():
+                self.store.register_artifact(self.spec.run_id, prisma_fig["pdf"], "S4", "pdf")
 
     def _knowledge_extract(self) -> None:
         cards = [
@@ -393,16 +408,55 @@ class ResearchPipeline:
                     })
             self.context["section_drafts"] = drafts
             self._write("review/reviews.json", json.dumps(reviews, indent=2), "S9", "json")
+        writer_status = self.context.get("writer_status")
+        if writer_status is not None:
+            self._write("audit/writer_status.json", json.dumps(writer_status, indent=2), "S9", "json")
         for section in self.spec.sections:
             content = drafts.get(section.id, f"# {section.title}\n\n{self.spec.topic}\n")
             self._write(f"sections/{section.id}.md", content, "S9")
 
+    def _extra_visual_context(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        extra_figures: list[dict[str, Any]] = []
+        for item in self.context.get("figures") or []:
+            fig_id = str(item.get("id") or "extra")
+            entry = dict(item)
+            entry["label"] = f"fig:{fig_id}"
+            extra_figures.append(entry)
+        metrics = self.context.get("metrics") or {}
+        rows_map = {
+            "table_summary": "summary_rows",
+            "table_correlations": "correlation_rows",
+            "table_groups": "group_rows",
+        }
+        extra_tables: list[dict[str, Any]] = []
+        for item in self.context.get("tables") or []:
+            tab_id = item.get("id")
+            if not tab_id or tab_id not in rows_map:
+                continue
+            rows = metrics.get(rows_map[tab_id]) or []
+            if not rows:
+                continue
+            entry = dict(item)
+            entry["label"] = f"tab:{tab_id}"
+            entry["rows"] = rows
+            extra_tables.append(entry)
+        return extra_figures, extra_tables
+
     def _paper_tex(self, markdown: str) -> str:
         assert self.spec is not None
+        decl = self.spec.declarations.model_dump()
+        has_decl = any(str(v).strip() for v in decl.values())
+        extra_figures, extra_tables = self._extra_visual_context()
         return render_conference_tex(
             markdown,
             title=self.spec.topic,
+            venue=self.spec.venue,
+            authors=[a.model_dump() for a in self.spec.authors],
+            keywords=self.spec.keywords or None,
+            declarations=decl if has_decl else None,
             figure=self.context.get("figure"),
+            extra_figures=extra_figures,
+            extra_tables=extra_tables,
             table=self.context.get("table"),
             table_rows=self.context.get("table_rows", []),
             references=bool(self.context.get("sources")),
@@ -415,11 +469,16 @@ class ResearchPipeline:
             f"Metadata-based systematic review of {self.spec.topic}. "
             "Fulltext eligibility assessment was not performed."
         )
+        extra_figures, extra_tables = self._extra_visual_context()
         return render_journal_tex(
             markdown,
             title=self.spec.topic,
+            venue=self.spec.venue,
             abstract=abstract,
-            keywords=["systematic review", "PRISMA", self.spec.topic],
+            prisma_figure=self.context.get("prisma_figure"),
+            keywords=self.spec.keywords or ["systematic review", "PRISMA", self.spec.topic],
+            authors=[a.model_dump() for a in self.spec.authors],
+            declarations=self.spec.declarations.model_dump(),
             figure=self.context.get("figure"),
             table=self.context.get("table"),
             table_rows=self.context.get("table_rows", []),
@@ -665,8 +724,10 @@ class ResearchPipeline:
                 target = export_dir / "paper.pdf"
                 if self.spec.mode in {"paper", "journal"}:
                     assets = {}
-                    if (run_dir / "figures/figure.pdf").is_file():
-                        assets["figures/figure.pdf"] = run_dir / "figures/figure.pdf"
+                    figures_dir = run_dir / "figures"
+                    if figures_dir.is_dir():
+                        for pdf_asset in sorted(figures_dir.glob("*.pdf")):
+                            assets[f"figures/{pdf_asset.name}"] = pdf_asset
                     bibliography = run_dir / "manuscript/references.bib"
                     if bibliography.is_file():
                         assets["references.bib"] = bibliography
@@ -679,6 +740,53 @@ class ResearchPipeline:
                 self.store.register_artifact(self.spec.run_id, "export/paper.pdf", "S14", "pdf")
             else:
                 raise ValueError(f"unsupported export format: {output_format}")
+        if self.spec.mode in {"paper", "journal"}:
+            self._package_supplementary(run_dir, export_dir)
+
+    def _package_supplementary(self, run_dir: Path, export_dir: Path) -> None:
+        assert self.spec is not None
+        supp_dir = export_dir / "supplementary"
+        supp_dir.mkdir(parents=True, exist_ok=True)
+        included: list[str] = []
+        candidates = [
+            (run_dir / "data/dataset_snapshot.json", "dataset_snapshot.json", "json"),
+            (run_dir / "analysis/metrics.json", "metrics.json", "json"),
+            (run_dir / "figures/reproduce_figures.py", "reproduce_figures.py", "py"),
+            (run_dir / "figures/reproduce_figure.py", "reproduce_figure.py", "py"),
+        ]
+        for src, name, kind in candidates:
+            if src.is_file():
+                shutil.copy2(src, supp_dir / name)
+                self.store.register_artifact(self.spec.run_id, f"export/supplementary/{name}", "S14", kind)
+                included.append(name)
+        figures_dir = run_dir / "figures"
+        if figures_dir.is_dir():
+            for csv_file in sorted(figures_dir.glob("*.csv")):
+                shutil.copy2(csv_file, supp_dir / csv_file.name)
+                self.store.register_artifact(self.spec.run_id, f"export/supplementary/{csv_file.name}", "S14", "csv")
+                included.append(csv_file.name)
+        lines = [
+            f"# Supplementary Material: {self.spec.topic}",
+            "",
+            f"Run ID: `{self.spec.run_id}`",
+            f"Mode: `{self.spec.mode}`",
+            "",
+            "## Included Files",
+            "",
+        ]
+        for name in included:
+            lines.append(f"- `{name}`")
+        lines.extend([
+            "",
+            "## Reproduction Notes",
+            "",
+            "1. Inspect `dataset_snapshot.json` and `metrics.json` to verify source data checksums and computed metrics.",
+            "2. Run the included Python figure reproduction script (`reproduce_figures.py` or `reproduce_figure.py`) with matplotlib installed.",
+            "3. Compare regenerated figures and CSV tables against `manuscript/paper.tex`.",
+            "",
+        ])
+        readme_text = "\n".join(lines)
+        self._write("export/supplementary/README_REPRODUCE.md", readme_text, "S14")
 
     def _archive(self) -> None:
         assert self.spec is not None

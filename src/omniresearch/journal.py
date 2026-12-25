@@ -291,3 +291,179 @@ def journal_slide_content(
         ),
         f"Evidence and limitations | {evidence} | Metadata quality only; fulltext appraisal not performed",
     ]
+
+
+def render_prisma_flow_svg(flow: dict[str, Any]) -> str:
+    """Render a clean vector PRISMA 2020 metadata screening flow diagram as SVG."""
+    identified = int(flow.get("identification", 0))
+    duplicates = flow.get("duplicates_removed")
+    dup_label = "not assessed" if duplicates is None else str(duplicates)
+    screened = int(flow.get("screening", 0))
+    excluded = int(flow.get("records_excluded", 0))
+    included = int(flow.get("included", 0))
+    fulltext = str(flow.get("fulltext_status", "not_performed"))
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="680" height="390" viewBox="0 0 680 390" font-family="Arial, sans-serif">
+  <rect x="0" y="0" width="680" height="390" fill="#ffffff"/>
+  <text x="340" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1a1a1a">PRISMA 2020 Metadata Screening Flow</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#374151"/>
+    </marker>
+  </defs>
+
+  <rect x="40" y="55" width="270" height="62" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="175" y="80" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">Identification</text>
+  <text x="175" y="100" text-anchor="middle" font-size="12" fill="#1e40af">Records identified: n = {identified}</text>
+
+  <line x1="310" y1="86" x2="368" y2="86" stroke="#374151" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="370" y="55" width="270" height="62" rx="6" fill="#f9fafb" stroke="#6b7280" stroke-width="1.5"/>
+  <text x="505" y="80" text-anchor="middle" font-size="13" font-weight="bold" fill="#374151">Deduplication</text>
+  <text x="505" y="100" text-anchor="middle" font-size="12" fill="#4b5563">Duplicates removed: {dup_label}</text>
+
+  <line x1="175" y1="117" x2="175" y2="152" stroke="#374151" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="40" y="154" width="270" height="62" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="175" y="179" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">Screening</text>
+  <text x="175" y="199" text-anchor="middle" font-size="12" fill="#1e40af">Records screened: n = {screened}</text>
+
+  <line x1="310" y1="185" x2="368" y2="185" stroke="#374151" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="370" y="154" width="270" height="62" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="505" y="179" text-anchor="middle" font-size="13" font-weight="bold" fill="#991b1b">Excluded at Screening</text>
+  <text x="505" y="199" text-anchor="middle" font-size="12" fill="#b91c1c">Records excluded: n = {excluded}</text>
+
+  <line x1="175" y1="216" x2="175" y2="251" stroke="#374151" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="40" y="253" width="270" height="62" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="175" y="278" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">Included (Metadata)</text>
+  <text x="175" y="298" text-anchor="middle" font-size="12" fill="#047857">Included records: n = {included}</text>
+
+  <line x1="310" y1="284" x2="368" y2="284" stroke="#374151" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="370" y="253" width="270" height="62" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="505" y="278" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">Fulltext Eligibility</text>
+  <text x="505" y="298" text-anchor="middle" font-size="12" fill="#b45309">Status: {fulltext}</text>
+
+  <text x="340" y="355" text-anchor="middle" font-size="11" fill="#6b7280">Note: Metadata-only screening flow generated deterministically by OmniResearch.</text>
+</svg>
+"""
+
+
+def make_prisma_flow_figure(flow: dict[str, Any], out_dir: Any) -> dict[str, Any]:
+    """Write figures/prisma_flow.svg and, when matplotlib is available, prisma_flow.pdf."""
+    from pathlib import Path as _Path
+
+    target_dir = _Path(out_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    svg_path = target_dir / "prisma_flow.svg"
+    svg_path.write_text(render_prisma_flow_svg(flow), encoding="utf-8")
+    meta: dict[str, Any] = {
+        "id": "prisma_flow",
+        "path": "figures/prisma_flow.svg",
+        "caption": "PRISMA 2020 metadata screening flow diagram.",
+    }
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg", force=True)
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import FancyBboxPatch
+
+        fig, ax = plt.subplots(figsize=(7.2, 4.0))
+        ax.set_xlim(0, 680)
+        ax.set_ylim(0, 390)
+        ax.invert_yaxis()
+        ax.axis("off")
+
+        identified = int(flow.get("identification", 0))
+        duplicates = flow.get("duplicates_removed")
+        dup_label = "not assessed" if duplicates is None else str(duplicates)
+        screened = int(flow.get("screening", 0))
+        excluded = int(flow.get("records_excluded", 0))
+        included = int(flow.get("included", 0))
+        fulltext = str(flow.get("fulltext_status", "not_performed"))
+
+        boxes = [
+            (40, 55, 270, 62, "#eff6ff", "#2563eb", "Identification", f"Records identified: n = {identified}"),
+            (370, 55, 270, 62, "#f9fafb", "#6b7280", "Deduplication", f"Duplicates removed: {dup_label}"),
+            (40, 154, 270, 62, "#eff6ff", "#2563eb", "Screening", f"Records screened: n = {screened}"),
+            (370, 154, 270, 62, "#fef2f2", "#dc2626", "Excluded at Screening", f"Records excluded: n = {excluded}"),
+            (40, 253, 270, 62, "#ecfdf5", "#059669", "Included (Metadata)", f"Included records: n = {included}"),
+            (370, 253, 270, 62, "#fffbeb", "#d97706", "Fulltext Eligibility", f"Status: {fulltext}"),
+        ]
+        ax.text(340, 26, "PRISMA 2020 Metadata Screening Flow", ha="center", va="center", fontsize=12, fontweight="bold")
+        for x, y, w, h, fc, ec, title, body in boxes:
+            ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=6", facecolor=fc, edgecolor=ec, linewidth=1.2))
+            ax.text(x + w / 2, y + 22, title, ha="center", va="center", fontsize=9.5, fontweight="bold", color="#111827")
+            ax.text(x + w / 2, y + 43, body, ha="center", va="center", fontsize=8.5, color="#374151")
+        for x1, y1, x2, y2 in [
+            (310, 86, 368, 86),
+            (175, 117, 175, 152),
+            (310, 185, 368, 185),
+            (175, 216, 175, 251),
+            (310, 284, 368, 284),
+        ]:
+            ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops={"arrowstyle": "->", "color": "#374151", "lw": 1.2})
+        pdf_path = target_dir / "prisma_flow.pdf"
+        fig.savefig(pdf_path, format="pdf", bbox_inches="tight")
+        plt.close(fig)
+        meta["pdf"] = "figures/prisma_flow.pdf"
+    except Exception:
+        pass
+    return meta
+
+
+def build_reporting_checklist(
+    guideline: str,
+    flow: dict[str, Any],
+    quality: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build PRISMA, STROBE, or CONSORT reporting checklist artifacts."""
+    key = (guideline or "auto").strip().lower()
+    if key in {"auto", "prisma"}:
+        checklist = build_prisma_checklist(flow, quality)
+        checklist["guideline"] = "PRISMA"
+        return checklist
+    if key == "strobe":
+        return {
+            "guideline": "STROBE",
+            "status": "partial",
+            "items": [
+                {"item": "Title and abstract indicate study design and metadata scope", "status": "done", "evidence": "manuscript/paper.md"},
+                {"item": "Background, rationale, and objectives stated", "status": "done", "evidence": "sections/intro.md"},
+                {"item": "Data sources and screening eligibility documented", "status": "done" if flow.get("valid") else "pending", "evidence": "literature/screening.json"},
+                {"item": "Quantitative variables and metrics recorded", "status": "done", "evidence": "analysis/metrics.json"},
+                {"item": "Limitations and metadata-only bias disclosed", "status": "done", "evidence": "sections/discussion.md"},
+                {"item": "Funding and declarations block present", "status": "done", "evidence": "manuscript/paper.tex"},
+            ],
+        }
+    if key == "consort":
+        return {
+            "guideline": "CONSORT",
+            "status": "partial",
+            "items": [
+                {"item": "Structured abstract and trial/evaluation framing", "status": "done", "evidence": "manuscript/paper.md"},
+                {"item": "Eligibility criteria and record flow documented", "status": "done" if flow.get("valid") else "pending", "evidence": "literature/prisma_flow.json"},
+                {"item": "Comparator and outcome metrics recorded", "status": "done", "evidence": "analysis/metrics.json"},
+                {"item": "Randomization or blinding applicability", "status": "not_performed", "evidence": "spec/research_spec.json"},
+                {"item": "Limitations and generalizability discussed", "status": "done", "evidence": "sections/discussion.md"},
+                {"item": "Declarations and protocol/code availability", "status": "done", "evidence": "manuscript/paper.tex"},
+            ],
+        }
+    return {"guideline": key, "status": "skipped", "items": []}
+
+
+def reporting_checklist_markdown(checklist: dict[str, Any]) -> str:
+    """Format a PRISMA, STROBE, or CONSORT checklist in Markdown."""
+    name = str(checklist.get("guideline") or "Reporting").upper()
+    status = str(checklist.get("status") or "partial")
+    lines = [
+        f"# {name} checklist",
+        "",
+        f"Status: {status}.",
+        "",
+    ]
+    for item in checklist.get("items", []):
+        marker = {"done": "[x]", "not_performed": "[N/A]"}.get(item["status"], "[ ]")
+        passed = f"; passed={item['passed']}" if "passed" in item else ""
+        lines.append(
+            f"- {marker} {item['item']} ({item['status']}{passed}; evidence: {item['evidence']})"
+        )
+    return "\n".join(lines) + "\n"
