@@ -434,3 +434,19 @@ def test_export_journal_docx_includes_authors_orcid_and_declarations(tmp_path: P
     assert "Conflict of interest: Not applicable." in xml
     assert "### " not in xml
     assert "<dc:creator>Val Alpha</dc:creator>" in core
+
+
+def test_build_prisma_flow_fulltext_evaluation() -> None:
+    from omniresearch.eval import evaluate_fulltext_eligibility
+    from omniresearch.journal import build_prisma_flow
+
+    decisions = [{"included": True}, {"included": False, "reasons": ["off_topic"]}]
+    ft_eval = evaluate_fulltext_eligibility(
+        [{"id": "r1", "title": "Paper 1", "fulltext": "word " * 80}],
+        min_words=50,
+    )
+    flow = build_prisma_flow(decisions, 2, fulltext_evaluation=ft_eval)
+    assert flow["fulltext_status"] == "assessed"
+    assert flow["fulltext_assessed"] == 1
+    assert flow["studies_included"] == 1
+    assert flow["status"] == "fulltext_assessed"

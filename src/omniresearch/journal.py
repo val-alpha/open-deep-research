@@ -69,6 +69,7 @@ def build_prisma_flow(
     identified_count: int | None = None,
     *,
     deduplication_complete: bool = True,
+    fulltext_evaluation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a metadata screening flow without claiming fulltext review.
 
@@ -101,6 +102,33 @@ def build_prisma_flow(
         issues.append("missing_exclusion_reasons")
     if included < 1:
         issues.append("no_included_records")
+    fulltext_status = "not_performed"
+    fulltext_sought = included
+    fulltext_retrieved = 0
+    fulltext_not_retrieved = included
+    fulltext_assessed = 0
+    fulltext_excluded = 0
+    studies_included = 0
+    flow_status = "metadata_only"
+
+    if isinstance(fulltext_evaluation, dict) and fulltext_evaluation.get("assessed", 0) > 0:
+        assessed = int(fulltext_evaluation.get("assessed", 0))
+        eligible = int(fulltext_evaluation.get("eligible", 0))
+        ft_excluded = int(fulltext_evaluation.get("excluded", 0))
+        decisions_ft = fulltext_evaluation.get("decisions") or []
+        retrieved = sum(
+            1 for d in decisions_ft if isinstance(d, dict) and d.get("reason") != "fulltext_missing"
+        )
+        if retrieved == 0 and assessed > 0:
+            retrieved = assessed
+        fulltext_status = "assessed"
+        fulltext_retrieved = min(fulltext_sought, max(retrieved, assessed))
+        fulltext_not_retrieved = max(0, fulltext_sought - fulltext_retrieved)
+        fulltext_assessed = assessed
+        fulltext_excluded = ft_excluded
+        studies_included = eligible
+        flow_status = "fulltext_assessed"
+
     return {
         "identification": identified,
         "duplicates_removed": duplicates,
@@ -109,14 +137,14 @@ def build_prisma_flow(
         "screening": screened,
         "records_excluded": excluded,
         "included": included,
-        "fulltext_status": "not_performed",
-        "fulltext_sought": included,
-        "fulltext_retrieved": 0,
-        "fulltext_not_retrieved": included,
-        "fulltext_assessed": 0,
-        "fulltext_excluded": 0,
-        "studies_included": 0,
-        "status": "metadata_only",
+        "fulltext_status": fulltext_status,
+        "fulltext_sought": fulltext_sought,
+        "fulltext_retrieved": fulltext_retrieved,
+        "fulltext_not_retrieved": fulltext_not_retrieved,
+        "fulltext_assessed": fulltext_assessed,
+        "fulltext_excluded": fulltext_excluded,
+        "studies_included": studies_included,
+        "status": flow_status,
         "valid": not issues,
         "issues": issues,
     }

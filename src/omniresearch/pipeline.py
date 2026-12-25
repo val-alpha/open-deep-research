@@ -12,6 +12,7 @@ from .budget import BudgetExceeded, BudgetTracker
 from .figures import make_dataset_figures
 from .compiler import compile_tex_document
 from .dataset import snapshot_payload
+from .eval import evaluate_fulltext_eligibility
 from .export import export_docx, export_journal_docx, export_pdf, export_pptx, wrap_tex
 from .paraphrase import DeterministicParaphraseProvider, ParaphraseError, ParaphraseProvider, validate_paraphrase
 from .journal import (
@@ -227,10 +228,32 @@ class ResearchPipeline:
         identification = self.context.get("identified_count", len(screened))
         self._write("literature/screening.json", json.dumps(screened, indent=2), "S4", "json")
         if self.spec.mode == "journal":
+            ft_records = [
+                {
+                    "id": s.dedup_key(),
+                    "title": s.title,
+                    "doi": s.doi,
+                    "fulltext": getattr(s, "fulltext", None) or "",
+                }
+                for s in sources
+                if (getattr(s, "fulltext", None) or "").strip()
+            ]
+            fulltext_eval = (
+                evaluate_fulltext_eligibility(ft_records, min_words=50) if ft_records else None
+            )
+            if fulltext_eval is not None:
+                self.context["fulltext_eligibility"] = fulltext_eval
+                self._write(
+                    "literature/fulltext_eligibility.json",
+                    json.dumps(fulltext_eval, indent=2),
+                    "S4",
+                    "json",
+                )
             prisma_flow = build_prisma_flow(
                 screened,
                 identification,
                 deduplication_complete=self.context.get("deduplication_complete", True),
+                fulltext_evaluation=fulltext_eval,
             )
             self.context["prisma_flow"] = prisma_flow
             self._write("literature/prisma_flow.json", json.dumps(prisma_flow, indent=2), "S4", "json")
