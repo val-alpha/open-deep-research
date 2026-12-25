@@ -178,13 +178,18 @@ def check_installed(
 def uninstall_plugins(
     installed_yaml: str | Path,
     names: list[str],
+    *,
+    dry_run: bool = False,
 ) -> list[str]:
     """Remove named remote plugins from an installed mcp_servers.yaml.
 
     The file is re-validated, updated, and rewritten atomically through
     a temporary file. Unknown names fail closed. Other entries are
-    preserved unchanged. Returns the names that were removed.
+    preserved unchanged. Returns the names that would be removed; with
+    dry_run=True nothing is written.
     """
+    if not isinstance(dry_run, bool):
+        raise PluginInstallError("dry_run must be a boolean")
     if not names or not all(isinstance(name, str) and name for name in names):
         raise PluginInstallError("names must be a non-empty list of strings")
     if len(names) != len(set(names)):
@@ -208,6 +213,8 @@ def uninstall_plugins(
     remaining_servers = [entry for entry in data["mcp_servers"] if entry.get("name") not in name_set]
     if not remaining_servers:
         raise PluginInstallError("cannot remove the last plugin from the config")
+    if dry_run:
+        return sorted(names)
     text = yaml.safe_dump({"mcp_servers": remaining_servers}, allow_unicode=True, sort_keys=False)
     parent = path.parent
     temporary = parent / (path.name + ".tmp")
@@ -234,6 +241,11 @@ def build_uninstall_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--installed", required=True, help="Path to the installed mcp_servers.yaml")
     parser.add_argument("names", nargs="+", help="Plugin names to remove")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate and list the plugins that would be removed without writing",
+    )
     return parser
 
 
@@ -241,10 +253,13 @@ def uninstall_main(argv: list[str] | None = None) -> int:
     parser = build_uninstall_parser()
     args = parser.parse_args(argv)
     try:
-        removed = uninstall_plugins(args.installed, args.names)
+        removed = uninstall_plugins(args.installed, args.names, dry_run=args.dry_run)
     except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
         parser.exit(2, f"error: {exc}\n")
-    print(",".join(removed))
+    if args.dry_run:
+        print(",".join(removed) + " (dry-run: nothing written)")
+    else:
+        print(",".join(removed))
     return 0
 
 

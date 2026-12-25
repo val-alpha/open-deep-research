@@ -335,11 +335,41 @@ F5.17 mendeklarasikan lima console script dengan tes penjaga konsistensi. Suite 
 
 | Pemeriksaan | Perintah atau bukti | Hasil |
 |---|---|---|
+| Tes fokus F5.18 | `python -m pytest tests/test_install_dry_run.py tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_security.py tests/test_install_discovery.py tests/test_entry_points.py -q` | 39 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F5.18 menambahkan mode dry-run pada `omni-install` yang murni offline: fetch katalog remote ditolak saat dry-run. Suite lengkap lulus (311 tes). Verifikasi fetch katalog remote live tetap `not verified`.
+
+## Pembaruan verifikasi F5.18
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
 | Tes dry run | `python -m pytest tests/test_install_dry_run.py -q` | 5 passed |
 | Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
 
 F5.18 menambahkan `--dry-run` pada `omni-install` tanpa menulis file apa pun. Suite lengkap lulus (310 tes). Verifikasi live tetap `not verified`.
+
+## Pembaruan verifikasi F5.18b
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.18 dan F5.18b | `python -m pytest tests/test_install_dry_run.py tests/test_uninstall_dry_run.py tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_security.py tests/test_install_discovery.py tests/test_entry_points.py -q` | 39 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F5.18b menambahkan mode dry-run pada `omni-uninstall` dengan fail-closed tetap aktif, termasuk penolakan penghapusan plugin terakhir. Suite lengkap lulus (317 tes). Verifikasi live tetap `not verified`.
+
+## Pembaruan verifikasi F5.19
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes dry run uninstall | `python -m pytest tests/test_uninstall_dry_run.py -q` | 6 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.19 menambahkan `--dry-run` pada `omni-uninstall` tanpa mengubah file. Suite lengkap lulus (317 tes). Verifikasi live tetap `not verified`.
 
 ## Audit dokumen dan PDF
 

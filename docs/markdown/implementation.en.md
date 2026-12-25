@@ -192,11 +192,23 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `tests/test_entry_points.py` keeps them consistent: the `[project.scripts]` declaration must exactly match the expected list, and every target must be importable and callable.
 - The commands can be invoked directly after installing the package (`pip install -e .`). Verifying a real package installation in another environment is not exercised in CI and remains `not verified`.
 
-## F5.18 Dry run in omni-install
+## F5.18 Dry-run mode in omni-install
 
-- `omni-install` now accepts `--dry-run`: the catalog is loaded and validated, the installation plan is printed as JSON (`dry_run`, `target`, and the plugin list with url, tools, enabled, timeout, allowed_hosts), and execution stops without writing any file.
-- In dry-run mode, `--snapshot-out` is skipped too, so nothing is written at all. Validation stays complete: an invalid catalog or a host outside the allowlist still fails with exit code 2.
-- Five new tests in `tests/test_install_dry_run.py` cover printing the plan without files, a dry-run followed by a real install, skipping the snapshot, and rejecting invalid catalogs or disallowed hosts.
+- `omni-install --dry-run` prints the installation plan as JSON (`dry_run`, `target`, and the plugin list with name, url, tools, enabled, timeout_seconds, allowed_hosts) without writing any file, including `mcp_servers.yaml` and the catalog snapshot.
+- Dry-run is strictly offline: combining `--dry-run` with `--catalog-url` is rejected with exit code 2, so the preview mode never performs a network fetch. Local catalog validation, host allowlist, and schema checks still run in full, so the printed plan is identical to what would be written.
+- Six tests in `tests/test_install_dry_run.py` cover: plan printed without files written, dry-run then a real install producing a consistent YAML, snapshot skipped during dry-run, invalid catalog JSON rejected, host outside the allowlist rejected, and a remote catalog rejected during dry-run.
+
+## F5.18b Dry-run mode in omni-uninstall
+
+- `omni-uninstall ... --dry-run` validates plugin names and the config file, then prints the names that would be removed with a `dry-run` marker, without rewriting `mcp_servers.yaml`.
+- `uninstall_plugins` accepts a keyword-only `dry_run: bool`; non-boolean values are rejected. Existing fail-closed rules still apply: unknown names are rejected, and removing the last plugin in the config is rejected even during dry-run.
+- Six tests in `tests/test_uninstall_dry_run.py` cover: file unchanged after a CLI dry-run, name validation still active, the API returning names without writing, rejection of non-boolean `dry_run`, rejection of removing the last plugin, and a real uninstall still working.
+
+## F5.19 Dry run in omni-uninstall
+
+- `omni-uninstall` now accepts `--dry-run`: names are fully validated (unknown, duplicates, last plugin) and the plugins that would be removed are printed with a `dry-run: nothing written` marker, without touching the file.
+- `uninstall_plugins` accepts a `dry_run` parameter (must be a boolean); when True, the function returns the names that would be removed after all validation, without writing.
+- Six new tests in `tests/test_uninstall_dry_run.py` cover an unchanged file, names still validated, a dry-run followed by a real removal, non-boolean rejection, last-plugin rejection, and a real removal still working.
 
 ## Paper mode F2
 
