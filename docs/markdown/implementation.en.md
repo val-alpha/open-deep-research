@@ -254,6 +254,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The frontend `GraphPanel` fetches the graph endpoint for the completed run (or the first run) and renders a deterministic SVG with the actual nodes and edges, including a summary of section, source, and edge counts. Without a backend, the panel falls back to the demo graph.
 - New tests in `tests/test_web_server.py`: a full graph with 2 sections and 2 sources (depends_on edges and source-to-topic edges), a minimal run without a spec yielding only the topic node, and 404 for unknown runs.
 
+## F4g Run selector in Figure and Graph panels
+
+- `FigurePanel` and `GraphPanel` now track a selected run (`selectedId`) and compute the list of completed runs explicitly. When more than one run is completed, the panel shows a run selector dropdown; the default remains the first completed run.
+- Changing the selection refetches the figure, table, and graph through the effect keyed on the selected run id. Without completed runs, the panels still show demo content.
+- No backend changes: the figure, table, graph, summary, and detail endpoints are unchanged. The change is limited to `web/src/App.tsx`.
+- The frontend build is verified with a clean TypeScript check; the backend suite is unaffected and still passes 23 focused tests.
+
 ## F4f Actual run tables in Figure Studio
 
 - `web_runs.py` adds `TABLE_FILES` (`figures/table.csv`, `figures/table.json`, `figures/table.md`) to the `read_run_file` allowlist with content types `text/csv`, `application/json`, and `text/markdown`. The keys `table-csv`, `table-json`, and `table-md` are used so figure keys are not shadowed; the 1 MB limit and fail-closed path resolution still apply.

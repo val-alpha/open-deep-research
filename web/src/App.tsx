@@ -200,10 +200,12 @@ function ChatPanel() {
 }
 
 function FigurePanel({ runs }: { runs: Run[] }) {
-  const figureRun = runs.find((run) => run.status === 'done');
   const [svg, setSvg] = useState<string | null>(null);
   const [meta, setMeta] = useState<string | null>(null);
   const [table, setTable] = useState<{ headers: string[]; rows: string[][] } | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const doneRuns = runs.filter((run) => run.status === 'done');
+  const figureRun = runs.find((run) => run.id === selectedId) ?? doneRuns[0] ?? runs[0];
 
   useEffect(() => {
     if (!figureRun) return;
@@ -239,6 +241,16 @@ function FigurePanel({ runs }: { runs: Run[] }) {
     return (
       <>
         <h3>Figure dari run</h3>
+        {doneRuns.length > 1 && (
+          <label className="muted">
+            Run:{' '}
+            <select value={figureRun?.id ?? ''} onChange={(event) => setSelectedId((event.target as HTMLSelectElement).value)}>
+              {doneRuns.map((run) => (
+                <option key={run.id} value={run.id}>{run.id}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="figure-frame" dangerouslySetInnerHTML={{ __html: svg }} />
         {meta && <p className="muted">{meta}</p>}
         {table && (
@@ -272,7 +284,9 @@ function FigurePanel({ runs }: { runs: Run[] }) {
 }
 
 function GraphPanel({ runs }: { runs: Run[] }) {
-  const graphRun = runs.find((run) => run.status === 'done') ?? runs[0];
+  const doneRuns = runs.filter((run) => run.status === 'done');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const graphRun = runs.find((run) => run.id === selectedId) ?? doneRuns[0] ?? runs[0];
   type GraphNode = { id: string; label: string; kind: string };
   type GraphEdge = { from: string; to: string };
   type GraphData = {
@@ -310,6 +324,16 @@ function GraphPanel({ runs }: { runs: Run[] }) {
     return (
       <>
         <h3>Graph dari run</h3>
+        {doneRuns.length > 1 && (
+          <label className="muted">
+            Run:{' '}
+            <select value={graphRun?.id ?? ''} onChange={(event) => setSelectedId((event.target as HTMLSelectElement).value)}>
+              {doneRuns.map((run) => (
+                <option key={run.id} value={run.id}>{run.id}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby="graph-title graph-desc">
           <title id="graph-title">Research graph run {graphRun?.id}</title>
           <desc id="graph-desc">{nodes.length} node dan {edges.length} edge dari artefak run.</desc>

@@ -444,6 +444,16 @@ F4d menghubungkan panel Detail run ke gates, quality, dan biaya aktual dari file
 | Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
+## Pembaruan verifikasi F4g
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (34.37 kB JS) |
+| Suite backend | `python -m pytest tests/test_web_server.py tests/test_web_runs.py tests/test_entry_points.py -q` | 23 passed, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian U+2014 dan U+FFFD pada `web/src/App.tsx` | 0 dan 0 |
+| Perubahan | `git status --porcelain` | Hanya `web/src/App.tsx` berubah |
+
 ## Pembaruan verifikasi F4f
 
 | Pemeriksaan | Perintah atau bukti | Hasil |

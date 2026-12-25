@@ -240,6 +240,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `GraphPanel` mengambil endpoint graph untuk run selesai (atau run pertama) dan merender SVG deterministik dengan node dan edge aktual, lengkap dengan ringkasan jumlah section, sumber, dan edge. Tanpa backend, panel kembali ke graph demo.
 - Tes baru di `tests/test_web_server.py`: graph lengkap dengan 2 section dan 2 sumber (edge `depends_on` dan source ke topic), run minimal tanpa spesifikasi menghasilkan hanya node topic, dan 404 untuk run tidak dikenal.
 
+## F4g Pemilih run pada Figure dan Graph
+
+- `FigurePanel` dan `GraphPanel` kini menyimpan pilihan run (`selectedId`) dan menghitung daftar run selesai secara eksplisit. Bila ada lebih dari satu run selesai, panel menampilkan dropdown pemilih run; default tetap run selesai pertama.
+- Perubahan pilihan memicu pengambilan ulang figure, tabel, dan graph melalui efek yang bergantung pada id run terpilih. Tanpa run selesai, panel tetap menampilkan konten demo.
+- Tidak ada perubahan backend: endpoint figure, tabel, graph, summary, dan detail tetap sama. Perubahan terbatas pada `web/src/App.tsx`.
+- Build frontend diverifikasi dengan TypeScript check bersih; suite backend tidak terpengaruh dan tetap 23 tes fokus lulus.
+
 ## F4f Tabel run aktual pada Figure Studio
 
 - `web_runs.py` menambahkan `TABLE_FILES` (`figures/table.csv`, `figures/table.json`, `figures/table.md`) ke allowlist `read_run_file` dengan content type `text/csv`, `application/json`, dan `text/markdown`. Kunci `table-csv`, `table-json`, dan `table-md` dipakai agar tidak menimpa kunci figure; batas 1 MB dan resolusi path fail-closed tetap berlaku.
