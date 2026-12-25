@@ -184,17 +184,11 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Dry-run murni offline: kombinasi `--dry-run` dengan `--catalog-url` ditolak dengan exit code 2, sehingga mode preview tidak pernah melakukan fetch jaringan. Validasi katalog lokal, allowlist host, dan skema tetap berjalan penuh, sehingga rencana yang dicetak identik dengan yang akan ditulis.
 - Enam tes di `tests/test_install_dry_run.py` mencakup: plan dicetak tanpa file tertulis, dry-run lalu instalasi nyata menghasilkan YAML yang konsisten, snapshot tidak ditulis saat dry-run, katalog JSON tidak valid ditolak, host di luar allowlist ditolak, dan katalog remote ditolak pada dry-run.
 
-## F5.18b Mode dry-run pada omni-uninstall
+## F5.19 Mode dry-run pada omni-uninstall
 
-- `omni-uninstall ... --dry-run` memvalidasi nama plugin dan file config, lalu mencetak nama yang akan dihapus beserta penanda `dry-run`, tanpa menulis ulang `mcp_servers.yaml`.
-- Fungsi `uninstall_plugins` menerima keyword-only `dry_run: bool`; nilai non-boolean ditolak, dan aturan fail-closed yang ada tetap berlaku: nama tidak dikenal ditolak, serta penghapusan plugin terakhir di config ditolak bahkan pada dry-run.
+- `omni-uninstall ... --dry-run` memvalidasi nama plugin dan file config secara penuh (tidak dikenal, duplikat, plugin terakhir), lalu mencetak nama yang akan dihapus beserta penanda `dry-run: nothing written`, tanpa menulis ulang `mcp_servers.yaml`.
+- Fungsi `uninstall_plugins` menerima keyword-only `dry_run: bool`; nilai non-boolean ditolak. Saat True, fungsi mengembalikan nama yang akan dihapus setelah seluruh validasi, tanpa menulis.
 - Enam tes di `tests/test_uninstall_dry_run.py` mencakup: file tidak berubah setelah dry-run CLI, validasi nama tetap aktif, API mengembalikan nama tanpa menulis, penolakan `dry_run` non-boolean, penolakan penghapusan plugin terakhir, dan path instalasi nyata tetap berfungsi.
-
-## F5.19 Dry run pada omni-uninstall
-
-- `omni-uninstall` kini menerima `--dry-run`: nama divalidasi sepenuhnya (tidak dikenal, duplikat, plugin terakhir) dan daftar plugin yang akan dihapus dicetak dengan penanda `dry-run: nothing written`, tanpa mengubah file.
-- `uninstall_plugins` menerima parameter `dry_run` (wajib boolean); saat True, fungsi mengembalikan nama yang akan dihapus setelah seluruh validasi, tanpa menulis.
-- Enam tes baru di `tests/test_uninstall_dry_run.py` mencakup file tak berubah, validasi nama tetap berlaku, urutan dry-run lalu penghapusan nyata, penolakan non-boolean, penolakan penghapusan plugin terakhir, dan penghapusan nyata tetap berfungsi.
 
 ## Paper mode F2
 

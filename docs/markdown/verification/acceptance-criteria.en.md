@@ -341,35 +341,16 @@ F5.17 declares five console scripts with consistency guard tests. The full suite
 
 F5.18 adds a strictly offline dry-run mode to `omni-install`: remote catalog fetch is rejected during dry-run. The full suite passed (311 tests). Live remote catalog fetch verification remains `not verified`.
 
-## F5.18 verification update
-
-| Check | Command or evidence | Result |
-|---|---|---|
-| Dry run tests | `python -m pytest tests/test_install_dry_run.py -q` | 5 passed |
-| Compile | `python -m compileall -q src tests` | Success |
-| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
-
-F5.18 adds `--dry-run` to `omni-install` without writing any file. The full suite passed (310 tests). Live verification remains `not verified`.
-
-## F5.18b verification update
-
-| Check | Command or evidence | Result |
-|---|---|---|
-| Focused F5.18 and F5.18b tests | `python -m pytest tests/test_install_dry_run.py tests/test_uninstall_dry_run.py tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_security.py tests/test_install_discovery.py tests/test_entry_points.py -q` | 39 passed |
-| Compile | `python -m compileall -q src tests` | Success |
-| Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
-
-F5.18b adds a dry-run mode to `omni-uninstall` with fail-closed rules intact, including rejecting removal of the last plugin. The full suite passed (317 tests). Live verification remains `not verified`.
-
 ## F5.19 verification update
 
 | Check | Command or evidence | Result |
 |---|---|---|
-| Uninstall dry run tests | `python -m pytest tests/test_uninstall_dry_run.py -q` | 6 passed |
+| Focused F5.18 and F5.19 tests | `python -m pytest tests/test_install_dry_run.py tests/test_uninstall_dry_run.py tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_security.py tests/test_install_discovery.py tests/test_entry_points.py -q` | 39 passed |
+| Uninstall dry-run tests | `python -m pytest tests/test_uninstall_dry_run.py -q` | 6 passed |
 | Compile | `python -m compileall -q src tests` | Success |
-| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+| Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
-F5.19 adds `--dry-run` to `omni-uninstall` without modifying the file. The full suite passed (317 tests). Live verification remains `not verified`.
+F5.19 adds a dry-run mode to `omni-uninstall` with fail-closed rules intact, including rejecting removal of the last plugin. The full suite passed (317 tests). Live verification remains `not verified`.
 
 ## Document and PDF audit
 

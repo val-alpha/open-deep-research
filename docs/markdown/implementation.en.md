@@ -198,17 +198,11 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Dry-run is strictly offline: combining `--dry-run` with `--catalog-url` is rejected with exit code 2, so the preview mode never performs a network fetch. Local catalog validation, host allowlist, and schema checks still run in full, so the printed plan is identical to what would be written.
 - Six tests in `tests/test_install_dry_run.py` cover: plan printed without files written, dry-run then a real install producing a consistent YAML, snapshot skipped during dry-run, invalid catalog JSON rejected, host outside the allowlist rejected, and a remote catalog rejected during dry-run.
 
-## F5.18b Dry-run mode in omni-uninstall
+## F5.19 Dry-run mode in omni-uninstall
 
-- `omni-uninstall ... --dry-run` validates plugin names and the config file, then prints the names that would be removed with a `dry-run` marker, without rewriting `mcp_servers.yaml`.
-- `uninstall_plugins` accepts a keyword-only `dry_run: bool`; non-boolean values are rejected. Existing fail-closed rules still apply: unknown names are rejected, and removing the last plugin in the config is rejected even during dry-run.
+- `omni-uninstall ... --dry-run` validates plugin names and the config file in full (unknown, duplicates, last plugin), then prints the names that would be removed with a `dry-run: nothing written` marker, without rewriting `mcp_servers.yaml`.
+- `uninstall_plugins` accepts a keyword-only `dry_run: bool`; non-boolean values are rejected. When True, the function returns the names that would be removed after all validation, without writing.
 - Six tests in `tests/test_uninstall_dry_run.py` cover: file unchanged after a CLI dry-run, name validation still active, the API returning names without writing, rejection of non-boolean `dry_run`, rejection of removing the last plugin, and a real uninstall still working.
-
-## F5.19 Dry run in omni-uninstall
-
-- `omni-uninstall` now accepts `--dry-run`: names are fully validated (unknown, duplicates, last plugin) and the plugins that would be removed are printed with a `dry-run: nothing written` marker, without touching the file.
-- `uninstall_plugins` accepts a `dry_run` parameter (must be a boolean); when True, the function returns the names that would be removed after all validation, without writing.
-- Six new tests in `tests/test_uninstall_dry_run.py` cover an unchanged file, names still validated, a dry-run followed by a real removal, non-boolean rejection, last-plugin rejection, and a real removal still working.
 
 ## Paper mode F2
 
