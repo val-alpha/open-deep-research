@@ -421,3 +421,67 @@ def test_remote_plugin_discovery_failure_is_recorded(tmp_path, monkeypatch):
         assert states == {"remote-plugin": "error"}
     finally:
         registry.close()
+
+
+def test_parse_remote_config_with_allowed_hosts():
+    from omniresearch.plugins import _parse_config
+    data = {
+        "mcp_servers": [
+            {
+                "name": "alpha",
+                "type": "remote",
+                "url": "https://plugins.example/mcp",
+                "allowed_hosts": ["plugins.example"],
+            }
+        ]
+    }
+    configs = _parse_config(data)
+    assert len(configs) == 1
+    assert isinstance(configs[0], RemotePluginConfig)
+    assert configs[0].allowed_hosts == frozenset({"plugins.example"})
+
+
+def test_parse_remote_config_without_allowed_hosts():
+    from omniresearch.plugins import _parse_config
+    data = {
+        "mcp_servers": [
+            {"name": "alpha", "type": "remote", "url": "https://plugins.example/mcp"}
+        ]
+    }
+    configs = _parse_config(data)
+    assert len(configs) == 1
+    assert configs[0].allowed_hosts is None
+
+
+def test_parse_remote_config_rejects_invalid_allowed_hosts():
+    from omniresearch.plugins import PluginConfigError, _parse_config
+
+    data = {
+        "mcp_servers": [
+            {
+                "name": "alpha",
+                "type": "remote",
+                "url": "https://plugins.example/mcp",
+                "allowed_hosts": ["127.0.0.1"],
+            }
+        ]
+    }
+    with pytest.raises(PluginConfigError, match="allowed_hosts"):
+        _parse_config(data)
+
+
+def test_parse_remote_config_rejects_non_list_allowed_hosts():
+    from omniresearch.plugins import PluginConfigError, _parse_config
+
+    data = {
+        "mcp_servers": [
+            {
+                "name": "alpha",
+                "type": "remote",
+                "url": "https://plugins.example/mcp",
+                "allowed_hosts": "plugins.example",
+            }
+        ]
+    }
+    with pytest.raises(PluginConfigError, match="allowed_hosts"):
+        _parse_config(data)

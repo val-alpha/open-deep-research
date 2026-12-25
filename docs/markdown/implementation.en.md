@@ -128,13 +128,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Offline tests cover proxy opener construction, injected `opener` taking priority over `proxies`, and forwarding `proxies` to the internal HTTP client.
 - Live verification through a proxy remains `not verified` because no live proxy or endpoint is available.
 
-## F5.8 Offline plugin installation planning
+## F5.8 Plugin installation planning from the remote catalog
 
-- `install.py` provides `plan_remote_install`, `plan_catalog_install`, and `render_install_yaml`. The module turns validated catalog metadata into registry-ready `RemotePluginConfig` objects and a renderable YAML document, with no network access and no plugin code execution.
-- `plan_remote_install` revalidates the plugin URL against normalized `allowed_hosts` through `_validate_url`, then validates the result again through `_parse_config` so the produced configuration is accepted by the registry parser. Validation failures raise `PluginInstallError`.
-- `plan_catalog_install` plans every catalog entry and fails closed on duplicate plugin names.
-- `render_install_yaml` rejects empty lists, checks types and duplicates, rejects non-finite floats, and renders configuration with `yaml.safe_dump`. YAML round-trip is verified through the registry parser in tests.
-- Writing installation files to disk is an explicit caller action and is not part of this increment.
+- New module `omniresearch/install.py` converts validated catalog metadata into `RemotePluginConfig` through `plan_remote_install` and `plan_catalog_install`. Every entry is revalidated with `_validate_url` and `_parse_config`, so non-HTTPS URLs, hosts outside the allowlist, and credentials in URLs are rejected fail-closed.
+- `render_install_yaml` renders an `mcp_servers` YAML document that `_parse_config` on PluginRegistry can read back. Rendering performs no network access, executes no plugin code, and writes nothing to disk.
+- Bug fix in `plugins.py`: remote config `allowed_hosts` previously read an undefined variable (`allowed_hosts_raw`) and `RemoteCatalogError` was not imported at module scope. Both are fixed, with regression tests covering remote config with and without `allowed_hosts`.
+- Actual installation to disk, live catalog verification, and remote plugin execution remain `not verified` and are outside this increment.
 
 ## Paper mode F2
 

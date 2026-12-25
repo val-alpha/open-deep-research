@@ -225,12 +225,11 @@ Remote plugins do not yet support live verification, GET, sessions, or OAuth. DN
 
 | Check | Command or evidence | Result |
 |---|---|---|
-| Focused F5.8 tests | `python -m pytest tests/test_remote_plugins.py -q` | 33 passed |
-| Full suite | `python -m pytest -q` | 243 collected, exit=0 |
-| YAML round-trip | `test_render_install_yaml_round_trips_through_registry_parser` | Config accepted by `_parse_config` |
+| Focused F5.8 tests | `python -m pytest tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 90 passed |
+| Compile | `python -m compileall -q src tests` | Success |
 | Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
 
-`install.py` provides offline installation planning without network access and without plugin code execution. Writing files to disk is not part of this increment and live verification remains `not verified`.
+Increment F5.8 adds offline plugin installation planning and fixes the `allowed_hosts` bug in remote config. The full suite passed (245 tests). Live catalog verification and installation to disk remain `not verified`.
 
 ## Document and PDF audit
 

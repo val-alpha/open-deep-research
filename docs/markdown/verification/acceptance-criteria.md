@@ -225,12 +225,11 @@ Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pin
 
 | Pemeriksaan | Perintah atau bukti | Hasil |
 |---|---|---|
-| Tes fokus F5.8 | `python -m pytest tests/test_remote_plugins.py -q` | 33 passed |
-| Suite lengkap | `python -m pytest -q` | 243 collected, exit=0 |
-| Round-trip YAML | `test_render_install_yaml_round_trips_through_registry_parser` | Konfigurasi diterima `_parse_config` |
+| Tes fokus F5.8 | `python -m pytest tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 90 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
 
-`install.py` menyediakan perencanaan instalasi offline tanpa akses jaringan dan tanpa eksekusi kode plugin. Penulisan file ke disk bukan bagian increment ini dan verifikasi live tetap `not verified`.
+Increment F5.8 menambahkan perencanaan instalasi plugin offline dan perbaikan bug `allowed_hosts` pada konfigurasi remote. Suite lengkap lulus (245 tes). Verifikasi live katalog dan instalasi ke disk tetap `not verified`.
 
 ## Audit dokumen dan PDF
 
