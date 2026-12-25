@@ -9,14 +9,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+
+import yaml
 
 from .install import (
     PluginInstallError,
     plan_catalog_install,
     write_install_yaml,
 )
-from .plugins import PluginConfigError, RemotePluginConfig, _parse_config
+from .plugins import PluginConfig, PluginConfigError, RemotePluginConfig, _parse_config
 from .remote_plugins import RemoteCatalogError, RemotePluginMetadata
 
 
@@ -122,7 +125,6 @@ def check_installed(
     allowed_hosts: set[str],
 ) -> dict[str, object]:
     """Compare an installed mcp_servers.yaml against a catalog snapshot."""
-    import yaml
     try:
         data = yaml.safe_load(Path(installed_yaml).read_text(encoding="utf-8"))
     except (OSError, UnicodeError) as exc:
@@ -137,15 +139,20 @@ def check_installed(
     expected = plan_catalog_install(expected_entries, allowed_hosts)
 
     expected_map = {config.name: config for config in expected}
-    installed_map = {
-        config.name: config for config in installed if isinstance(config, RemotePluginConfig)
-    }
+    installed_map = {config.name: config for config in installed}
     missing = sorted(set(expected_map) - set(installed_map))
     extra = sorted(set(installed_map) - set(expected_map))
     mismatched: list[str] = []
     for name in sorted(set(expected_map) & set(installed_map)):
         expected_config = expected_map[name]
         installed_config = installed_map[name]
+        if expected_config.__class__ is not installed_config.__class__:
+            mismatched.append(name)
+            continue
+        if isinstance(expected_config, PluginConfig):
+            if expected_config.command != installed_config.command:
+                mismatched.append(name)
+                continue
         if (
             expected_config.url != installed_config.url
             or expected_config.tools != installed_config.tools
@@ -173,8 +180,6 @@ def uninstall_plugins(
     a temporary file. Unknown names fail closed. Other entries are
     preserved unchanged. Returns the names that were removed.
     """
-    import os
-    import yaml
     if not names or not all(isinstance(name, str) and name for name in names):
         raise PluginInstallError("names must be a non-empty list of strings")
     if len(names) != len(set(names)):
@@ -285,9 +290,7 @@ def doctor_main(argv: list[str] | None = None) -> int:
         report = check_installed(args.installed, args.snapshot, set(hosts))
     except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
         parser.exit(2, f"error: {exc}\n")
-    import json as _json
-
-    print(_json.dumps(report, sort_keys=True))
+    print(json.dumps(report, sort_keys=True))
     return 0 if report["healthy"] else 1
 
 
