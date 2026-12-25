@@ -331,6 +331,16 @@ F5.16 membuktikan integrasi end-to-end offline: config hasil instalasi menggerak
 
 F5.17 mendeklarasikan lima console script dengan tes penjaga konsistensi. Suite lengkap lulus (305 tes). Verifikasi instalasi package nyata di environment lain tetap `not verified`.
 
+## Pembaruan verifikasi F5.18
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes dry run | `python -m pytest tests/test_install_dry_run.py -q` | 5 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.18 menambahkan `--dry-run` pada `omni-install` tanpa menulis file apa pun. Suite lengkap lulus (310 tes). Verifikasi live tetap `not verified`.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

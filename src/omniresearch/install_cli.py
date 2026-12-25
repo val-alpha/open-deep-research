@@ -116,6 +116,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--snapshot-out",
         help="Optional path to save the validated catalog as a local JSON snapshot",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the installation plan as JSON without writing any file",
+    )
     return parser
 
 
@@ -317,12 +322,26 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.catalog_url is not None:
             entries = _snapshot_from_remote(args.catalog_url, set(hosts))
-            if args.snapshot_out is not None:
+            if args.snapshot_out is not None and not args.dry_run:
                 _write_snapshot(args.snapshot_out, entries)
         else:
             entries = _load_catalog_snapshot(args.catalog)
         configs = plan_catalog_install(entries, set(hosts))
         target = Path(args.output_dir) / "mcp_servers.yaml"
+        if args.dry_run:
+            plan = [
+                {
+                    "name": config.name,
+                    "url": config.url,
+                    "tools": list(config.tools) if config.tools is not None else None,
+                    "enabled": config.enabled,
+                    "timeout_seconds": config.timeout_seconds,
+                    "allowed_hosts": sorted(config.allowed_hosts or frozenset()),
+                }
+                for config in configs
+            ]
+            print(json.dumps({"dry_run": True, "target": str(target), "plugins": plan}, indent=2))
+            return 0
         write_install_yaml(configs, target, overwrite=args.overwrite)
     except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
         parser.exit(2, f"error: {exc}\n")

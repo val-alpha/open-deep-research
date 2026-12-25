@@ -192,6 +192,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `tests/test_entry_points.py` keeps them consistent: the `[project.scripts]` declaration must exactly match the expected list, and every target must be importable and callable.
 - The commands can be invoked directly after installing the package (`pip install -e .`). Verifying a real package installation in another environment is not exercised in CI and remains `not verified`.
 
+## F5.18 Dry run in omni-install
+
+- `omni-install` now accepts `--dry-run`: the catalog is loaded and validated, the installation plan is printed as JSON (`dry_run`, `target`, and the plugin list with url, tools, enabled, timeout, allowed_hosts), and execution stops without writing any file.
+- In dry-run mode, `--snapshot-out` is skipped too, so nothing is written at all. Validation stays complete: an invalid catalog or a host outside the allowlist still fails with exit code 2.
+- Five new tests in `tests/test_install_dry_run.py` cover printing the plan without files, a dry-run followed by a real install, skipping the snapshot, and rejecting invalid catalogs or disallowed hosts.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

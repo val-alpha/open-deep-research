@@ -178,6 +178,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `tests/test_entry_points.py` menjaga konsistensi: deklarasi `[project.scripts]` harus persis sama dengan daftar yang diharapkan, dan setiap target harus dapat di-import serta callable.
 - Perintah dapat dipanggil langsung setelah package terinstal (`pip install -e .`). Verifikasi instalasi package nyata di environment lain tidak diuji pada CI dan tetap `not verified`.
 
+## F5.18 Dry run pada omni-install
+
+- `omni-install` kini menerima `--dry-run`: katalog dimuat dan tervalidasi, rencana instalasi dicetak sebagai JSON (`dry_run`, `target`, dan daftar plugin dengan url, tools, enabled, timeout, allowed_hosts), lalu berhenti tanpa menulis file apa pun.
+- Pada mode dry run, `--snapshot-out` juga dilewati sehingga tidak ada file yang ditulis sama sekali. Validasi tetap penuh: katalog tidak valid atau host di luar allowlist tetap gagal dengan kode keluar 2.
+- Lima tes baru di `tests/test_install_dry_run.py` mencakup cetak rencana tanpa file, urutan dry-run lalu instalasi nyata, melewati snapshot, dan penolakan katalog tidak valid atau host tidak diizinkan.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
