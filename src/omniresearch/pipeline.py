@@ -541,6 +541,8 @@ class ResearchPipeline:
             authors=[a.model_dump() for a in self.spec.authors],
             declarations=self.spec.declarations.model_dump(),
             figure=self.context.get("figure"),
+            extra_figures=extra_figures,
+            extra_tables=extra_tables,
             table=self.context.get("table"),
             table_rows=self.context.get("table_rows", []),
             references=bool(self.context.get("sources")),

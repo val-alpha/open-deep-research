@@ -497,3 +497,51 @@ def test_pipeline_journal_fulltext_eligibility_and_native_class_presets(tmp_path
     assert flow["fulltext_status"] == "assessed"
     assert flow["studies_included"] == 1
     assert flow["status"] == "fulltext_assessed"
+
+
+def test_journal_pipeline_resolves_all_extra_figure_and_table_refs(tmp_path: Path) -> None:
+    import re
+    from omniresearch.dataset import load_dataset
+
+    csv_path = tmp_path / "repo.csv"
+    csv_path.write_text("group,bytes,kb\nsrc,1024,1.0\ndocs,4096,4.0\ntests,2048,2.0\n", encoding="utf-8")
+    dataset = load_dataset(csv_path)
+    spec = ResearchSpec(
+        run_id="f11-journal-refs",
+        mode="journal",
+        venue="springer",
+        topic="Journal Cross-Ref Test",
+        sections=[SectionSpec(id="results", title="Results")],
+    )
+    source = {
+        "title": "Grounded Ontology Study",
+        "doi": "10.1000/ont-ref",
+        "verified": True,
+        "url": "https://doi.org/10.1000/ont-ref",
+        "metadata": {"authors": ["A. Author"], "published": {"year": 2026}, "abstract": "Summary."},
+        "verification": {"status": "verified", "api_endpoint": "https://example.org", "retrieved_at": "2026-01-01T00:00:00Z"},
+    }
+    draft = (
+        "# Results\n\n"
+        "Summary in Table \\ref{tab:table_summary} and groups in Table \\ref{tab:table_groups}. "
+        "Plots: Figure \\ref{fig:figure_histogram}, Figure \\ref{fig:figure_bar}, Figure \\ref{fig:figure_trend}, "
+        "and Figure \\ref{fig:prisma}.\n"
+    )
+    store = ArtifactStore(tmp_path / "runs")
+    result = ResearchPipeline(
+        store,
+        {
+            "sources": [source],
+            "citations": [source],
+            "data": dataset["numeric_values"],
+            "dataset": dataset,
+            "section_drafts": {"results": draft},
+            "export_formats": ["md", "tex"],
+        },
+    ).run(spec)
+    assert result["status"] == "done"
+    tex = (tmp_path / "runs" / "f11-journal-refs" / "manuscript" / "paper.tex").read_text(encoding="utf-8")
+    refs = set(re.findall(r"\\ref\{([^}]+)\}", tex))
+    labels = set(re.findall(r"\\label\{([^}]+)\}", tex))
+    missing = sorted(refs - labels)
+    assert missing == [], f"unresolved LaTeX refs: {missing}"
