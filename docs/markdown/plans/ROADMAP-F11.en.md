@@ -9,7 +9,7 @@ This document tracks every finding from the visual audit of `output/test-f10-aut
 - [x] **F11.4 Long path line-breaking and clean BibTeX notes:** Enable `\sloppy` in LaTeX preambles so long paths such as `spec/research_spec.json` do not overflow the right margin, and omit internal `Verified: True; License: not recorded` strings from the BibTeX `note` field (`src/omniresearch/references.py`).
 
 ## Next Up (Planned / Pending)
-- [ ] **F11.5 Filter trivial correlations and duplicate plots:** Avoid plotting `Figure 1` identically to `figure_trend`, and guard against derivative trivial correlations (e.g., `bytes vs kb`, `r = 1.0`) appearing as primary tables/figures.
+- [x] **F11.5 Filter trivial correlations and duplicate plots:** Avoid plotting `Figure 1` identically to `figure_trend`, and guard against derivative trivial correlations (e.g., `bytes vs kb`, `r = 1.0`) appearing as primary tables/figures.
 - [ ] **F11.6 Academic depth and citations:**
   - Collect at least 5-10 verified external sources (Crossref/OpenAlex/arXiv) to replace the single-source baseline (`n = 1`).
   - Re-run `output/test-f10-auto-journal/` when the LLM gateway is healthy so all 6 sections are drafted live (eliminating deterministic fallbacks and duplicate `Limitations`).

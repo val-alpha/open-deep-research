@@ -58,6 +58,24 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
     return round(sum(a * b for a, b in zip(dx, dy)) / (denom_x * denom_y), 6)
 
 
+_UNIT_GROUPS = (
+    {"b", "byte", "bytes", "kb", "kilobyte", "kilobytes", "mb", "megabyte", "megabytes", "gb", "gigabyte", "gigabytes"},
+    {"ms", "millisecond", "milliseconds", "s", "sec", "second", "seconds", "min", "minute", "minutes", "h", "hr", "hour", "hours"},
+    {"mm", "cm", "m", "meter", "meters", "km", "kilometer", "kilometers"},
+)
+
+
+def is_trivial_correlation_pair(col_a: str, col_b: str, pearson_r: float | None) -> bool:
+    """Return True for unit-conversion or exact collinear pairs (e.g. bytes vs kb, r = 1.0)."""
+    if pearson_r is None or abs(abs(pearson_r) - 1.0) > 1e-4:
+        return False
+    a = col_a.strip().lower()
+    b = col_b.strip().lower()
+    if a == b:
+        return True
+    return any(a in group and b in group for group in _UNIT_GROUPS)
+
+
 def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
     """Compute descriptive stats, correlations, and group summaries for a loaded dataset."""
     rows: list[dict[str, Any]] = dataset.get("rows", [])
@@ -87,6 +105,7 @@ def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
 
     correlations: dict[str, float | None] = {}
     correlation_rows: list[dict[str, Any]] = []
+    skipped_trivial_correlations: list[str] = []
     for i, col_a in enumerate(numeric_cols):
         for col_b in numeric_cols[i + 1:]:
             pairs = [
@@ -97,6 +116,9 @@ def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
             r = _pearson([p[0] for p in pairs], [p[1] for p in pairs])
             key = f"{col_a}__{col_b}"
             correlations[key] = r
+            if is_trivial_correlation_pair(col_a, col_b, r):
+                skipped_trivial_correlations.append(key)
+                continue
             correlation_rows.append({
                 "pair": f"{col_a} vs {col_b}",
                 "n": len(pairs),
@@ -146,6 +168,7 @@ def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
         "group_summaries": group_summaries,
         "summary_rows": summary_rows,
         "correlation_rows": correlation_rows,
+        "skipped_trivial_correlations": skipped_trivial_correlations,
         "group_rows": group_rows,
     }
     if primary_col and primary_col in descriptive and descriptive[primary_col]["count"] > 0:

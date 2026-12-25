@@ -336,13 +336,18 @@ def _append_table_and_figure(
     extra_tables: list[dict[str, Any]] | None = None,
     twocolumn: bool = False,
 ) -> None:
+    has_trend = any(
+        item.get("id") == "figure_trend" or item.get("label") == "fig:figure_trend"
+        for item in extra_figures or []
+    )
+    primary_figure = None if has_trend else figure
     ref_items: list[str] = []
     if table_rows:
         ref_items.append("Table~\\ref{tab:main}")
     for item in extra_tables or []:
         if item.get("rows") and item.get("label"):
             ref_items.append(f"Table~\\ref{{{item['label']}}}")
-    if figure and figure.get("pdf"):
+    if primary_figure and primary_figure.get("pdf"):
         ref_items.append("Figure~\\ref{fig:main}")
     for item in extra_figures or []:
         if item.get("label"):
@@ -368,9 +373,9 @@ def _append_table_and_figure(
                 twocolumn=twocolumn,
             )
         )
-    if figure:
-        pdf_path = figure.get("pdf")
-        caption = figure.get("caption", "Figure")
+    if primary_figure:
+        pdf_path = primary_figure.get("pdf")
+        caption = primary_figure.get("caption", "Figure")
         if pdf_path:
             parts.extend([
                 "\\begin{figure}[htbp]",
@@ -381,7 +386,7 @@ def _append_table_and_figure(
                 "\\end{figure}",
             ])
         else:
-            svg_path = figure.get("path", "figures/figure.svg")
+            svg_path = primary_figure.get("path", "figures/figure.svg")
             parts.append(
                 f"Figure artifact: {latex_escape(str(svg_path))}. "
                 "PDF figure rendering requires the figures extra."

@@ -80,7 +80,20 @@ def make_dataset_figures(
             ("figure_bar", "bar", f"Mean {primary_col} by {primary_group_col} for {topic}")
         )
 
-    second_num_col = numeric_cols[1] if len(numeric_cols) >= 2 else None
+    from .analysis import is_trivial_correlation_pair
+
+    skipped_trivial = set(metrics.get("skipped_trivial_correlations") or [])
+    second_num_col = None
+    for candidate in numeric_cols[1:]:
+        pair_key = f"{primary_col}__{candidate}"
+        rev_key = f"{candidate}__{primary_col}"
+        r_val = (metrics.get("correlations") or {}).get(pair_key)
+        if r_val is None:
+            r_val = (metrics.get("correlations") or {}).get(rev_key)
+        if pair_key in skipped_trivial or rev_key in skipped_trivial or is_trivial_correlation_pair(primary_col, candidate, r_val):
+            continue
+        second_num_col = candidate
+        break
     if second_num_col:
         specs_to_build.append(
             ("figure_scatter", "scatter", f"Relationship between {primary_col} and {second_num_col}")

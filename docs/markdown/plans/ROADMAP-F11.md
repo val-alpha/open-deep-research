@@ -9,7 +9,7 @@ Dokumen ini mencatat seluruh temuan audit visual pada `output/test-f10-auto-pape
 - [x] **F11.4 Pematahan baris path panjang & pembersihan catatan internal BibTeX:** Tambahkan `\sloppy` di preamble LaTeX agar path panjang seperti `spec/research_spec.json` tidak meluap margin kanan, dan hapus teks internal `Verified: True; License: not recorded` dari field `note` BibTeX (`src/omniresearch/references.py`).
 
 ## Berikutnya (Terencana / Belum Dikerjakan)
-- [ ] **F11.5 Filter korelasi trivial & duplikasi grafik:** Hindari memplot `Figure 1` yang identik dengan `figure_trend`, serta beri guard agar korelasi derivatif trivial (mis. `bytes vs kb`, `r = 1.0`) tidak menjadi `Table 3` / `Figure 5` utama.
+- [x] **F11.5 Filter korelasi trivial & duplikasi grafik:** Hindari memplot `Figure 1` yang identik dengan `figure_trend`, serta beri guard agar korelasi derivatif trivial (mis. `bytes vs kb`, `r = 1.0`) tidak menjadi `Table 3` / `Figure 5` utama.
 - [ ] **F11.6 Pengayaan kedalaman akademik & sitasi:**
   - Ambil minimal 5-10 sumber eksternal terverifikasi (Crossref/OpenAlex/arXiv) untuk menggantikan basis sumber tunggal (`n = 1`).
   - Jalankan ulang `output/test-f10-auto-journal/` saat gateway LLM stabil agar 6/6 section ditulis live (tanpa fallback deterministik dan tanpa duplikasi `Limitations`).

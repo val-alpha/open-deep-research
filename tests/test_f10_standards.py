@@ -377,3 +377,33 @@ def test_journal_deduplicates_abstract_and_uses_float_barrier() -> None:
     assert "\\usepackage{placeins}" in tex
     assert "\\FloatBarrier" in tex
     assert "\\sloppy" in tex
+
+
+def test_f115_filters_trivial_correlations_and_duplicate_main_figure(tmp_path: Path) -> None:
+    from omniresearch.analysis import analyze_dataset
+    from omniresearch.dataset import load_dataset
+    from omniresearch.figures import make_dataset_figures
+
+    csv_path = tmp_path / "sizes.csv"
+    csv_path.write_text(
+        "group,bytes,kb\nsrc,1024,1.0\nsrc,2048,2.0\ndocs,4096,4.0\ntests,512,0.5\n",
+        encoding="utf-8",
+    )
+    dataset = load_dataset(csv_path)
+    metrics = analyze_dataset(dataset)
+    assert metrics["correlation_rows"] == []
+    assert "bytes__kb" in metrics["skipped_trivial_correlations"]
+
+    figs = make_dataset_figures(dataset, metrics, tmp_path / "figs", topic="Sizes")
+    ids = [item["id"] for item in figs]
+    assert "figure_trend" in ids
+    assert "figure_scatter" not in ids
+
+    tex = render_conference_tex(
+        "# Intro\n\nBody.\n",
+        title="No Dup Plot",
+        figure={"pdf": "figures/figure.pdf", "caption": "Legacy main"},
+        extra_figures=[{**item, "label": f"fig:{item['id']}"} for item in figs],
+    )
+    assert "\\label{fig:main}" not in tex
+    assert "\\label{fig:figure_trend}" in tex
