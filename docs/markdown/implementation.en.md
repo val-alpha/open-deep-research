@@ -121,6 +121,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `RemoteMcpClient` accepts `pinned_addresses` and `max_response_bytes` and passes them to its internal `HttpClient`, so every POST to a plugin endpoint respects the pin policy and response size limit.
 - Live verification of the MCP HTTP transport remains `not verified` because no live endpoint or credentials are available. Egress proxy remains a deployment boundary.
 
+## F5.7 Egress proxy support
+
+- `HttpClient` now accepts a `proxies` parameter (a scheme-to-proxy-URL map). When `proxies` is non-empty and no `opener` is injected, `HttpClient` builds an opener through `urllib.request.ProxyHandler` so outbound requests use the configured proxy.
+- `RemoteMcpClient` accepts a `proxies` parameter and passes it to its internal `HttpClient`. An injected client is preserved as-is.
+- Offline tests cover proxy opener construction, injected `opener` taking priority over `proxies`, and forwarding `proxies` to the internal HTTP client.
+- Live verification through a proxy remains `not verified` because no live proxy or endpoint is available.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

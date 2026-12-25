@@ -212,6 +212,15 @@ Verification date: 2026-12-24 UTC. The following results cover integration of th
 
 Remote plugins do not yet support live verification, GET, sessions, or OAuth. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
 
+## F5.7 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.7 tests | `python -m pytest tests/test_remote_mcp.py tests/test_adapters.py -q` | 39 passed |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+`HttpClient` and `RemoteMcpClient` support `proxies` for egress proxy. Live verification through a proxy remains `not verified`. The full suite was run and passed (236 tests).
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

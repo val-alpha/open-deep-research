@@ -449,3 +449,94 @@ def test_validate_url_rejects_non_global_ipv6() -> None:
 
     with pytest.raises(RemoteCatalogError, match="non-public"):
         _validate_url("https://[::1]/mcp", {"::1"}, "url")
+
+def test_http_client_builds_proxy_opener(monkeypatch):
+    built = {}
+
+    class FakeProxyOpener:
+        def open(self, request, timeout=None):
+            built["url"] = request.full_url
+            return FakeRedirectResponse()
+
+    class FakeRedirectResponse:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
+        def geturl(self):
+            return "https://plugins.example/mcp"
+
+    def fake_build_opener(handler):
+        built["handler"] = handler
+        return FakeProxyOpener()
+
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "build_opener", fake_build_opener)
+
+    client = HttpClient(timeout=5, proxies={"https": "http://127.0.0.1:8080"})
+    assert client.proxies == {"https": "http://127.0.0.1:8080"}
+    assert isinstance(built["handler"], urllib.request.ProxyHandler)
+
+    response = client.post("https://plugins.example/mcp", {"jsonrpc": "2.0"})
+    assert response.status == 200
+    assert built["url"] == "https://plugins.example/mcp"
+
+
+def test_http_client_explicit_opener_overrides_proxies():
+    class FakeResponse:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
+        def geturl(self):
+            return "https://plugins.example/mcp"
+
+    def opener(request, timeout):
+        return FakeResponse()
+
+    client = HttpClient(timeout=5, opener=opener, proxies={"https": "http://127.0.0.1:8080"})
+    assert client.opener is opener
+    assert client.proxies == {"https": "http://127.0.0.1:8080"}
+
+    response = client.post("https://plugins.example/mcp", {"jsonrpc": "2.0"})
+    assert response.status == 200
+
+
+def test_remote_mcp_passes_proxies_to_http_client():
+    plugin = RemotePluginMetadata(name="alpha", url=PLUGIN_URL)
+    client = RemoteMcpClient(
+        plugin,
+        {"plugins.example"},
+        resolver=resolve_public,
+        proxies={"https": "http://127.0.0.1:8080"},
+    )
+    assert client.http.proxies == {"https": "http://127.0.0.1:8080"}
+
+
+def test_remote_mcp_injected_client_keeps_proxies_empty():
+    plugin = RemotePluginMetadata(name="alpha", url=PLUGIN_URL)
+    http = FakeHttpClient([result_response(1, initialize_result())])
+    client = RemoteMcpClient(
+        plugin,
+        {"plugins.example"},
+        http_client=http,
+        resolver=resolve_public,
+        proxies={"https": "http://127.0.0.1:8080"},
+    )
+    assert client.http is http

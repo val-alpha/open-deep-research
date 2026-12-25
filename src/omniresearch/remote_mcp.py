@@ -90,6 +90,7 @@ class RemoteMcpClient:
         timeout: float | None = None,
         pinned_addresses: dict[str, list[str]] | None = None,
         max_response_bytes: int | None = None,
+        proxies: dict[str, str] | None = None,
     ) -> None:
         if not plugin.enabled:
             raise RemoteMcpError("remote plugin is disabled")
@@ -117,6 +118,7 @@ class RemoteMcpClient:
                 user_agent=base.user_agent,
                 pinned_addresses=pinned_addresses,
                 max_response_bytes=max_response_bytes,
+                proxies=proxies,
             )
         self.resolver = resolver or _default_resolver
         self.next_id = 0

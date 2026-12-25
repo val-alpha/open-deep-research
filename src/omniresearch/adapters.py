@@ -15,6 +15,7 @@ from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
+import urllib.request
 import xml.etree.ElementTree as ET
 
 
@@ -73,9 +74,11 @@ def _redact_url(url: str) -> str:
 class HttpClient:
     """Small JSON and text HTTP client with injectable transport.
 
-    Supports DNS pinning (pinned_addresses) and response size limits
-    (max_response_bytes) so outbound requests fail closed when a resolved
-    address does not match the pinned set or the body exceeds the allowed size.
+    Supports DNS pinning (pinned_addresses), response size limits
+    (max_response_bytes), and egress proxy (proxies) so outbound requests
+    fail closed when a resolved address does not match the pinned set, the
+    body exceeds the allowed size, or no proxy is configured for outbound
+    traffic.
     """
 
     def __init__(
@@ -85,12 +88,20 @@ class HttpClient:
         user_agent: str = "OmniResearch/0.1 metadata-client",
         pinned_addresses: dict[str, list[str]] | None = None,
         max_response_bytes: int | None = None,
+        proxies: dict[str, str] | None = None,
     ) -> None:
         self.timeout = timeout
-        self.opener = opener or urlopen
         self.user_agent = user_agent
         self.pinned_addresses = pinned_addresses or {}
         self.max_response_bytes = max_response_bytes
+        self.proxies = proxies or {}
+        if opener is not None:
+            self.opener = opener
+        elif self.proxies:
+            proxy_handler = urllib.request.ProxyHandler(self.proxies)
+            self.opener = urllib.request.build_opener(proxy_handler).open
+        else:
+            self.opener = urlopen
 
     def _send(self, request: Request, url: str) -> HttpResponse:
         response_url = url

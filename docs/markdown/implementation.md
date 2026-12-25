@@ -107,6 +107,13 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `RemoteMcpClient` menerima parameter `pinned_addresses` dan `max_response_bytes`, lalu melewatkannya ke `HttpClient` internal sehingga setiap POST ke endpoint plugin mematuhi kebijakan pin dan batas ukuran respons.
 - Verifikasi live transport MCP HTTP tetap `not verified` karena tidak ada endpoint atau kredensial live yang tersedia. Egress proxy tetap menjadi batas deployment.
 
+## F5.7 Dukungan egress proxy
+
+- `HttpClient` sekarang menerima parameter `proxies` (peta skema ke URL proxy). Ketika `proxies` tidak kosong dan tidak ada `opener` yang diinject, `HttpClient` membangun opener melalui `urllib.request.ProxyHandler` sehingga request keluar melewati proxy yang dikonfigurasi.
+- `RemoteMcpClient` menerima parameter `proxies` dan melewatkannya ke `HttpClient` internal. Klien yang diinject tetap dipertahankan apa adanya.
+- Tes offline mencakup pembangunan opener proxy, prioritas `opener` diinject di atas `proxies`, dan penerusan `proxies` ke klien HTTP internal.
+- Verifikasi live melewati proxy tetap `not verified` karena tidak ada proxy atau endpoint live yang tersedia.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

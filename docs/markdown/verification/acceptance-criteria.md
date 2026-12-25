@@ -212,6 +212,15 @@ Tanggal pemeriksaan: 2026-12-24 UTC. Hasil berikut mencakup integrasi klien MCP 
 
 Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
 
+## Pembaruan verifikasi F5.7
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.7 | `python -m pytest tests/test_remote_mcp.py tests/test_adapters.py -q` | 39 passed |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+`HttpClient` dan `RemoteMcpClient` mendukung `proxies` untuk egress proxy. Verifikasi live melewati proxy tetap `not verified`. Suite lengkap dijalankan dan lulus (236 tes).
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.
