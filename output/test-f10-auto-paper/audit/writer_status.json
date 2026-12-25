@@ -3,46 +3,53 @@
     "abstract": "llm",
     "intro": "llm",
     "related_work": "llm",
-    "method": "llm",
-    "results": "fallback: LlmWriterError",
-    "discussion": "fallback: LlmWriterError",
-    "conclusion": "fallback: LlmWriterError"
+    "method": "fallback: LlmWriterError",
+    "results": "llm",
+    "discussion": "llm",
+    "conclusion": "llm"
   },
   "details": {
     "abstract": {
       "mode": "llm",
       "error_type": null,
-      "reason": null
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "intro": {
       "mode": "llm",
       "error_type": null,
-      "reason": null
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "related_work": {
       "mode": "llm",
       "error_type": null,
-      "reason": null
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "method": {
-      "mode": "llm",
-      "error_type": null,
-      "reason": null
+      "mode": "fallback",
+      "error_type": "LlmWriterError",
+      "reason": "writer request failed with HTTP 503",
+      "model": "claude-haiku-5-5"
     },
     "results": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "discussion": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     },
     "conclusion": {
-      "mode": "fallback",
-      "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "mode": "llm",
+      "error_type": null,
+      "reason": null,
+      "model": "claude-haiku-5-5"
     }
   }
 }

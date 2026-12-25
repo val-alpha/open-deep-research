@@ -7,5 +7,77 @@
     "score": 1.0,
     "reasons": [],
     "basis": "context_default"
+  },
+  {
+    "title": "Model Context Protocol (MCP) at First Glance: Studying the Security and Maintainability of MCP Servers",
+    "identifier": "arxiv:2506.13538",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "LLM-empowered knowledge graph construction: A survey",
+    "identifier": "arxiv:2510.20345",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Ontology-to-tools compilation for executable semantic constraint enforcement in LLM agents",
+    "identifier": "arxiv:2602.03439",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Large Language Models for Knowledge Graph Embedding: A Survey",
+    "identifier": "arxiv:2501.07766",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "OGDA: Ontology-Grounded Data Agents for Reliable Analysis over Heterogeneous Data Lakes",
+    "identifier": "arxiv:2611.12114",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "A First Look at the Security Issues in the Model Context Protocol Ecosystem",
+    "identifier": "arxiv:2510.16558",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Model Context Protocols in Adaptive Transport Systems: A Survey",
+    "identifier": "arxiv:2508.19239",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Ontology-Driven Agents for Industrial Asset Operations",
+    "identifier": "arxiv:2612.18004",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
   }
 ]

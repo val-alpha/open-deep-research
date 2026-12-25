@@ -9,7 +9,7 @@
   "entries": [
     {
       "entry": 1,
-      "recorded_at": "2026-12-25T16:17:40.350271+00:00",
+      "recorded_at": "2026-12-25T22:23:06.687764+00:00",
       "stage": "S0",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -20,7 +20,7 @@
     },
     {
       "entry": 2,
-      "recorded_at": "2026-12-25T16:17:40.362339+00:00",
+      "recorded_at": "2026-12-25T22:23:06.697958+00:00",
       "stage": "S1",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -31,7 +31,7 @@
     },
     {
       "entry": 3,
-      "recorded_at": "2026-12-25T16:17:40.390420+00:00",
+      "recorded_at": "2026-12-25T22:23:06.714870+00:00",
       "stage": "S2",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -42,7 +42,7 @@
     },
     {
       "entry": 4,
-      "recorded_at": "2026-12-25T16:17:40.417613+00:00",
+      "recorded_at": "2026-12-25T22:23:06.740236+00:00",
       "stage": "S3",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -53,7 +53,7 @@
     },
     {
       "entry": 5,
-      "recorded_at": "2026-12-25T16:17:40.446872+00:00",
+      "recorded_at": "2026-12-25T22:23:06.760936+00:00",
       "stage": "S4",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -64,7 +64,7 @@
     },
     {
       "entry": 6,
-      "recorded_at": "2026-12-25T16:17:40.473610+00:00",
+      "recorded_at": "2026-12-25T22:23:06.782526+00:00",
       "stage": "S5",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -75,7 +75,7 @@
     },
     {
       "entry": 7,
-      "recorded_at": "2026-12-25T16:17:40.497074+00:00",
+      "recorded_at": "2026-12-25T22:23:06.808986+00:00",
       "stage": "S6",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -86,7 +86,7 @@
     },
     {
       "entry": 8,
-      "recorded_at": "2026-12-25T16:17:40.523410+00:00",
+      "recorded_at": "2026-12-25T22:23:06.832030+00:00",
       "stage": "S7",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -97,7 +97,7 @@
     },
     {
       "entry": 9,
-      "recorded_at": "2026-12-25T16:17:40.554841+00:00",
+      "recorded_at": "2026-12-25T22:23:06.856865+00:00",
       "stage": "S8",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -108,7 +108,7 @@
     },
     {
       "entry": 10,
-      "recorded_at": "2026-12-25T16:17:43.452450+00:00",
+      "recorded_at": "2026-12-25T22:23:10.156865+00:00",
       "stage": "S9",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -119,7 +119,7 @@
     },
     {
       "entry": 11,
-      "recorded_at": "2026-12-25T16:17:43.548421+00:00",
+      "recorded_at": "2026-12-25T22:23:10.248952+00:00",
       "stage": "S10",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -130,7 +130,7 @@
     },
     {
       "entry": 12,
-      "recorded_at": "2026-12-25T16:17:43.592117+00:00",
+      "recorded_at": "2026-12-25T22:23:10.297723+00:00",
       "stage": "S11",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -141,7 +141,7 @@
     },
     {
       "entry": 13,
-      "recorded_at": "2026-12-25T16:17:43.612573+00:00",
+      "recorded_at": "2026-12-25T22:23:10.318004+00:00",
       "stage": "S12",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -152,7 +152,7 @@
     },
     {
       "entry": 14,
-      "recorded_at": "2026-12-25T16:17:43.651633+00:00",
+      "recorded_at": "2026-12-25T22:23:10.349295+00:00",
       "stage": "S13",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -163,7 +163,7 @@
     },
     {
       "entry": 15,
-      "recorded_at": "2026-12-25T16:17:43.702005+00:00",
+      "recorded_at": "2026-12-25T22:23:10.409702+00:00",
       "stage": "S14",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",
@@ -174,7 +174,7 @@
     },
     {
       "entry": 16,
-      "recorded_at": "2026-12-25T16:17:46.748100+00:00",
+      "recorded_at": "2026-12-25T22:23:13.860297+00:00",
       "stage": "S15",
       "operation": "pipeline_stage",
       "cost_basis": "demo_fixed_charge",

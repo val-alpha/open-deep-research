@@ -1,7 +1,7 @@
 from pathlib import Path
 
 DATASET_NAME = "input.csv"
-FIGURES = ["figure_trend", "figure_histogram", "figure_bar", "figure_scatter"]
+FIGURES = ["figure_trend", "figure_histogram", "figure_bar"]
 DATA_DIR = Path(__file__).resolve().parent.parent / 'data'
 FIGURES_DIR = Path(__file__).resolve().parent
 

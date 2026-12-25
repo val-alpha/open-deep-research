@@ -23,5 +23,240 @@
       "retrieved_at": "2026-12-25T14:00:00Z",
       "method": "github_api_live"
     }
+  },
+  {
+    "title": "Model Context Protocol (MCP) at First Glance: Studying the Security and Maintainability of MCP Servers",
+    "doi": null,
+    "arxiv_id": "2506.13538",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2506.13538",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Mohammed Mehedi Hasan",
+        "Hao Li",
+        "Emad Fallahzadeh",
+        "Gopi Krishnan Rajbahadur",
+        "Bram Adams",
+        "Ahmed E. Hassan"
+      ],
+      "published": {
+        "year": "2025"
+      },
+      "abstract": "Although Foundation Models (FMs), such as GPT-4, are increasingly used in domains like finance and software engineering, reliance on textual interfaces limits these models' real-world interaction. To address this, FM providers introduced a tool called -- triggering a proliferation of frameworks with distinct tool interfaces. In late 2024, Anthropic introduced the Model Context Protocol (MCP) to standardize this tool ecosystem. MCP is rapidly emerging as a de facto industry standard. Despite its adoption, MCP's AI-driven, non-deterministic control flow introduces new risks to sustainability, security, and maintainability, warranting closer examination. Towards this end, we present the first large-scale empirical study of MCP. Using state-of-the-art health metrics and a hybrid analysis pipeline that combines a general-purpose static analysis tool with an MCP-specific scanner, we evaluate 1,899 open-source MCP servers to assess their health, security, and maintainability. Despite MCP servers demonstrating strong health metrics, we identify eight distinct vulnerabilities -- only three of which overlap with traditional software vulnerabilities. Additionally, 7.2% of servers contain general vulnerabilities, and 5.5% exhibit MCP-specific tool poisoning. Regarding maintainability, while 66% exhibit code smells, 14.4% contain ten bug patterns overlapping prior research. These findings highlight the need for MCP-specific vulnerability detection techniques while reaffirming the value of traditional analysis and refactoring practices. Furthermore, we advocate for stronger governance across the MCP ecosystem by incorporating MCP-specific vulnerabilities into standardized vulnerability databases, enabling automated security scanning within MCP registries, and promoting responsible development practices to ensure the long-term safety and sustainability of the MCP ecosystem."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2506.13538",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "LLM-empowered knowledge graph construction: A survey",
+    "doi": null,
+    "arxiv_id": "2510.20345",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2510.20345",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Haonan Bian"
+      ],
+      "published": {
+        "year": "2025"
+      },
+      "abstract": "Knowledge Graphs (KGs) have long served as a fundamental infrastructure for structured knowledge representation and reasoning. With the advent of Large Language Models (LLMs), the construction of KGs has entered a new paradigm-shifting from rule-based and statistical pipelines to language-driven and generative frameworks. This survey provides a comprehensive overview of recent progress in LLM-empowered knowledge graph construction, systematically analyzing how LLMs reshape the classical three-layered pipeline of ontology engineering, knowledge extraction, and knowledge fusion. We first revisit traditional KG methodologies to establish conceptual foundations, and then review emerging LLM-driven approaches from two complementary perspectives: schema-based paradigms, which emphasize structure, normalization, and consistency; and schema-free paradigms, which highlight flexibility, adaptability, and open discovery. Across each stage, we synthesize representative frameworks, analyze their technical mechanisms, and identify their limitations. Finally, the survey outlines key trends and future research directions, including KG-based reasoning for LLMs, dynamic knowledge memory for agentic systems, and multimodal KG construction. Through this systematic review, we aim to clarify the evolving interplay between LLMs and knowledge graphs, bridging symbolic knowledge engineering and neural semantic understanding toward the development of adaptive, explainable, and intelligent knowledge systems."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2510.20345",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "Ontology-to-tools compilation for executable semantic constraint enforcement in LLM agents",
+    "doi": null,
+    "arxiv_id": "2602.03439",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2602.03439",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Xiaochi Zhou",
+        "Patrick Bulter",
+        "Changxuan Yang",
+        "Simon D. Rihm",
+        "Thitikarn Angkanaporn",
+        "Jethro Akroyd",
+        "Sebastian Mosbach",
+        "Markus Kraft"
+      ],
+      "published": {
+        "year": "2026"
+      },
+      "abstract": "We introduce ontology-to-tools compilation as a proof-of-principle mechanism for coupling large language models (LLMs) with formal domain knowledge. Within The World Avatar (TWA), ontological specifications are compiled into executable tool interfaces that LLM-based agents must use to create and modify knowledge graph instances, enforcing semantic constraints during generation rather than through post-hoc validation. Extending TWA's semantic agent composition framework, the Model Context Protocol (MCP) and associated agents are integral components of the knowledge graph ecosystem, enabling structured interaction between generative models, symbolic constraints, and external resources. An agent-based workflow translates ontologies into ontology-aware tools and iteratively applies them to extract, validate, and repair structured knowledge from unstructured scientific text. Using metal-organic polyhedra synthesis literature as an illustrative case, we show how executable ontological semantics can guide LLM behaviour and reduce manual schema and prompt engineering, establishing a general paradigm for embedding formal knowledge into generative systems."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2602.03439",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "Large Language Models for Knowledge Graph Embedding: A Survey",
+    "doi": null,
+    "arxiv_id": "2501.07766",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2501.07766",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Bingchen Liu",
+        "Yuanyuan Fang",
+        "Naixing Xu",
+        "Shihao Hou",
+        "Xin Li",
+        "Qian Li"
+      ],
+      "published": {
+        "year": "2025"
+      },
+      "abstract": "Large language models (LLMs) have garnered significant attention for their superior performance in many knowledge-driven applications on the world wide web.These models are designed to train hundreds of millions or more parameters on large amounts of text data, enabling them to understand and generate naturallanguage effectively. As the superior performance of LLMs becomes apparent,they are increasingly being applied to knowledge graph embedding (KGE) related tasks to improve the processing results. Traditional KGE representation learning methods map entities and relations into a low-dimensional vector space, enablingthe triples in the knowledge graph to satisfy a specific scoring function in thevector space. However, based on the powerful language understanding and seman-tic modeling capabilities of LLMs, that have recently been invoked to varying degrees in different types of KGE related scenarios such as multi-modal KGE andopen KGE according to their task characteristics. In this paper, we investigate awide range of approaches for performing LLMs-related tasks in different types of KGE scenarios. To better compare the various approaches, we summarize each KGE scenario in a classification. Finally, we discuss the applications in which the methods are mainly used and suggest several forward-looking directions for the development of this new research area."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2501.07766",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "OGDA: Ontology-Grounded Data Agents for Reliable Analysis over Heterogeneous Data Lakes",
+    "doi": null,
+    "arxiv_id": "2611.12114",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2611.12114",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Boyi Zhang",
+        "Hong Ting Tsang",
+        "Yisen Gao",
+        "Qiao Xiao",
+        "LI Yufei",
+        "Haoyu Huang",
+        "Zhongwei Xie",
+        "Jiaxin Bai",
+        "Yangqiu Song"
+      ],
+      "published": {
+        "year": "2026"
+      },
+      "abstract": "Full-pipeline data analysis over real-world data lakes requires LLM agents to locate and integrate information across large collections of tables with different schemas. Existing data agents follow task-specific exploration, which exhausts the context window in massive lakes. As the context fills, the agent's reasoning degrades, leading it to locate and process incorrect data files. These errors propagate into the final answer. To overcome these limitations, we introduce Ontology-Grounded Data Agent (OGDA), which utilizes a compact ontology to reduce exploration overhead and constrain data processing. OGDA constructs the ontology through agentic hypothesis testing. At each step, a proposer agent induces schemas, concepts, and relations from raw sources, and a verifier checks each proposal against the underlying data. During task execution, the ontology serves as a representation of the data lake for the agent to explore. Every data-processing action is constrained by a task graph, which the agent can extend only after observing the semantic meaning of the data. Across KramaBench and DiscoveryBench with three LLM backbones, OGDA outperforms the strongest baselines by up to 10.82 points. These results suggest that explicitly modeling the data lake is a key step toward reliable end-to-end data agents."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2611.12114",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "A First Look at the Security Issues in the Model Context Protocol Ecosystem",
+    "doi": null,
+    "arxiv_id": "2510.16558",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2510.16558",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Xiaofan Li",
+        "Xing Gao"
+      ],
+      "published": {
+        "year": "2025"
+      },
+      "abstract": "The Model Context Protocol (MCP) has emerged as a standard for connecting large language models (LLMs) with external tools. However, this MCP ecosystem introduces new security risks across hosts, servers, and registries. In this paper, we present the first cross-entity security study of MCP under a two-stage attack surface. At the registry-level, weak vetting and ownership checks allow adversarial or hijacked servers to enter hosts. After integration, attacker-controlled tool metadata can shape LLM reasoning and induce attacker-intended operations, which hosts execute without independent verification. Code-level vulnerabilities (e.g., code injection) are not required but can amplify attacker-controlled parameters into exploitation. We analyze 67,057 servers across six public registries and identify widespread conditions enabling server hijacking and invocation manipulation. We further implement MCPInspect, a pre-integration analysis tool that detects misleading tool metadata and exploitable code vulnerabilities, identifying 833 vulnerable servers and 18 with suspicious descriptions."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2510.16558",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "Model Context Protocols in Adaptive Transport Systems: A Survey",
+    "doi": null,
+    "arxiv_id": "2508.19239",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2508.19239",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Gaurab Chhetri",
+        "Shriyank Somvanshi",
+        "Md Monzurul Islam",
+        "Shamyo Brotee",
+        "Mahmuda Sultana Mimi",
+        "Dipti Koirala",
+        "Biplov Pandey",
+        "Subasish Das"
+      ],
+      "published": {
+        "year": "2025"
+      },
+      "abstract": "The rapid expansion of interconnected devices, autonomous systems, and AI applications has created severe fragmentation in adaptive transport systems, where diverse protocols and context sources remain isolated. This survey provides the first systematic investigation of the Model Context Protocol (MCP) as a unifying paradigm, highlighting its ability to bridge protocol-level adaptation with context-aware decision making. Analyzing established literature, we show that existing efforts have implicitly converged toward MCP-like architectures, signaling a natural evolution from fragmented solutions to standardized integration frameworks. We propose a five-category taxonomy covering adaptive mechanisms, context-aware frameworks, unification models, integration strategies, and MCP-enabled architectures. Our findings reveal three key insights: traditional transport protocols have reached the limits of isolated adaptation, MCP's client-server and JSON-RPC structure enables semantic interoperability, and AI-driven transport demands integration paradigms uniquely suited to MCP. Finally, we present a research roadmap positioning MCP as a foundation for next-generation adaptive, context-aware, and intelligent transport infrastructures."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2508.19239",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
+  },
+  {
+    "title": "Ontology-Driven Agents for Industrial Asset Operations",
+    "doi": null,
+    "arxiv_id": "2612.18004",
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://arxiv.org/abs/2612.18004",
+    "verified": true,
+    "license": null,
+    "metadata": {
+      "authors": [
+        "Z. Zhang",
+        "Y. Liu",
+        "H. Chen"
+      ],
+      "published": {
+        "year": "2026"
+      },
+      "abstract": "Large language model (LLM) agents for industrial asset operations must reason jointly over equipment hierarchies, high-frequency sensor telemetry, failure-mode mappings, and maintenance histories. When operational records remain fragmented behind flat tool interfaces and intermediate results pass across steps as unstructured text, agents can retrieve measurements from an identically named sensor on the wrong asset or lose track of the requested time interval. Without explicit asset and temporal bindings, multi-agent coordination alone does not prevent cross-step context loss and can amplify handoff errors on multi-domain tasks. We present an ontology-driven agent architecture that preserves explicit asset and temporal references across tool calls and specialist handoffs. It pairs the In-Situ Spatiotemporal Ontology (ISTO)---which links typed assets, failure and maintenance relations, and entity-owned telemetry streams within isolated workspaces (enclosures)---with SEELE, a task-aware orchestration runtime that queries this representation through asset- and time-scoped domain skills across direct specialist execution, dynamic collaboration, and predefined workflows. Evaluated on read-only scenarios from IBM AssetOpsBench, introducing ISTO enables even a single agent to outperform multi-agent baselines over flat tool interfaces, while the full architecture achieves a 98.72% data retrieval pass rate and 93.59% overall answer correctness, substantially improving reliability across multi-step industrial diagnostics."
+    },
+    "verification": {
+      "status": "verified",
+      "api_endpoint": "https://export.arxiv.org/api/query?id_list=2612.18004",
+      "retrieved_at": "2026-12-25T21:17:40Z",
+      "method": "arxiv_api_live"
+    }
   }
 ]
