@@ -9,6 +9,10 @@ This document continues the OmniResearch (`val-alpha/open-deep-research`) implem
 | F1-F3 | Complete (MVP) | Canonical S0-S15 pipeline, `search_web`/`fetch_fulltext`/`compile_tex`, SHA-256 manifest, `report`/`paper`/`journal` modes, metadata-only PRISMA, MD/TeX/PDF/DOCX/PPTX exports. |
 | F4 (F4a-F4i) | Complete (offline viewer) | `omni-web` backend, Figure Studio (SVG/PNG/JSON and CSV/JSON/MD tables), run detail (gates/quality/cost), graph editor with gate nodes, run selector. |
 | F5 (F5.1-F5.21) | Complete (operational base) | Per-stage budget ledger, thread-safe MCP plugin registry, `RemotePluginCatalog` and `RemoteMcpClient` (DNS pinning, egress proxy), `omni-install`/`omni-uninstall`/`omni-doctor`/`omni-registry` CLI, opt-in live harness `OMNI_LIVE=1`, and `LlmSectionWriter` with citation guard and deterministic fallback. |
+| F6 (F6.1-F6.4) | Complete (verified locally) | Structured `--data-file` (CSV/JSON) input with hashed snapshots, `analyze_dataset()`, multi-figure (`make_dataset_figures()`), multi-table `booktabs`, and `export/` asset bundling for `tectonic`. |
+| F7 (F7.1-F7.5) | Complete (verified locally) | Full-section writer (6 academic sections + per-section fallback + bilingual prompt), `ModelRouter`, bilingual paraphrase validation tests, optional PRISMA fulltext eligibility & golden eval harness, `pytest>=7,<9` pin. |
+| F8 (F8.1-F8.4) | Complete (verified locally) | `build_research_scope()`, `evaluate_evidence_gaps()`, `run_iterative_research()` (bounded iterations/sources/budget + deduplication), and `literature/iterations.json` audit trail. |
+| F9 (F9.1-F9.4) | Complete (verified locally; F9.5 `not verified`) | Shared `workflows.py` layer, 5 high-level MCP tools, `POST /api/runs` and `GET /api/runs/<id>/status` endpoints in `omni-web`. Live HTTP MCP verification (`OMNI_LIVE=1`, F9.5) remains `not verified`. |
 
 Remaining gaps to reach the full product goal:
 - Agent research is still linear (single pass) with no evidence-gap iteration loop.

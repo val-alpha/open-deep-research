@@ -9,6 +9,10 @@ Dokumen ini melanjutkan roadmap implementasi OmniResearch (`val-alpha/open-deep-
 | F1-F3 | Selesai (MVP) | Pipeline kanonik S0-S15, `search_web`/`fetch_fulltext`/`compile_tex`, manifest SHA-256, mode `report`/`paper`/`journal`, PRISMA metadata-only, ekspor MD/TeX/PDF/DOCX/PPTX. |
 | F4 (F4a-F4i) | Selesai (viewer offline) | Backend `omni-web`, Figure Studio (SVG/PNG/JSON dan tabel CSV/JSON/MD), detail run (gates/quality/cost), graph editor termasuk node gate, run selector. |
 | F5 (F5.1-F5.21) | Selesai (fondasi operasional) | Budget ledger per tahap, registry plugin MCP thread-safe, `RemotePluginCatalog` dan `RemoteMcpClient` (DNS pinning, egress proxy), CLI `omni-install`/`omni-uninstall`/`omni-doctor`/`omni-registry`, harness live opt-in `OMNI_LIVE=1`, plus `LlmSectionWriter` dengan citation guard dan fallback deterministik. |
+| F6 (F6.1-F6.4) | Selesai (terverifikasi lokal) | Input `--data-file` (CSV/JSON) dengan snapshot ter-hash, `analyze_dataset()`, multi-figure (`make_dataset_figures()`), multi-tabel `booktabs`, dan bundling aset `export/` untuk `tectonic`. |
+| F7 (F7.1-F7.5) | Selesai (terverifikasi lokal) | Full-section writer (6 section akademik + fallback per section + prompt bilingual), `ModelRouter`, verifikasi bilingual parafrase, PRISMA fulltext eligibility & golden eval harness, pin `pytest>=7,<9`. |
+| F8 (F8.1-F8.4) | Selesai (terverifikasi lokal) | `build_research_scope()`, `evaluate_evidence_gaps()`, `run_iterative_research()` (batas iterasi/sumber/anggaran + deduplikasi), dan jejak audit `literature/iterations.json`. |
+| F9 (F9.1-F9.4) | Selesai (terverifikasi lokal; F9.5 `not verified`) | Lapisan bersama `workflows.py`, 5 high-level MCP tools, endpoint `POST /api/runs` & `GET /api/runs/<id>/status` di `omni-web`. Verifikasi live HTTP MCP (`OMNI_LIVE=1`, F9.5) masih `not verified`. |
 
 Celah yang masih perlu ditutup untuk memenuhi target produk penuh:
 - Riset agen masih linear (satu pass) tanpa loop evaluasi celah bukti (*evidence gap*).

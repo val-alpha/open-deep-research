@@ -17,6 +17,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .web_runs import RUN_ID_PATTERN, list_runs as list_manifest_runs, run_detail, run_graph, summarize_run
+from .workflows import get_run_status, launch_run
+
+MAX_RUN_BODY_BYTES = 1280 * 1024
 
 MAX_BODY_BYTES = 64 * 1024
 RUNS = [
@@ -91,7 +94,7 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if len(parts) == 2 and parts[1] not in ("detail", "graph"):
+            if len(parts) == 2 and parts[1] not in ("detail", "graph", "status"):
                 self._send_json(404, {"error": "run not found"})
                 return
             if len(parts) > 2:
@@ -101,7 +104,15 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             if self.runs_dir is None or not RUN_ID_PATTERN.fullmatch(run_id):
                 self._send_json(404, {"error": "run not found"})
                 return
-            if len(parts) == 2 and parts[1] in ("detail", "graph"):
+            if len(parts) == 2 and parts[1] in ("detail", "graph", "status"):
+                if parts[1] == "status":
+                    try:
+                        status_payload = get_run_status(run_id, Path(self.runs_dir))
+                    except (FileNotFoundError, ValueError):
+                        self._send_json(404, {"error": "run not found"})
+                        return
+                    self._send_json(200, status_payload)
+                    return
                 if parts[1] == "graph":
                     graph = run_graph(Path(self.runs_dir), run_id)
                     if graph is None:
@@ -138,6 +149,9 @@ class WebRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
+        if path == "/api/runs":
+            self._handle_launch_run()
+            return
         if path != "/api/chat":
             self._send_json(404, {"error": "not found"})
             return
@@ -164,6 +178,71 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "message must be a non-empty string"})
             return
         self._send_json(200, {"reply": chat_reply(message)})
+
+    def _handle_launch_run(self) -> None:
+        if self.runs_dir is None:
+            self._send_json(400, {"error": "runs_dir is not configured"})
+            return
+        length_header = self.headers.get("Content-Length")
+        try:
+            length = int(length_header or "0")
+        except ValueError:
+            self._send_json(400, {"error": "invalid Content-Length"})
+            return
+        if length <= 0 or length > MAX_RUN_BODY_BYTES:
+            self._send_json(400, {"error": f"request body must be between 1 and {MAX_RUN_BODY_BYTES} bytes"})
+            return
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(400, {"error": "request body must be valid JSON"})
+            return
+        if not isinstance(payload, dict):
+            self._send_json(400, {"error": "request body must be a JSON object"})
+            return
+        allowed_keys = {
+            "mode",
+            "topic",
+            "run_id",
+            "language",
+            "source_language",
+            "data",
+            "dataset_content",
+            "dataset_filename",
+            "formats",
+            "academic_sections",
+        }
+        unknown = set(payload) - allowed_keys
+        if unknown:
+            self._send_json(400, {"error": f"unknown keys: {sorted(unknown)}"})
+            return
+        topic = payload.get("topic")
+        mode = payload.get("mode", "report")
+        if not isinstance(topic, str) or not topic.strip():
+            self._send_json(400, {"error": "topic must be a non-empty string"})
+            return
+        try:
+            result = launch_run(
+                mode=mode,
+                topic=topic.strip(),
+                run_id=payload.get("run_id"),
+                runs_dir=self.runs_dir,
+                language=payload.get("language", "en"),
+                source_language=payload.get("source_language", "auto"),
+                data=payload.get("data"),
+                dataset_content=payload.get("dataset_content"),
+                dataset_filename=payload.get("dataset_filename", "upload.csv"),
+                formats=payload.get("formats"),
+                academic_sections=bool(payload.get("academic_sections", True)),
+            )
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc)})
+            return
+        except Exception as exc:
+            self._send_json(500, {"error": f"run failed: {exc}"})
+            return
+        self._send_json(201, result)
 
 
 def _query_param(query: str, name: str) -> str | None:

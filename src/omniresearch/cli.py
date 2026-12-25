@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 
+from .dataset import load_dataset
 from .export import export_pdf_base64
 from .paraphrase import DeterministicParaphraseProvider, MistralParaphraseProvider, ParaphraseError
 from .pipeline import ResearchPipeline
@@ -72,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-sources", type=int, default=2)
     parser.add_argument("--candidate-limit", type=int, default=10, help="Records requested per adapter before screening")
     parser.add_argument("--data", default=None, help="Comma-separated numeric values for paper mode")
+    parser.add_argument("--data-file", default=None, help="Path to a CSV or JSON dataset file")
     parser.add_argument("--quality-threshold", type=float, default=0.6, help="Journal quality gate threshold")
     parser.add_argument("--relevance-threshold", type=float, default=0.5, help="Live relevance screening threshold")
     parser.add_argument("--language", choices=["en", "id"], default="en")
@@ -79,8 +81,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--paraphrase-provider", choices=["deterministic", "mistral"], default="deterministic")
     parser.add_argument("--mistral-model", default=None)
     args = parser.parse_args(argv)
-    if args.live and args.mode == "paper" and not args.data:
-        parser.error("--live paper requires --data")
+    if args.data and args.data_file:
+        parser.error("use either --data or --data-file, not both")
+    if args.live and args.mode == "paper" and not (args.data or args.data_file):
+        parser.error("--live paper requires --data or --data-file")
     if not 0 <= args.quality_threshold <= 1:
         parser.error("--quality-threshold must be between 0 and 1")
     if not 0 < args.relevance_threshold < 2:
@@ -103,7 +107,8 @@ def main(argv: list[str] | None = None) -> int:
         paraphrase_provider = DeterministicParaphraseProvider()
     formats = _formats(args.formats)
     try:
-        data = _numbers(args.data)
+        dataset = load_dataset(args.data_file) if args.data_file else None
+        data = dataset["numeric_values"] if dataset is not None else _numbers(args.data)
         if args.live:
             if formats is None:
                 if args.mode == "paper":
@@ -145,6 +150,8 @@ def main(argv: list[str] | None = None) -> int:
                 "data": demo_data,
                 "result_fitness": True,
             }
+            if dataset is not None:
+                context["dataset"] = dataset
             if formats is not None:
                 context["export_formats"] = formats
             result = ResearchPipeline(

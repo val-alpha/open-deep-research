@@ -3,11 +3,15 @@
 import base64
 import hashlib
 import json
+import shutil
 from pathlib import Path
 from typing import Any, Callable
 
+from .analysis import analyze_dataset
 from .budget import BudgetExceeded, BudgetTracker
+from .figures import make_dataset_figures
 from .compiler import compile_tex_document
+from .dataset import snapshot_payload
 from .export import export_docx, export_journal_docx, export_pdf, export_pptx, wrap_tex
 from .paraphrase import DeterministicParaphraseProvider, ParaphraseError, ParaphraseProvider, validate_paraphrase
 from .journal import (
@@ -119,7 +123,7 @@ class ResearchPipeline:
 
     def _should_skip(self, stage_id: str) -> bool:
         if stage_id in {"S7", "S8"} and self.spec and self.spec.mode == "report":
-            return not bool(self.context.get("data"))
+            return not bool(self.context.get("data") or self.context.get("dataset"))
         return False
 
     def _result(self, status: str, failed_stage: str | None, error: str | None) -> dict[str, Any]:
@@ -185,6 +189,8 @@ class ResearchPipeline:
     def _scoping(self) -> None:
         assert self.spec is not None
         self._write("spec/problem_tree.md", f"# Research scope\n\n{self.spec.topic}\n", "S1")
+        if self.context.get("scope"):
+            self._write("spec/scope.json", json.dumps(self.context["scope"], indent=2), "S1", "json")
 
     def _planning(self) -> None:
         assert self.spec is not None
@@ -195,6 +201,13 @@ class ResearchPipeline:
         self.context["sources"] = sources
         payload = [source.__dict__ for source in sources]
         self._write("literature/sources.json", json.dumps(payload, indent=2, default=str), "S3", "json")
+        if self.context.get("iteration_history"):
+            self._write(
+                "literature/iterations.json",
+                json.dumps(self.context["iteration_history"], indent=2, default=str),
+                "S3",
+                "json",
+            )
         if self.context.get("retrieval_errors"):
             self._write(
                 "literature/retrieval_errors.json",
@@ -237,16 +250,23 @@ class ResearchPipeline:
 
     def _analysis(self) -> None:
         data = self.context.get("data", [])
-        metrics = run_analysis(data) if data else {"count": 0}
+        metrics = analyze_dataset(self.context["dataset"]) if self.context.get("dataset") is not None else (run_analysis(data) if data else {"count": 0})
         self.context["metrics"] = metrics
         self._write("analysis/metrics.json", json.dumps(metrics, indent=2), "S7", "json")
 
     def _figures_tables(self) -> None:
         assert self.spec is not None
         data = self.context.get("data", [])
-        rows = [{"index": index, "value": value} for index, value in enumerate(data, 1)]
+        dataset = self.context.get("dataset")
+        rows = dataset["rows"] if dataset is not None else [{"index": index, "value": value} for index, value in enumerate(data, 1)]
         self.context["table_rows"] = rows
         self._write("data/values.json", json.dumps({"values": data}, indent=2), "S8", "json")
+        if dataset is not None:
+            self._write("data/dataset_snapshot.json", json.dumps(snapshot_payload(dataset), indent=2), "S8", "json")
+            raw_bytes = dataset.get("raw_bytes")
+            if raw_bytes:
+                ext = dataset.get("format", "csv")
+                self._write(f"data/input.{ext}", raw_bytes, "S8", ext)
         self._write("figures/table.md", make_table(rows), "S8")
         self._write("figures/table.tex", make_table(rows, "booktabs"), "S8", "tex")
         self._write("figures/table.csv", make_table(rows, "csv"), "S8", "csv")
@@ -257,6 +277,47 @@ class ResearchPipeline:
         }
         self._write("figures/table.json", json.dumps(table, indent=2), "S8", "json")
         self.context["table"] = table
+        if dataset is not None:
+            metrics = self.context.get("metrics", {})
+            tables_index: list[dict[str, str]] = [table]
+            for name, rows_key, caption in (
+                ("table_summary", "summary_rows", f"Descriptive statistics for {self.spec.topic}"),
+                ("table_correlations", "correlation_rows", f"Numeric correlations for {self.spec.topic}"),
+                ("table_groups", "group_rows", f"Group summaries for {self.spec.topic}"),
+            ):
+                table_rows = metrics.get(rows_key) or []
+                if not table_rows:
+                    continue
+                self._write(f"figures/{name}.md", make_table(table_rows), "S8")
+                self._write(f"figures/{name}.tex", make_table(table_rows, "booktabs"), "S8", "tex")
+                self._write(f"figures/{name}.csv", make_table(table_rows, "csv"), "S8", "csv")
+                meta = {
+                    "id": name,
+                    "path": f"figures/{name}.tex",
+                    "data_artifact": "analysis/metrics.json",
+                    "caption": caption,
+                }
+                self._write(f"figures/{name}.json", json.dumps(meta, indent=2), "S8", "json")
+                tables_index.append(meta)
+            self._write("figures/tables_index.json", json.dumps(tables_index, indent=2), "S8", "json")
+            self.context["tables"] = tables_index
+            run_dir = self.store.root / self.spec.run_id
+            multi_figs = make_dataset_figures(
+                dataset,
+                metrics,
+                run_dir / "figures",
+                topic=self.spec.topic,
+            )
+            self.context["figures"] = multi_figs
+            if multi_figs:
+                self.store.register_artifact(self.spec.run_id, "figures/figures_index.json", "S8", "json")
+                self.store.register_artifact(self.spec.run_id, "figures/reproduce_figures.py", "S8", "py")
+                for item in multi_figs:
+                    self.store.register_artifact(self.spec.run_id, f"figures/{item['id']}.json", "S8", "json")
+                    for key, kind in (("path", "svg"), ("pdf", "pdf"), ("png", "png")):
+                        rel = item.get(key)
+                        if rel and (run_dir / rel).is_file():
+                            self.store.register_artifact(self.spec.run_id, rel, "S8", kind)
         if data:
             run_dir = self.store.root / self.spec.run_id
             make_figure(
@@ -563,6 +624,18 @@ class ResearchPipeline:
                 self._write("export/paper.md", final_markdown, "S14")
             elif output_format == "tex":
                 self._write("export/paper.tex", final_tex, "S14", "tex")
+                if self.spec.mode in {"paper", "journal"}:
+                    figures_src = run_dir / "figures"
+                    if figures_src.is_dir():
+                        export_figures = export_dir / "figures"
+                        export_figures.mkdir(parents=True, exist_ok=True)
+                        for pdf_asset in sorted(figures_src.glob("*.pdf")):
+                            shutil.copy2(pdf_asset, export_figures / pdf_asset.name)
+                            self.store.register_artifact(self.spec.run_id, f"export/figures/{pdf_asset.name}", "S14", "pdf")
+                    bib_src = run_dir / "manuscript/references.bib"
+                    if bib_src.is_file():
+                        shutil.copy2(bib_src, export_dir / "references.bib")
+                        self.store.register_artifact(self.spec.run_id, "export/references.bib", "S14", "bib")
             elif output_format == "docx":
                 target = export_dir / "paper.docx"
                 if self.spec.mode == "journal":

@@ -101,6 +101,13 @@ Jalankan server dengan `PYTHONPATH=src python -m omniresearch.mcp_server`. Tool 
 
 Hasil demo ditulis ke direktori sementara. CLI demo tidak mengklaim telah mengambil sumber live dari penerbit.
 
+## F6-F9 Data-to-paper, academic writing, iterative loop, dan multi-surface
+
+- **F6 (F6.1-F6.4):** Input dataset terstruktur `--data-file` (CSV/JSON) dengan snapshot ter-hash (`src/omniresearch/dataset.py`), statistik deskriptif/korelasi/grup (`src/omniresearch/analysis.py`), multi-figure otomatis dengan metadata caption/label (`src/omniresearch/figures.py`), multi-tabel `booktabs`, serta bundling `export/figures/*.pdf` dan `export/references.bib` agar `tectonic paper.tex` berjalan langsung dari dalam folder `export/`.
+- **F7 (F7.1-F7.5):** Template dan fallback per section untuk 6 section akademik utama (`default_academic_sections()`), `ModelRouter` berbasis peran (`src/omniresearch/model_router.py`), dukungan bahasa `en`/`id` pada `LlmSectionWriter`, evaluasi lokal `evaluate_run_dir()` dan opsi *fulltext eligibility* PRISMA (`src/omniresearch/eval.py`), serta pin `pytest>=7,<9` untuk Python 3.10.
+- **F8 (F8.1-F8.4):** Scoping/klarifikasi opsional, evaluator celah bukti, loop pencarian terbatas anggaran/iterasi/sumber tanpa duplikasi, dan jejak audit `literature/iterations.json` (`src/omniresearch/iterative.py`).
+- **F9 (F9.1-F9.4):** Lapisan workflow bersama (`src/omniresearch/workflows.py`), 5 tool tingkat tinggi pada server MCP (`run_research`, `generate_paper`, `generate_journal`, `get_run_status`, `get_run_artifact`), serta endpoint `POST /api/runs` dan `GET /api/runs/<run_id>/status` di `omni-web`. Verifikasi live HTTP MCP (`OMNI_LIVE=1`, F9.5) masih `not verified`.
+
 ## Dokumentasi
 
 - `docs/markdown/plans/PLAN-gabungan-v0-v1.md`: rencana gabungan berbahasa Indonesia.

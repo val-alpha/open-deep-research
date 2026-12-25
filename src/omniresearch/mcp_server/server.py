@@ -9,12 +9,78 @@ from typing import Any, TextIO
 
 from ..plugins import PluginConfigError, PluginRegistry
 from ..tools import ToolRegistry, build_default_registry
+from ..workflows import generate_journal, generate_paper, get_run_artifact, get_run_status, run_research
 
 
 registry = build_default_registry()
+registry.register("run_research", run_research)
+registry.register("generate_paper", generate_paper)
+registry.register("generate_journal", generate_journal)
+registry.register("get_run_status", get_run_status)
+registry.register("get_run_artifact", get_run_artifact)
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "omni-core", "version": "0.1.0"}
 TOOL_INPUT_SCHEMAS = {
+    "run_research": {
+        "type": "object",
+        "properties": {
+            "topic": {"type": "string"},
+            "run_id": {"type": "string"},
+            "runs_dir": {"type": "string"},
+            "language": {"type": "string"},
+            "formats": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["topic"],
+        "additionalProperties": False,
+    },
+    "generate_paper": {
+        "type": "object",
+        "properties": {
+            "topic": {"type": "string"},
+            "run_id": {"type": "string"},
+            "runs_dir": {"type": "string"},
+            "language": {"type": "string"},
+            "data": {"type": "array", "items": {"type": "number"}},
+            "data_file": {"type": "string"},
+            "dataset_content": {"type": "string"},
+            "dataset_filename": {"type": "string"},
+            "formats": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["topic"],
+        "additionalProperties": False,
+    },
+    "generate_journal": {
+        "type": "object",
+        "properties": {
+            "topic": {"type": "string"},
+            "run_id": {"type": "string"},
+            "runs_dir": {"type": "string"},
+            "language": {"type": "string"},
+            "data": {"type": "array", "items": {"type": "number"}},
+            "data_file": {"type": "string"},
+            "dataset_content": {"type": "string"},
+            "dataset_filename": {"type": "string"},
+            "formats": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["topic"],
+        "additionalProperties": False,
+    },
+    "get_run_status": {
+        "type": "object",
+        "properties": {"run_id": {"type": "string"}, "runs_dir": {"type": "string"}},
+        "required": ["run_id"],
+        "additionalProperties": False,
+    },
+    "get_run_artifact": {
+        "type": "object",
+        "properties": {
+            "run_id": {"type": "string"},
+            "artifact_path": {"type": "string"},
+            "runs_dir": {"type": "string"},
+        },
+        "required": ["run_id", "artifact_path"],
+        "additionalProperties": False,
+    },
     "search_web": {
         "type": "object",
         "properties": {"query": {"type": "string"}, "num_results": {"type": "integer"}},
