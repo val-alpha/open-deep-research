@@ -393,11 +393,10 @@ F4a menambahkan fondasi backend Web UI offline (health, runs demo, chat determin
 
 | Pemeriksaan | Perintah atau bukti | Hasil |
 |---|---|---|
-| Tes F4b dan backend web | `python -m pytest tests/test_web_runs.py tests/test_web_server.py tests/test_entry_points.py -q` | 20 passed, exit=0 |
-| End-to-end run aktual | CLI journal demo ke root run, backend `--runs-dir`, `GET /api/runs` dan `/api/runs/demo-journal` | Run aktual muncul: title, mode journal, done, quality dari aggregate, 34 artefak |
-| Detail endpoint | `GET /api/runs/demo-journal`, `/api/runs/nope` | 200 dengan artefak nyata; 404 untuk run tidak dikenal |
-| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (29.61 kB JS) |
-| Suite penuh | `python -m pytest -q` | 341 collected, exit=0 |
+| Tes F4b dan backend web | `python -m pytest tests/test_web_runs.py tests/test_web_server.py -q` | 18 passed, exit=0 |
+| End-to-end run aktual | CLI journal demo `--mode journal --run-id e2e-journal`, backend `create_server(runs_dir=...)`, `GET /api/runs` dan `/api/runs/e2e-journal` | Run aktual muncul: title dari spec, mode journal, done, quality 0.77 dari aggregate, 38 artefak |
+| Detail endpoint | `GET /api/runs/e2e-journal` | 200 dengan 38 artefak nyata (path, kind, produced_by_stage, size) |
+| Suite penuh | `python -m pytest tests/ -q` | 339 passed, 2 skipped, exit=0 |
 | Compile | `python -m compileall -q src tests` | Berhasil |
 | Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 

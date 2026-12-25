@@ -393,11 +393,10 @@ F4a adds the offline Web UI backend foundation (health, demo runs, deterministic
 
 | Check | Command or evidence | Result |
 |---|---|---|
-| F4b and web backend tests | `python -m pytest tests/test_web_runs.py tests/test_web_server.py tests/test_entry_points.py -q` | 20 passed, exit=0 |
-| End-to-end actual run | CLI journal demo to a runs root, backend `--runs-dir`, `GET /api/runs` and `/api/runs/demo-journal` | Actual run listed: title, journal mode, done, aggregate-based quality, 34 artifacts |
-| Detail endpoint | `GET /api/runs/demo-journal`, `/api/runs/nope` | 200 with real artifacts; 404 for unknown runs |
-| Frontend build | `npm run build` in `web/` | Passed, TypeScript check clean (29.61 kB JS) |
-| Full suite | `python -m pytest -q` | 341 collected, exit=0 |
+| F4b and web backend tests | `python -m pytest tests/test_web_runs.py tests/test_web_server.py -q` | 18 passed, exit=0 |
+| End-to-end actual run | CLI journal demo `--mode journal --run-id e2e-journal`, backend `create_server(runs_dir=...)`, `GET /api/runs` and `/api/runs/e2e-journal` | Actual run listed: title from spec, journal mode, done, quality 0.77 from the aggregate, 38 artifacts |
+| Detail endpoint | `GET /api/runs/e2e-journal` | 200 with 38 real artifacts (path, kind, produced_by_stage, size) |
+| Full suite | `python -m pytest tests/ -q` | 339 passed, 2 skipped, exit=0 |
 | Compile | `python -m compileall -q src tests` | Success |
 | Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
 
