@@ -320,3 +320,12 @@ Tes mencakup validasi spesifikasi, alias, manifest, path traversal, batas anggar
 ## Migrasi identifier
 
 Saat menghubungkan adapter live, gunakan identifier kanonik dari modul tersebut, bukan nama alat acak dari dokumen lama. Setiap adapter harus memiliki kontrak input, output, authentication, rate limit, license, dan kegagalan yang terdokumentasi. Jangan menganggap stub retrieval sebagai bukti akses live.
+
+## LLM Writer dengan guard sitasi
+
+- Modul `llm_writer.py` menambahkan penulis bab berbasis LLM untuk stage S3 build context. `LlmSectionWriter` mengirim topik, bab, dan daftar sumber terverifikasi ke endpoint chat completions yang kompatibel OpenAI (default Mistral), lalu menerima draf Markdown per bab.
+- Konteks yang dikirim hanya berisi sumber yang lolos verifikasi: key dedup, judul, identifier, penulis, tahun, dan abstrak terpotong. Sumber unverified tidak pernah masuk prompt.
+- Guard sitasi memvalidasi setiap sitasi bracket dan author-year pada output LLM. Sitasi yang tidak berasal dari key atau penulis-tahun sumber yang disetujui menolak draf dengan `LlmWriterError`, sehingga sitasi fiktif tidak pernah sampai ke gate S11.
+- `GroundedSectionWriter` mencoba penulis LLM dan jatuh kembali ke `DeterministicSectionWriter` yang identik dengan template lama saat kredensial tidak ada atau request gagal. Status per bab (`llm`, `deterministic`, `fallback: <error>`) dicatat di context `writer_status` untuk audit.
+- Konfigurasi memakai environment: `MISTRAL_API_KEY`, `OMNIRESEARCH_WRITER_MODEL` (default `mistral-small-latest`), dan `OMNIRESEARCH_WRITER_ENDPOINT`. Nilai kredensial tidak pernah dicatat ke artefak atau log.
+- Live LLM belum diverifikasi pada sesi implementasi karena tidak ada kredensial LLM aktif di environment; jalur live tercatat sebagai `not verified`. Fallback deterministik dan guard sitasi terverifikasi penuh oleh `tests/test_llm_writer.py` (8 kasus).

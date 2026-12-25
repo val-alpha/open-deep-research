@@ -7,6 +7,7 @@ import re
 from typing import Any, Iterable
 
 from .adapters import AdapterError, default_adapters
+from .llm_writer import GroundedSectionWriter, SectionWriter, writer_sources_from_records
 from .paraphrase import ParaphraseProvider
 from .pipeline import ResearchPipeline
 from .spec import ResearchSpec, SectionSpec
@@ -142,6 +143,7 @@ class LiveResearchRunner:
         relevance_threshold: float = 0.5,
         data: Iterable[float] | None = None,
         paraphrase_provider: ParaphraseProvider | None = None,
+        section_writer: SectionWriter | None = None,
     ) -> None:
         if max_sources < 1:
             raise ValueError("max_sources must be positive")
@@ -155,6 +157,19 @@ class LiveResearchRunner:
         self.relevance_threshold = relevance_threshold
         self.data = list(data or [])
         self.paraphrase_provider = paraphrase_provider
+        self.section_writer = section_writer
+
+    def _draft_sections(
+        self, spec: ResearchSpec, sources: list[SourceRecord]
+    ) -> tuple[dict[str, str], dict[str, str]]:
+        writer_sources = writer_sources_from_records(sources)
+        writer = self.section_writer or GroundedSectionWriter(raw_sources=sources)
+        drafts = {
+            section.id: writer.write_section(section, spec.topic, writer_sources)
+            for section in spec.sections
+        }
+        status = dict(getattr(writer, "last_status", {}))
+        return drafts, status
 
     def _verify(self, source: SourceRecord) -> dict[str, Any]:
         return verify_citation(source, adapters=self.adapters)
@@ -216,10 +231,7 @@ class LiveResearchRunner:
 
         if not checked_sources:
             raise RuntimeError("No metadata records available for verification")
-        drafts = {
-            section.id: _section_draft(section, spec.topic, checked_sources)
-            for section in spec.sections
-        }
+        drafts, writer_status = self._draft_sections(spec, checked_sources)
         verified_count = sum(1 for source in checked_sources if source.verified)
         synthesis = (
             f"# Synthesis\n\nTopic: {spec.topic}\n\n"
@@ -234,6 +246,7 @@ class LiveResearchRunner:
             "screening": screening,
             "identified_count": identified_count,
             "section_drafts": drafts,
+            "writer_status": writer_status,
             "synthesis": synthesis,
             "references_block": _references(checked_sources),
             "claims": [

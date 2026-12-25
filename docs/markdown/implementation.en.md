@@ -320,3 +320,12 @@ Tests cover specification validation, aliases, manifests, path traversal, budget
 ## Identifier migration
 
 When connecting live adapters, use canonical identifiers from that module instead of random tool names from older documents. Every adapter must have a documented input and output contract, authentication, rate limit, license, and failure behavior. Do not treat a stub retrieval as evidence of live access.
+
+## LLM Writer with citation guard
+
+- The `llm_writer.py` module adds an LLM-based section writer for the S3 build context stage. `LlmSectionWriter` sends the topic, section, and a list of verified sources to an OpenAI-compatible chat completions endpoint (Mistral by default) and receives a Markdown draft per section.
+- The prompt context contains only sources that passed verification: dedup key, title, identifier, authors, year, and a truncated abstract. Unverified sources never enter the prompt.
+- The citation guard validates every bracket and author-year citation in the LLM output. A citation that does not originate from an approved key or author-year pair rejects the draft with `LlmWriterError`, so fabricated citations never reach the S11 gate.
+- `GroundedSectionWriter` tries the LLM writer and falls back to `DeterministicSectionWriter`, which mirrors the legacy templates, when credentials are missing or the request fails. Per-section status (`llm`, `deterministic`, `fallback: <error>`) is recorded in the `writer_status` context for audit.
+- Configuration uses environment variables: `MISTRAL_API_KEY`, `OMNIRESEARCH_WRITER_MODEL` (default `mistral-small-latest`), and `OMNIRESEARCH_WRITER_ENDPOINT`. Credential values are never written to artifacts or logs.
+- Live LLM is not verified in this implementation session because no active LLM credential exists in the environment; the live path is recorded as `not verified`. The deterministic fallback and citation guard are fully verified by `tests/test_llm_writer.py` (8 cases).
