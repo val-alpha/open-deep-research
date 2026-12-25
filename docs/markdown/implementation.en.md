@@ -113,6 +113,14 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `server_status` covers all plugins (stdio and remote) with status `disabled`, `ready`, or `error`, plus tool lists per plugin.
 - Remote plugins do not yet support live verification, GET, sessions, or OAuth. DNS pinning, egress proxies, and transport-level response size limits remain deployment boundaries.
 
+## F5.6d Transport security hardening for MCP HTTP
+
+- `HttpClient` now accepts `pinned_addresses` (a map of host to allowed IP addresses) and `max_response_bytes` (a response body size limit). Requests to unpinned hosts are rejected, and oversized responses fail closed.
+- `post` and `get` validate the host against `pinned_addresses` before sending; an unpinned host raises `AdapterError`.
+- `_validate_url` and `_normalize_host` now support IPv6 literals (for example `2001:4860:4860::8888`) with validation that the address is global and non-private.
+- `RemoteMcpClient` accepts `pinned_addresses` and `max_response_bytes` and passes them to its internal `HttpClient`, so every POST to a plugin endpoint respects the pin policy and response size limit.
+- Live verification of the MCP HTTP transport remains `not verified` because no live endpoint or credentials are available. Egress proxy remains a deployment boundary.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

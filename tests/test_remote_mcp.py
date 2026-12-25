@@ -41,7 +41,7 @@ def resolve_public(host, port):
     return ["93.184.216.34"]
 
 
-def make_client(responses, resolver=resolve_public):
+def make_client(responses, resolver=resolve_public, pinned_addresses=None, max_response_bytes=None):
     http = FakeHttpClient(responses)
     plugin = RemotePluginMetadata(name="alpha", url=PLUGIN_URL)
     client = RemoteMcpClient(
@@ -49,6 +49,8 @@ def make_client(responses, resolver=resolve_public):
         {"plugins.example"},
         http_client=http,
         resolver=resolver,
+        pinned_addresses=pinned_addresses,
+        max_response_bytes=max_response_bytes,
     )
     return client, http
 
@@ -328,3 +330,122 @@ def test_remote_mcp_rejects_missing_result():
     )
     with pytest.raises(RemoteMcpError, match="invalid response"):
         client.initialize()
+
+
+def test_http_client_dns_pin_allows_pinned_host() -> None:
+    class FakeResponse:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    def opener(request, timeout):
+        assert request.method == "POST"
+        return FakeResponse()
+
+    response = HttpClient(
+        timeout=10,
+        opener=opener,
+        pinned_addresses={"plugins.example": ["93.184.216.34"]},
+    ).post("https://plugins.example/mcp", {"jsonrpc": "2.0"})
+    assert response.status == 200
+
+
+def test_http_client_dns_pin_rejects_unpinned_host() -> None:
+    def opener(request, timeout):
+        return None
+
+    client = HttpClient(
+        timeout=10,
+        opener=opener,
+        pinned_addresses={"other.example": ["93.184.216.34"]},
+    )
+    from omniresearch.adapters import AdapterError
+
+    with pytest.raises(AdapterError, match="is not DNS-pinned"):
+        client.post("https://plugins.example/mcp", {"jsonrpc": "2.0"})
+
+
+def test_http_client_max_response_bytes_allows_sized_body() -> None:
+    class FakeResponse:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    def opener(request, timeout):
+        return FakeResponse()
+
+    response = HttpClient(
+        timeout=10,
+        opener=opener,
+        max_response_bytes=1024,
+    ).post("https://plugins.example/mcp", {"jsonrpc": "2.0"})
+    assert response.status == 200
+
+
+def test_http_client_max_response_bytes_rejects_oversized_body() -> None:
+    class FakeResponse:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"x" * 2048
+
+    def opener(request, timeout):
+        return FakeResponse()
+
+    client = HttpClient(
+        timeout=10,
+        opener=opener,
+        max_response_bytes=1024,
+    )
+    from omniresearch.adapters import AdapterError
+
+    with pytest.raises(AdapterError, match="response too large"):
+        client.post("https://plugins.example/mcp", {"jsonrpc": "2.0"})
+
+
+def test_remote_mcp_pinned_addresses_rejects_unpinned() -> None:
+    client, _ = make_client(
+        [],
+        resolver=lambda host, port: ["93.184.216.34"],
+        pinned_addresses={"other.example": ["93.184.216.34"]},
+    )
+    with pytest.raises(RemoteMcpError):
+        client.initialize()
+
+
+def test_validate_url_accepts_ipv6_literal() -> None:
+    from omniresearch.remote_plugins import _validate_url
+
+    url = _validate_url("https://[2001:4860:4860::8888]/mcp", {"2001:4860:4860::8888"}, "url")
+    assert url == "https://[2001:4860:4860::8888]/mcp"
+
+
+def test_validate_url_rejects_non_global_ipv6() -> None:
+    from omniresearch.remote_plugins import _validate_url
+    from omniresearch.remote_plugins import RemoteCatalogError
+
+    with pytest.raises(RemoteCatalogError, match="non-public"):
+        _validate_url("https://[::1]/mcp", {"::1"}, "url")

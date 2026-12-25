@@ -48,8 +48,22 @@ def _normalize_host(value: Any, label: str) -> str:
     host = value.lower()
     if host.endswith(".") or any(ord(char) < 32 or ord(char) == 127 for char in host):
         raise RemoteCatalogError(f"{label} has an invalid host")
-    if not host or any(char in host for char in "/:@?#"):
+    if not host:
         raise RemoteCatalogError(f"{label} has an invalid host")
+
+    # Literal IPv6 dikembalikan urlsplit tanpa kurung siku (contoh 2001:db8::1).
+    if ":" in host:
+        try:
+            address = ipaddress.IPv6Address(host)
+        except ValueError as exc:
+            raise RemoteCatalogError(f"{label} has an invalid host") from exc
+        if not address.is_global:
+            raise RemoteCatalogError(f"{label} has a non-public IPv6 address")
+        return value
+
+    if any(char in host for char in "/:@?#"):
+        raise RemoteCatalogError(f"{label} has an invalid host")
+
     try:
         address = ipaddress.ip_address(host)
     except ValueError:

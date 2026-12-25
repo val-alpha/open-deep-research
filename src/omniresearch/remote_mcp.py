@@ -88,6 +88,8 @@ class RemoteMcpClient:
         http_client: HttpClient | None = None,
         resolver: Callable[[str, int], Iterable[str]] | None = None,
         timeout: float | None = None,
+        pinned_addresses: dict[str, list[str]] | None = None,
+        max_response_bytes: int | None = None,
     ) -> None:
         if not plugin.enabled:
             raise RemoteMcpError("remote plugin is disabled")
@@ -105,7 +107,17 @@ class RemoteMcpClient:
             self.url = _validate_url(plugin.url, self.allowed_hosts, "plugin URL")
         except RemoteCatalogError as exc:
             raise RemoteMcpError(str(exc)) from exc
-        self.http = http_client or _default_http_client(float(selected_timeout))
+        if http_client is not None:
+            self.http = http_client
+        else:
+            base = _default_http_client(float(selected_timeout))
+            self.http = HttpClient(
+                timeout=base.timeout,
+                opener=base.opener,
+                user_agent=base.user_agent,
+                pinned_addresses=pinned_addresses,
+                max_response_bytes=max_response_bytes,
+            )
         self.resolver = resolver or _default_resolver
         self.next_id = 0
         self._lock = threading.RLock()

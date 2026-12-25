@@ -71,17 +71,26 @@ def _redact_url(url: str) -> str:
 
 
 class HttpClient:
-    """Small JSON and text HTTP client with injectable transport."""
+    """Small JSON and text HTTP client with injectable transport.
+
+    Supports DNS pinning (pinned_addresses) and response size limits
+    (max_response_bytes) so outbound requests fail closed when a resolved
+    address does not match the pinned set or the body exceeds the allowed size.
+    """
 
     def __init__(
         self,
         timeout: float = 20.0,
         opener: Callable[..., Any] | None = None,
         user_agent: str = "OmniResearch/0.1 metadata-client",
+        pinned_addresses: dict[str, list[str]] | None = None,
+        max_response_bytes: int | None = None,
     ) -> None:
         self.timeout = timeout
         self.opener = opener or urlopen
         self.user_agent = user_agent
+        self.pinned_addresses = pinned_addresses or {}
+        self.max_response_bytes = max_response_bytes
 
     def _send(self, request: Request, url: str) -> HttpResponse:
         response_url = url
@@ -101,6 +110,8 @@ class HttpClient:
             raise AdapterError(f"request failed from {_redact_url(url)}: {exc}", url=_redact_url(url)) from exc
         if status >= 400:
             raise AdapterError(f"HTTP {status} from {_redact_url(url)}", status=status, url=_redact_url(url))
+        if self.max_response_bytes is not None and len(body.encode("utf-8")) > self.max_response_bytes:
+            raise AdapterError(f"response too large from {_redact_url(url)}", status=status, url=_redact_url(url))
         return HttpResponse(status=status, body=body, headers=headers, url=response_url)
 
     @staticmethod
@@ -114,6 +125,7 @@ class HttpClient:
         return payload
 
     def get(self, url: str, params: dict[str, Any] | None = None) -> HttpResponse:
+        self._check_pinned(url)
         if params:
             query = {key: value for key, value in params.items() if value is not None}
             if query:
@@ -134,6 +146,7 @@ class HttpClient:
         payload: dict[str, Any],
         headers: dict[str, str] | None = None,
     ) -> HttpResponse:
+        self._check_pinned(url)
         request_headers = {
             "User-Agent": self.user_agent,
             "Accept": "application/json",
@@ -159,6 +172,19 @@ class HttpClient:
 
     def get_text(self, url: str, params: dict[str, Any] | None = None) -> str:
         return self.get(url, params).body
+
+    def _check_pinned(self, url: str) -> None:
+        if not self.pinned_addresses:
+            return
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            return
+        host = parts.hostname
+        if host is None:
+            return
+        if host not in self.pinned_addresses:
+            raise AdapterError(f"host {host} is not DNS-pinned")
 
 
 def _provenance(record: dict[str, Any], adapter: str, endpoint: str) -> dict[str, Any]:

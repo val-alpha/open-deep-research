@@ -99,6 +99,14 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `server_status` mencakup semua plugin (stdio dan remote) dengan status `disabled`, `ready`, atau `error`, serta daftar alat per plugin.
 - Plugin remote belum mendukung verifikasi live, GET, session, atau OAuth. DNS pinning, egress proxy, dan batas ukuran response pada transport tetap menjadi batas deployment.
 
+## F5.6d Harding keamanan transport MCP HTTP
+
+- `HttpClient` sekarang menerima `pinned_addresses` (peta host ke daftar alamat IP yang diizinkan) dan `max_response_bytes` (batas ukuran body respons). Request ke host yang tidak terdaftar dalam pin ditolak, dan respons yang melebihi batas ukuran ditolak fail-closed.
+- `post` dan `get` memvalidasi host terhadap `pinned_addresses` sebelum mengirim request; host yang tidak dipin menghasilkan `AdapterError`.
+- `_validate_url` dan `_normalize_host` sekarang mendukung literal IPv6 (misalnya `2001:4860:4860::8888`) dengan validasi bahwa alamat tersebut global dan non-private.
+- `RemoteMcpClient` menerima parameter `pinned_addresses` dan `max_response_bytes`, lalu melewatkannya ke `HttpClient` internal sehingga setiap POST ke endpoint plugin mematuhi kebijakan pin dan batas ukuran respons.
+- Verifikasi live transport MCP HTTP tetap `not verified` karena tidak ada endpoint atau kredensial live yang tersedia. Egress proxy tetap menjadi batas deployment.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
