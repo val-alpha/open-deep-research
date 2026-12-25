@@ -301,6 +301,16 @@ F5.13 menambahkan uninstall plugin aman dan atomik, melengkapi siklus instalasi 
 
 F5.14 menambahkan ringkasan registry tanpa discovery melalui `omni-registry`. Suite lengkap lulus (290 tes). Verifikasi live tetap `not verified`.
 
+## Pembaruan verifikasi F5.15
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes fokus F5.15 | `python -m pytest tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_doctor.py tests/test_install_uninstall.py tests/test_install_registry.py tests/test_install_security.py tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 147 passed |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.15 menambahkan audit keamanan berbasis tes untuk seluruh CLI instalasi. Suite lengkap lulus (300 tes). Pengujian penetrasi eksternal dan verifikasi live tetap `not verified`.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

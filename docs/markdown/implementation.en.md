@@ -174,6 +174,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Summarizing starts no plugin process and performs no network request. The JSON output includes name, type (stdio or remote), enabled status, declared tools, and for remote plugins the url and allowed_hosts.
 - Configs with duplicate names or invalid YAML fail closed through `PluginRegistry.from_file`.
 
+## F5.15 Installation CLI security audit
+
+- An internal audit of every YAML path in the installation CLIs (`omni-install`, `omni-uninstall`, `omni-doctor`, `omni-registry`, and `PluginRegistry.from_file`) confirmed all use `yaml.safe_load`; no `yaml.load` or object injection is possible.
+- Ten new security tests in `tests/test_install_security.py` prove fail-closed behavior against `!!python/object/apply` tags, corrupt YAML, missing files, snapshots with unknown keys, entries outside the allowlist, and detection of changed `allowed_hosts` in the installed file.
+- This audit is test-based verification of existing code, not an external penetration test.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

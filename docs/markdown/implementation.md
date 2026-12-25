@@ -160,6 +160,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Meringkas tidak memulai proses plugin dan tidak melakukan request jaringan. Output JSON mencakup nama, tipe (stdio atau remote), status enabled, tools yang dideklarasikan, dan untuk remote: url serta allowed_hosts.
 - Config dengan nama duplikat atau YAML tidak valid ditolak fail-closed melalui `PluginRegistry.from_file`.
 
+## F5.15 Audit keamanan CLI instalasi
+
+- Audit internal semua jalur YAML pada CLI instalasi (`omni-install`, `omni-uninstall`, `omni-doctor`, `omni-registry`, dan `PluginRegistry.from_file`) mengonfirmasi seluruhnya memakai `yaml.safe_load`; tidak ada `yaml.load` atau object injection yang mungkin.
+- Sepuluh tes keamanan baru di `tests/test_install_security.py` membuktikan fail-closed terhadap tag `!!python/object/apply`, YAML korup, file hilang, snapshot dengan key tak dikenal, entri di luar allowlist, dan deteksi `allowed_hosts` yang diubah pada file terinstal.
+- Audit ini verifikasi berbasis tes pada kode yang ada, bukan pengujian penetrasi eksternal.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
