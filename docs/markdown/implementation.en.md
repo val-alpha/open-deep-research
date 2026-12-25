@@ -138,7 +138,7 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 ## F5.9 Plugin installation write to disk
 
 - `write_install_yaml` in `omniresearch/install.py` writes the registry YAML to an explicit file named `mcp_servers.yaml` inside an existing parent directory. The write is atomic through a `.tmp` file and `os.replace`, with `fsync` before the replace.
-- Fail-closed: other filenames are rejected, a missing parent directory is rejected, symlinks on the target or the temporary file are rejected, an existing file is rejected without an explicit `overwrite=True`, and `overwrite` must be a boolean.
+- Fail-closed: other filenames are rejected, a missing parent directory is rejected, symlinks on the target, the parent, or the temporary file are rejected, an existing file is rejected without an explicit `overwrite=True`, and `overwrite` must be a boolean. Target and parent paths must resolve directly.
 - The function executes no plugin and performs no network access. The written file can be read back by the PluginRegistry `_parse_config` (verified in a round-trip test).
 - Live verification against a remote catalog and execution of the written plugin remain `not verified`.
 

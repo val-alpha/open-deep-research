@@ -124,7 +124,7 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 ## F5.9 Penulisan instalasi plugin ke disk
 
 - `write_install_yaml` di `omniresearch/install.py` menulis YAML registry ke file eksplisit bernama `mcp_servers.yaml` pada direktori induk yang sudah ada. Penulisan atomik melalui file `.tmp` dan `os.replace`, dengan `fsync` sebelum replace.
-- Fail-closed: nama file lain ditolak, direktori induk yang tidak ada ditolak, symlink pada target atau file sementara ditolak, file yang sudah ada ditolak tanpa `overwrite=True` eksplisit, dan `overwrite` wajib boolean.
+- Fail-closed: nama file lain ditolak, direktori induk yang tidak ada ditolak, symlink pada target, parent, atau file sementara ditolak, file yang sudah ada ditolak tanpa `overwrite=True` eksplisit, dan `overwrite` wajib boolean. Path target dan parent harus resolve langsung.
 - Fungsi tidak mengeksekusi plugin dan tidak melakukan akses jaringan. File yang dihasilkan dapat dibaca kembali oleh `_parse_config` PluginRegistry (diverifikasi pada tes round-trip).
 - Verifikasi live dengan katalog jarak jauh dan eksekusi plugin yang ditulis tetap `not verified`.
 
