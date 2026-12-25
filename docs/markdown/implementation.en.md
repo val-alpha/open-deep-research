@@ -204,6 +204,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - `uninstall_plugins` accepts a keyword-only `dry_run: bool`; non-boolean values are rejected. When True, the function returns the names that would be removed after all validation, without writing.
 - Six tests in `tests/test_uninstall_dry_run.py` cover: file unchanged after a CLI dry-run, name validation still active, the API returning names without writing, rejection of non-boolean `dry_run`, rejection of removing the last plugin, and a real uninstall still working.
 
+## F5.20 Opt-in live catalog verification harness
+
+- `tests/test_live_verification.py` adds a live verification harness that is skipped by default. To run it, set `OMNI_LIVE=1`, `OMNI_CATALOG_URL`, and `OMNI_ALLOWED_HOSTS`.
+- Tests perform read-only GET requests through `RemotePluginCatalog`, so every F5.6a safeguard stays active: mandatory HTTPS, host allowlist, non-public DNS validation, redirect rejection, and schema validation.
+- Without those environment variables the default suite stays deterministic and performs no network access. Live verification remains `not verified` because no endpoint is configured.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

@@ -352,6 +352,16 @@ F5.18 menambahkan mode dry-run pada `omni-install` yang murni offline: fetch kat
 
 F5.19 menambahkan mode dry-run pada `omni-uninstall` dengan fail-closed tetap aktif, termasuk penolakan penghapusan plugin terakhir. Suite lengkap lulus (317 tes). Verifikasi live tetap `not verified`.
 
+## Pembaruan verifikasi F5.20
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes live di-skip default | `python -m pytest tests/test_live_verification.py -q -rs` | 2 skipped (opt-in) |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada file yang diubah | 0 U+2014, 0 U+FFFD, 0 control character |
+
+F5.20 menambahkan harness verifikasi live opt-in; suite default tetap tanpa akses jaringan. Suite lengkap lulus (319 tes terkumpul, 2 di-skip). Verifikasi live tetap `not verified`.
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

@@ -190,6 +190,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Fungsi `uninstall_plugins` menerima keyword-only `dry_run: bool`; nilai non-boolean ditolak. Saat True, fungsi mengembalikan nama yang akan dihapus setelah seluruh validasi, tanpa menulis.
 - Enam tes di `tests/test_uninstall_dry_run.py` mencakup: file tidak berubah setelah dry-run CLI, validasi nama tetap aktif, API mengembalikan nama tanpa menulis, penolakan `dry_run` non-boolean, penolakan penghapusan plugin terakhir, dan path instalasi nyata tetap berfungsi.
 
+## F5.20 Harness verifikasi live katalog (opt-in)
+
+- `tests/test_live_verification.py` menambahkan harness verifikasi live yang di-skip secara default. Untuk menjalankannya, set `OMNI_LIVE=1`, `OMNI_CATALOG_URL`, dan `OMNI_ALLOWED_HOSTS`.
+- Pengujian hanya melakukan GET read-only melalui `RemotePluginCatalog`, sehingga semua pengaman F5.6a tetap aktif: HTTPS wajib, allowlist host, validasi DNS non-public, penolakan redirect, dan validasi skema.
+- Tanpa variabel environment, suite default tetap deterministik dan tidak melakukan akses jaringan. Verifikasi live saat ini tetap `not verified` karena tidak ada endpoint yang dikonfigurasi.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

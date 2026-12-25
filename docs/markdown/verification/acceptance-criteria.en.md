@@ -352,6 +352,16 @@ F5.18 adds a strictly offline dry-run mode to `omni-install`: remote catalog fet
 
 F5.19 adds a dry-run mode to `omni-uninstall` with fail-closed rules intact, including rejecting removal of the last plugin. The full suite passed (317 tests). Live verification remains `not verified`.
 
+## F5.20 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Live tests skipped by default | `python -m pytest tests/test_live_verification.py -q -rs` | 2 skipped (opt-in) |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+F5.20 adds an opt-in live verification harness; the default suite performs no network access. The full suite passed (319 collected, 2 skipped). Live verification remains `not verified`.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.
