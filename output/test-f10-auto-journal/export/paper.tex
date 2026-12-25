@@ -18,7 +18,7 @@ Metadata-based systematic review of val-alpha/ontology-mcp: Business Ontology MC
 
 Topic: val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases
 
-This report uses 1 verified metadata record(s) and retains 1 metadata record(s). Fulltext was not downloaded; this is a metadata-based report.
+This report uses 9 verified metadata record(s) and retains 9 metadata record(s). Fulltext was not downloaded; this is a metadata-based report.
 
 
 \section{Methodology}
@@ -36,9 +36,9 @@ Descriptive metrics, tables, and figures are recorded under analysis/metrics.jso
 
 Recorded observation count: 49.
 
-Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_correlations}, \ref{tab:table_groups}.
+Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_groups}.
 
-Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:figure_scatter}.
+Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:prisma}.
 
 
 \section{Discussion}
@@ -54,9 +54,9 @@ Limitations include metadata-only scope where fulltext eligibility assessment wa
 
 This work completes a reproducible analysis pipeline for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases with auditable provenance and verified citations recorded in literature/sources.json.
 \section{PRISMA review flow}
-\noindent Identified records: 1\par
-\noindent Screened records: 1\par
-\noindent Included metadata records: 1\par
+\noindent Identified records: 9\par
+\noindent Screened records: 9\par
+\noindent Included metadata records: 9\par
 \noindent Fulltext eligibility assessment: not performed\par
 \begin{figure}[htbp]
 \centering
@@ -69,7 +69,7 @@ Aggregate metadata quality score: 0.867.
 Threshold: 0.6.
 Passed: True.
 Fulltext methodological appraisal was not performed.
-\noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_groups}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}.\par
+\noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Figure~\ref{fig:main}.\par
 \begin{table}[htbp]
 \centering
 \caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
@@ -132,60 +132,11 @@ tests & tests/test\_validation\_mysql.py & 3213 & 3.14 & .py \\
 \end{tabular}}
 \ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
-\begin{table}[htbp]
-\centering
-\caption{Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{tab:table_summary}
-\sbox0{%
-\begin{tabular}{llllllll}
-\toprule
-column & count & mean & median & std & iqr & min & max \\
-\midrule
-bytes & 49 & 6228.24 & 3232 & 9073.18 & 5200 & 77 & 52436 \\
-kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
-\bottomrule
-\end{tabular}}
-\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
-\end{table}
-\begin{table}[htbp]
-\centering
-\caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{tab:table_groups}
-\sbox0{%
-\begin{tabular}{lllll}
-\toprule
-group\_column & group & count & mean\_bytes & mean\_kb \\
-\midrule
-group & .claude-plugin & 1 & 791 & 0.77 \\
-group & .github & 4 & 728.50 & 0.71 \\
-group & docs & 5 & 17592 & 17.18 \\
-group & examples & 1 & 2739 & 2.67 \\
-group & root & 10 & 4353.50 & 4.25 \\
-group & scripts & 1 & 11370 & 11.10 \\
-group & skills & 7 & 3229.29 & 3.15 \\
-group & src & 10 & 9083.60 & 8.87 \\
-group & tests & 10 & 4243.40 & 4.14 \\
-\bottomrule
-\end{tabular}}
-\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
-\end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_trend.pdf}
-\caption{Trend of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{fig:figure_trend}
-\end{figure}
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/figure_histogram.pdf}
-\caption{Distribution of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{fig:figure_histogram}
-\end{figure}
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/figure_bar.pdf}
-\caption{Mean bytes by group for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{fig:figure_bar}
+\includegraphics[width=\linewidth]{figures/figure.pdf}
+\caption{Figure for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\label{fig:main}
 \end{figure}
 \FloatBarrier
 \begin{samepage}
@@ -200,7 +151,7 @@ group & tests & 10 & 4243.40 & 4.14 \\
 \end{itemize}
 \end{samepage}
 \section{Evidence sources}
-\cite{val_alpha_ontology_mcp_GitHub_Repository}
+\cite{val_alpha_ontology_mcp_GitHub_Repository,arxiv_2506_13538,arxiv_2510_20345,arxiv_2602_03439,arxiv_2501_07766,arxiv_2611_12114,arxiv_2510_16558,arxiv_2508_19239,arxiv_2612_18004}
 \bibliographystyle{plain}
 \bibliography{references}
 \end{document}

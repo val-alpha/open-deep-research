@@ -11,12 +11,6 @@
     "caption": "Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases"
   },
   {
-    "id": "table_correlations",
-    "path": "figures/table_correlations.tex",
-    "data_artifact": "analysis/metrics.json",
-    "caption": "Numeric correlations for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases"
-  },
-  {
     "id": "table_groups",
     "path": "figures/table_groups.tex",
     "data_artifact": "analysis/metrics.json",

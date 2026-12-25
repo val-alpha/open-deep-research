@@ -1,13 +1,13 @@
 # Abstract
 
-This manuscript examines val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases using 1 verified source record(s). All claims remain bounded to retrieved evidence and recorded analysis artifacts.
+This manuscript examines val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases using 9 verified source record(s). All claims remain bounded to retrieved evidence and recorded analysis artifacts.
 
 
 # Introduction
 
 Topic: val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases
 
-This report uses 1 verified metadata record(s) and retains 1 metadata record(s). Fulltext was not downloaded; this is a metadata-based report.
+This report uses 9 verified metadata record(s) and retains 9 metadata record(s). Fulltext was not downloaded; this is a metadata-based report.
 
 
 # Methodology
@@ -25,9 +25,9 @@ Descriptive metrics, tables, and figures are recorded under analysis/metrics.jso
 
 Recorded observation count: 49.
 
-Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_correlations}, \ref{tab:table_groups}.
+Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_groups}.
 
-Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:figure_scatter}.
+Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:prisma}.
 
 
 # Discussion

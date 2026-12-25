@@ -4,6 +4,6 @@ Descriptive metrics, tables, and figures are recorded under analysis/metrics.jso
 
 Recorded observation count: 49.
 
-Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_correlations}, \ref{tab:table_groups}.
+Supporting tables: \ref{tab:main}, \ref{tab:table_summary}, \ref{tab:table_groups}.
 
-Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:figure_scatter}.
+Supporting figures: \ref{fig:figure_trend}, \ref{fig:figure_histogram}, \ref{fig:figure_bar}, \ref{fig:prisma}.

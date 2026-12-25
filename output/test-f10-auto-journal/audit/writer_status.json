@@ -11,32 +11,32 @@
     "abstract": {
       "mode": "fallback",
       "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
     },
     "intro": {
       "mode": "fallback",
       "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
     },
     "method": {
       "mode": "fallback",
       "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
     },
     "results": {
       "mode": "fallback",
       "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
     },
     "discussion": {
       "mode": "fallback",
       "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
     },
     "conclusion": {
       "mode": "fallback",
       "error_type": "LlmWriterError",
-      "reason": "writer request failed with HTTP 503"
+      "reason": "writer request failed with HTTP 503 (no available API key for the provider)"
     }
   }
 }

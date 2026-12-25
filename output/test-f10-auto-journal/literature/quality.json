@@ -12,6 +12,86 @@
       "provenance": 1.0,
       "score": 0.867,
       "screening_found": true
+    },
+    {
+      "title": "Model Context Protocol (MCP) at First Glance: Studying the Security and Maintainability of MCP Servers",
+      "identifier": "arxiv:2506.13538",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "LLM-empowered knowledge graph construction: A survey",
+      "identifier": "arxiv:2510.20345",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "Ontology-to-tools compilation for executable semantic constraint enforcement in LLM agents",
+      "identifier": "arxiv:2602.03439",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "Large Language Models for Knowledge Graph Embedding: A Survey",
+      "identifier": "arxiv:2501.07766",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "OGDA: Ontology-Grounded Data Agents for Reliable Analysis over Heterogeneous Data Lakes",
+      "identifier": "arxiv:2611.12114",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "A First Look at the Security Issues in the Model Context Protocol Ecosystem",
+      "identifier": "arxiv:2510.16558",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "Model Context Protocols in Adaptive Transport Systems: A Survey",
+      "identifier": "arxiv:2508.19239",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
+    },
+    {
+      "title": "Ontology-Driven Agents for Industrial Asset Operations",
+      "identifier": "arxiv:2612.18004",
+      "verified": true,
+      "relevance": 0.667,
+      "metadata": 0.833,
+      "provenance": 1.0,
+      "score": 0.867,
+      "screening_found": true
     }
   ],
   "missing_screening": 0,

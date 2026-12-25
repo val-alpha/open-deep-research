@@ -56,7 +56,7 @@
     }
   ],
   "required_sources": {
-    "min_papers": 1,
+    "min_papers": 5,
     "databases": [
       "openalex",
       "s2",

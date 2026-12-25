@@ -3,5 +3,45 @@
     "id": "KC-1",
     "title": "val-alpha/ontology-mcp GitHub Repository",
     "source": "title:val-alpha/ontology-mcp github repository"
+  },
+  {
+    "id": "KC-2",
+    "title": "Model Context Protocol (MCP) at First Glance: Studying the Security and Maintainability of MCP Servers",
+    "source": "arxiv:2506.13538"
+  },
+  {
+    "id": "KC-3",
+    "title": "LLM-empowered knowledge graph construction: A survey",
+    "source": "arxiv:2510.20345"
+  },
+  {
+    "id": "KC-4",
+    "title": "Ontology-to-tools compilation for executable semantic constraint enforcement in LLM agents",
+    "source": "arxiv:2602.03439"
+  },
+  {
+    "id": "KC-5",
+    "title": "Large Language Models for Knowledge Graph Embedding: A Survey",
+    "source": "arxiv:2501.07766"
+  },
+  {
+    "id": "KC-6",
+    "title": "OGDA: Ontology-Grounded Data Agents for Reliable Analysis over Heterogeneous Data Lakes",
+    "source": "arxiv:2611.12114"
+  },
+  {
+    "id": "KC-7",
+    "title": "A First Look at the Security Issues in the Model Context Protocol Ecosystem",
+    "source": "arxiv:2510.16558"
+  },
+  {
+    "id": "KC-8",
+    "title": "Model Context Protocols in Adaptive Transport Systems: A Survey",
+    "source": "arxiv:2508.19239"
+  },
+  {
+    "id": "KC-9",
+    "title": "Ontology-Driven Agents for Industrial Asset Operations",
+    "source": "arxiv:2612.18004"
   }
 ]

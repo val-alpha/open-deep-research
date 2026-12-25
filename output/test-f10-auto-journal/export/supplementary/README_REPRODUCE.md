@@ -10,7 +10,6 @@ Mode: `journal`
 - `reproduce_figures.py`
 - `reproduce_figure.py`
 - `table.csv`
-- `table_correlations.csv`
 - `table_groups.csv`
 - `table_summary.csv`
 
