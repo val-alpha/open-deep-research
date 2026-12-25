@@ -155,6 +155,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - The optional `--snapshot-out` saves the validated catalog as a local JSON snapshot so subsequent installations can run offline from `--catalog`.
 - Non-HTTPS URLs and combining `--catalog` with `--catalog-url` are rejected with exit code 2. A real-network live fetch is not exercised in CI and remains `not verified`; tests inject `RemotePluginCatalog`.
 
+## F5.12 Installation verification with omni-doctor
+
+- `omniresearch/install_cli.py` now provides an `omni-doctor` entry point and a `check_installed` function that compares an installed `mcp_servers.yaml` against a local catalog snapshot.
+- The installed config is re-read and validated through `_parse_config`; the snapshot is validated through `_load_catalog_snapshot` and `plan_catalog_install`. The report identifies `missing`, `extra`, and `mismatched` plugins (URL, tools, enabled, timeout, allowed_hosts).
+- `omni-doctor` prints a JSON report and exits with code 0 when healthy, 1 when differences exist, and 2 for invalid input. The operation is read-only and does not modify the installation.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

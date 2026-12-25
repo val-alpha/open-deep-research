@@ -141,6 +141,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - `--snapshot-out` opsional menyimpan katalog tervalidasi sebagai snapshot JSON lokal sehingga instalasi berikutnya dapat berjalan offline dari `--catalog`.
 - URL non-HTTPS dan kombinasi `--catalog` bersama `--catalog-url` ditolak dengan kode keluar 2. Fetch live melalui jaringan nyata tidak diuji pada CI dan tetap `not verified`; tes memakai injeksi `RemotePluginCatalog`.
 
+## F5.12 Pemeriksaan instalasi dengan omni-doctor
+
+- Modul `omniresearch/install_cli.py` menambahkan entry point `omni-doctor` dan fungsi `check_installed` untuk membandingkan file `mcp_servers.yaml` terinstal dengan snapshot katalog lokal.
+- Config terinstal dibaca ulang dan divalidasi melalui `_parse_config`; snapshot divalidasi melalui `_load_catalog_snapshot` dan `plan_catalog_install`. Laporan mengidentifikasi plugin `missing`, `extra`, dan `mismatched` (URL, tools, enabled, timeout, allowed_hosts).
+- `omni-doctor` mencetak laporan JSON dan keluar dengan kode 0 saat sehat, 1 saat ada perbedaan, dan 2 saat input tidak valid. Operasi hanya baca dan tidak mengubah file instalasi.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

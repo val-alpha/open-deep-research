@@ -16,7 +16,7 @@ from .install import (
     plan_catalog_install,
     write_install_yaml,
 )
-from .plugins import PluginConfigError, RemotePluginConfig
+from .plugins import PluginConfigError, RemotePluginConfig, _parse_config
 from .remote_plugins import RemoteCatalogError, RemotePluginMetadata
 
 
@@ -116,6 +116,68 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def check_installed(
+    installed_yaml: str | Path,
+    snapshot: str | Path,
+    allowed_hosts: set[str],
+) -> dict[str, object]:
+    """Compare an installed mcp_servers.yaml against a catalog snapshot."""
+    import yaml
+    try:
+        data = yaml.safe_load(Path(installed_yaml).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as exc:
+        raise PluginInstallError("installed config could not be read") from exc
+    except yaml.YAMLError as exc:
+        raise PluginInstallError("installed config YAML is invalid") from exc
+    try:
+        installed = _parse_config(data)
+    except PluginConfigError as exc:
+        raise PluginInstallError(f"installed config is invalid: {exc}") from exc
+    expected_entries = _load_catalog_snapshot(snapshot)
+    expected = plan_catalog_install(expected_entries, allowed_hosts)
+
+    expected_map = {config.name: config for config in expected}
+    installed_map = {
+        config.name: config for config in installed if isinstance(config, RemotePluginConfig)
+    }
+    missing = sorted(set(expected_map) - set(installed_map))
+    extra = sorted(set(installed_map) - set(expected_map))
+    mismatched: list[str] = []
+    for name in sorted(set(expected_map) & set(installed_map)):
+        expected_config = expected_map[name]
+        installed_config = installed_map[name]
+        if (
+            expected_config.url != installed_config.url
+            or expected_config.tools != installed_config.tools
+            or expected_config.enabled != installed_config.enabled
+            or expected_config.timeout_seconds != installed_config.timeout_seconds
+            or expected_config.allowed_hosts != installed_config.allowed_hosts
+        ):
+            mismatched.append(name)
+    healthy = not missing and not extra and not mismatched
+    return {
+        "healthy": healthy,
+        "missing": missing,
+        "extra": extra,
+        "mismatched": mismatched,
+    }
+
+
+def build_doctor_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="omni-doctor",
+        description="Compare an installed plugin config against a catalog snapshot",
+    )
+    parser.add_argument("--installed", required=True, help="Path to the installed mcp_servers.yaml")
+    parser.add_argument("--snapshot", required=True, help="Path to the catalog JSON snapshot")
+    parser.add_argument(
+        "--allowed-hosts",
+        required=True,
+        help="Comma-separated allowlist of plugin hosts",
+    )
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -136,6 +198,22 @@ def main(argv: list[str] | None = None) -> int:
         parser.exit(2, f"error: {exc}\n")
     print(str(target))
     return 0
+
+
+def doctor_main(argv: list[str] | None = None) -> int:
+    parser = build_doctor_parser()
+    args = parser.parse_args(argv)
+    hosts = [host.strip() for host in args.allowed_hosts.split(",") if host.strip()]
+    if not hosts:
+        parser.error("--allowed-hosts must not be empty")
+    try:
+        report = check_installed(args.installed, args.snapshot, set(hosts))
+    except (PluginInstallError, PluginConfigError, RemoteCatalogError) as exc:
+        parser.exit(2, f"error: {exc}\n")
+    import json as _json
+
+    print(_json.dumps(report, sort_keys=True))
+    return 0 if report["healthy"] else 1
 
 
 if __name__ == "__main__":
