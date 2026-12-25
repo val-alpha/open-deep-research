@@ -166,6 +166,12 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Sepuluh tes keamanan baru di `tests/test_install_security.py` membuktikan fail-closed terhadap tag `!!python/object/apply`, YAML korup, file hilang, snapshot dengan key tak dikenal, entri di luar allowlist, dan deteksi `allowed_hosts` yang diubah pada file terinstal.
 - Audit ini verifikasi berbasis tes pada kode yang ada, bukan pengujian penetrasi eksternal.
 
+## F5.16 Discovery registry dari config hasil instalasi
+
+- Tes end-to-end offline di `tests/test_install_discovery.py` membuktikan bahwa file `mcp_servers.yaml` yang ditulis `omni-install` dapat dimuat `PluginRegistry.from_file` dan menggerakkan discovery plugin remote dengan injeksi fake MCP client (tanpa jaringan dan tanpa proses nyata).
+- Alur terverifikasi: install ke disk, load registry, `list_tools` menghasilkan tool berprefix `alpha__echo`, `server_status` menunjukkan `ready`, `call_tool` round-trip berhasil, dan kegagalan initialize tercatat sebagai error per plugin tanpa menghentikan registry.
+- Verifikasi live terhadap server MCP jarak jauh nyata tetap `not verified`; discovery diuji hanya melalui injeksi.
+
 ## Paper mode F2
 
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.

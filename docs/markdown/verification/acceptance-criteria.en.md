@@ -311,6 +311,16 @@ F5.14 adds a discovery-free registry summary through `omni-registry`. The full s
 
 F5.15 adds test-based security verification for every installation CLI. The full suite passed (300 tests). External penetration testing and live verification remain `not verified`.
 
+## F5.16 verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Focused F5.16 tests | `python -m pytest tests/test_install_cli.py tests/test_install_cli_remote.py tests/test_install_doctor.py tests/test_install_uninstall.py tests/test_install_registry.py tests/test_install_security.py tests/test_install_discovery.py tests/test_remote_plugins.py tests/test_plugins.py tests/test_remote_mcp.py -q` | 150 passed |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on modified files | 0 U+2014, 0 U+FFFD, 0 control characters |
+
+F5.16 proves the offline end-to-end integration: the installed config drives PluginRegistry discovery. The full suite passed (303 tests). Live verification remains `not verified`.
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

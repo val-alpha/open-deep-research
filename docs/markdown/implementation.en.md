@@ -180,6 +180,12 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Ten new security tests in `tests/test_install_security.py` prove fail-closed behavior against `!!python/object/apply` tags, corrupt YAML, missing files, snapshots with unknown keys, entries outside the allowlist, and detection of changed `allowed_hosts` in the installed file.
 - This audit is test-based verification of existing code, not an external penetration test.
 
+## F5.16 Registry discovery from the installed config
+
+- Offline end-to-end tests in `tests/test_install_discovery.py` prove that the `mcp_servers.yaml` written by `omni-install` loads through `PluginRegistry.from_file` and drives remote plugin discovery with an injected fake MCP client (no network, no real processes).
+- Verified flow: install to disk, load the registry, `list_tools` returns the prefixed tool `alpha__echo`, `server_status` shows `ready`, `call_tool` round-trips, and an initialize failure is recorded per plugin without stopping the registry.
+- Live verification against a real remote MCP server remains `not verified`; discovery is tested through injection only.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.
