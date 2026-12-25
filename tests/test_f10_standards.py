@@ -450,3 +450,50 @@ def test_build_prisma_flow_fulltext_evaluation() -> None:
     assert flow["fulltext_assessed"] == 1
     assert flow["studies_included"] == 1
     assert flow["status"] == "fulltext_assessed"
+
+
+def test_pipeline_journal_fulltext_eligibility_and_native_class_presets(tmp_path: Path) -> None:
+    from omniresearch.templates import resolve_conference_venue, resolve_journal_venue
+
+    ieee_native = resolve_conference_venue("ieee", use_native_class=True)
+    acm_native = resolve_conference_venue("acm", use_native_class=True)
+    sn_native = resolve_journal_venue("springer", use_native_class=True)
+    assert "IEEEtran" in ieee_native["documentclass"]
+    assert "acmart" in acm_native["documentclass"]
+    assert "sn-jnl" in sn_native["documentclass"]
+
+    spec = ResearchSpec(
+        run_id="f11-fulltext-prisma",
+        mode="journal",
+        venue="springer",
+        topic="Fulltext PRISMA test",
+        sections=[SectionSpec(id="intro", title="Introduction")],
+    )
+    source = {
+        "title": "Eligible Study",
+        "doi": "10.1000/eligible-2026",
+        "verified": True,
+        "url": "https://doi.org/10.1000/eligible-2026",
+        "metadata": {"authors": ["A. Author"], "published": {"year": 2026}, "abstract": "Summary."},
+        "verification": {"status": "verified", "api_endpoint": "https://example.org", "retrieved_at": "2026-01-01T00:00:00Z"},
+    }
+    long_text = " ".join(["evidence"] * 220)
+    store = ArtifactStore(tmp_path / "runs")
+    result = ResearchPipeline(
+        store,
+        {
+            "sources": [{**source, "fulltext": long_text}],
+            "citations": [source],
+            "data": [1.0, 2.0, 3.0],
+            "export_formats": ["md", "tex"],
+        },
+    ).run(spec)
+    assert result["status"] == "done"
+    run_dir = tmp_path / "runs" / "f11-fulltext-prisma"
+    ft_path = run_dir / "literature" / "fulltext_eligibility.json"
+    flow_path = run_dir / "literature" / "prisma_flow.json"
+    assert ft_path.is_file()
+    flow = json.loads(flow_path.read_text(encoding="utf-8"))
+    assert flow["fulltext_status"] == "assessed"
+    assert flow["studies_included"] == 1
+    assert flow["status"] == "fulltext_assessed"

@@ -13,6 +13,6 @@ This document tracks every finding from the visual audit of `output/test-f10-aut
 - [ ] **F11.6 Academic depth and citations:**
   - Collect at least 5-10 verified external sources (Crossref/OpenAlex/arXiv) to replace the single-source baseline (`n = 1`).
   - Re-run `output/test-f10-auto-journal/` when the LLM gateway is healthy so all 6 sections are drafted live (eliminating deterministic fallbacks and duplicate `Limitations`).
-  - Wire the fulltext eligibility evaluator (`src/omniresearch/eval.py`) into the journal PRISMA pipeline.
+  - [x] Wire the fulltext eligibility evaluator (`src/omniresearch/eval.py`) into the journal PRISMA pipeline (`_screening()`).
   - [x] Add `Declarations` and ORCID parity to journal DOCX exports (`export_journal_docx`).
-  - Support native publisher LaTeX classes (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`) where installed.
+  - [x] Add opt-in presets and `kpsewhich` detection for native publisher LaTeX classes (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`).

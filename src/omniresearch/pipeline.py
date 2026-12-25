@@ -201,7 +201,22 @@ class ResearchPipeline:
         self._write("spec/research_spec.json", self.spec.model_dump_json(indent=2), "S2", "json")
 
     def _retrieval(self) -> None:
-        sources = deduplicate_sources(self.context.get("sources", []))
+        raw_sources = list(self.context.get("sources", []))
+        if not self.context.get("fulltext_records"):
+            extracted_ft = []
+            for item in raw_sources:
+                if isinstance(item, dict):
+                    ft = (item.get("fulltext") or (item.get("metadata") or {}).get("fulltext") or "").strip()
+                    if ft:
+                        extracted_ft.append({
+                            "id": item.get("doi") or item.get("arxiv_id") or item.get("url") or item.get("title") or "record",
+                            "title": item.get("title", ""),
+                            "doi": item.get("doi", ""),
+                            "fulltext": ft,
+                        })
+            if extracted_ft:
+                self.context["fulltext_records"] = extracted_ft
+        sources = deduplicate_sources(raw_sources)
         self.context["sources"] = sources
         payload = [source.__dict__ for source in sources]
         self._write("literature/sources.json", json.dumps(payload, indent=2, default=str), "S3", "json")
@@ -228,16 +243,18 @@ class ResearchPipeline:
         identification = self.context.get("identified_count", len(screened))
         self._write("literature/screening.json", json.dumps(screened, indent=2), "S4", "json")
         if self.spec.mode == "journal":
-            ft_records = [
-                {
-                    "id": s.dedup_key(),
-                    "title": s.title,
-                    "doi": s.doi,
-                    "fulltext": getattr(s, "fulltext", None) or "",
-                }
-                for s in sources
-                if (getattr(s, "fulltext", None) or "").strip()
-            ]
+            ft_records = list(self.context.get("fulltext_records") or [])
+            if not ft_records:
+                ft_records = [
+                    {
+                        "id": s.dedup_key(),
+                        "title": s.title,
+                        "doi": s.doi,
+                        "fulltext": (getattr(s, "fulltext", None) or (getattr(s, "metadata", None) or {}).get("fulltext") or ""),
+                    }
+                    for s in sources
+                    if (getattr(s, "fulltext", None) or (getattr(s, "metadata", None) or {}).get("fulltext") or "").strip()
+                ]
             fulltext_eval = (
                 evaluate_fulltext_eligibility(ft_records, min_words=50) if ft_records else None
             )

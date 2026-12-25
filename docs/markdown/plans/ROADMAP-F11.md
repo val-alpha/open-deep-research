@@ -15,4 +15,4 @@ Dokumen ini mencatat seluruh temuan audit visual pada `output/test-f10-auto-pape
   - Jalankan ulang `output/test-f10-auto-journal/` saat gateway LLM stabil agar 6/6 section ditulis live (tanpa fallback deterministik dan tanpa duplikasi `Limitations`).
   - Hubungkan evaluator *fulltext eligibility* (`src/omniresearch/eval.py`) ke alur PRISMA jurnal (terhubung di `journal.py` & `pipeline.py`; verifikasi kompilasi kelas LaTeX penerbit & live 6/6 LLM menunggu environment/gateway).
   - [x] Tambahkan paritas blok `Declarations` dan ORCID ke ekspor DOCX jurnal (`export_journal_docx`).
-  - Evaluasi opsi kelas LaTeX resmi penerbit (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`) bila paket tersedia di lingkungan kompilasi.
+  - [x] Tambahkan preset opt-in dan deteksi `kpsewhich` untuk kelas LaTeX resmi penerbit (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`).

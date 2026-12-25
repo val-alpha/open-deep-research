@@ -94,13 +94,67 @@ _INLINE_TOKEN_RE = re.compile(
 )
 
 
-def resolve_conference_venue(venue: str | None) -> dict[str, str]:
+NATIVE_CONFERENCE_CLASSES: dict[str, dict[str, str]] = {
+    "ieee": {
+        "class_name": "IEEEtran",
+        "documentclass": "\\documentclass[conference]{IEEEtran}",
+        "geometry": "",
+        "bibstyle": "IEEEtran",
+        "comment": "% Venue preset: ieee (native IEEEtran class)",
+    },
+    "acm": {
+        "class_name": "acmart",
+        "documentclass": "\\documentclass[sigconf]{acmart}",
+        "geometry": "",
+        "bibstyle": "ACM-Reference-Format",
+        "comment": "% Venue preset: acm (native acmart class)",
+    },
+}
+
+NATIVE_JOURNAL_CLASSES: dict[str, dict[str, str]] = {
+    "springer": {
+        "class_name": "sn-jnl",
+        "documentclass": "\\documentclass[sn-basic]{sn-jnl}",
+        "geometry": "",
+        "bibstyle": "sn-basic",
+        "frontmatter": "article",
+        "comment": "% Venue preset: springer (native sn-jnl class)",
+    },
+}
+
+
+def detect_latex_class(class_name: str) -> bool:
+    """Return True if kpsewhich reports `<class_name>.cls` as installed."""
+    import shutil
+    import subprocess
+
+    kpsewhich = shutil.which("kpsewhich")
+    if not kpsewhich or not class_name.strip():
+        return False
+    try:
+        proc = subprocess.run(
+            [kpsewhich, f"{class_name.strip()}.cls"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        return proc.returncode == 0 and bool(proc.stdout.strip())
+    except Exception:
+        return False
+
+
+def resolve_conference_venue(venue: str | None, *, use_native_class: bool = False) -> dict[str, str]:
     key = (venue or "default").strip().lower()
+    if use_native_class and key in NATIVE_CONFERENCE_CLASSES:
+        return NATIVE_CONFERENCE_CLASSES[key]
     return CONFERENCE_VENUE_PRESETS.get(key, CONFERENCE_VENUE_PRESETS["default"])
 
 
-def resolve_journal_venue(venue: str | None) -> dict[str, str]:
+def resolve_journal_venue(venue: str | None, *, use_native_class: bool = False) -> dict[str, str]:
     key = (venue or "elsarticle").strip().lower()
+    if use_native_class and key in NATIVE_JOURNAL_CLASSES:
+        return NATIVE_JOURNAL_CLASSES[key]
     return JOURNAL_VENUE_PRESETS.get(key, JOURNAL_VENUE_PRESETS["elsarticle"])
 
 
