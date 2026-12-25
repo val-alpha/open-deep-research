@@ -93,7 +93,7 @@ Limitations include metadata-only scope where fulltext eligibility assessment wa
 \section{Conclusion}
 
 This work completes a reproducible analysis pipeline for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases with auditable provenance and verified citations recorded in literature/sources.json.
-\noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_correlations}, Table~\ref{tab:table_groups}, Figure~\ref{fig:main}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}, Figure~\ref{fig:figure_scatter}.\par
+\noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_groups}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}.\par
 \begin{table*}[htbp]
 \centering
 \caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
@@ -171,20 +171,6 @@ kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \end{tabular}}
 \ifdim\wd0>\textwidth\resizebox{\textwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table*}
-\begin{table}[htbp]
-\centering
-\caption{Numeric correlations for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{tab:table_correlations}
-\sbox0{%
-\begin{tabular}{lll}
-\toprule
-pair & n & pearson\_r \\
-\midrule
-bytes vs kb & 49 & 1 \\
-\bottomrule
-\end{tabular}}
-\ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
-\end{table}
 \begin{table*}[htbp]
 \centering
 \caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
@@ -209,12 +195,6 @@ group & tests & 10 & 4243.40 & 4.14 \\
 \end{table*}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure.pdf}
-\caption{Figure for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
-\label{fig:main}
-\end{figure}
-\begin{figure}[htbp]
-\centering
 \includegraphics[width=\linewidth]{figures/figure_trend.pdf}
 \caption{Trend of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_trend}
@@ -230,12 +210,6 @@ group & tests & 10 & 4243.40 & 4.14 \\
 \includegraphics[width=\linewidth]{figures/figure_bar.pdf}
 \caption{Mean bytes by group for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_bar}
-\end{figure}
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/figure_scatter.pdf}
-\caption{Relationship between bytes and kb}
-\label{fig:figure_scatter}
 \end{figure}
 \FloatBarrier
 \begin{samepage}

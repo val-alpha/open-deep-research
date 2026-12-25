@@ -5,7 +5,7 @@ Dokumen ini melanjutkan roadmap OmniResearch (`val-alpha/open-deep-research`) se
 ## F10.1: Metadata Penulis & Blok *Declarations* Wajib [Selesai]
 - Perluas `ResearchSpec` (`src/omniresearch/spec.py`) dengan `authors` (nama, afiliasi, ORCID, *corresponding author*), `keywords`, dan `declarations` (`funding`, `conflicts_of_interest`, `ethics_approval`, `consent`, `data_availability`, `code_availability`).
 - Render blok penulis/afiliasi/keywords di `render_conference_tex()` dan `render_journal_tex()`.
-- Render bagian **`Declarations`** secara wajib di mode `journal` (LaTeX), otomatis mengisi `Not applicable.` bila belum diisi pengguna. (Catatan: paritas DOCX masih terencana.)
+- Render bagian **`Declarations`** secara wajib di mode `journal` (LaTeX), otomatis mengisi `Not applicable.` bila belum diisi pengguna. (Paritas DOCX sudah ditambahkan pada F11.6.)
 
 ## F10.2: Penulisan Narasi Data-Grounded & *Related Work* [Selesai]
 - Suntikkan ringkasan `analysis/metrics.json` dan daftar label `fig:*`/`tab:*` ke konteks `LlmSectionWriter` untuk section `results` dan `discussion`.

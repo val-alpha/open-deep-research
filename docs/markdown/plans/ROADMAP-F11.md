@@ -14,5 +14,5 @@ Dokumen ini mencatat seluruh temuan audit visual pada `output/test-f10-auto-pape
   - Ambil minimal 5-10 sumber eksternal terverifikasi (Crossref/OpenAlex/arXiv) untuk menggantikan basis sumber tunggal (`n = 1`).
   - Jalankan ulang `output/test-f10-auto-journal/` saat gateway LLM stabil agar 6/6 section ditulis live (tanpa fallback deterministik dan tanpa duplikasi `Limitations`).
   - Hubungkan evaluator *fulltext eligibility* (`src/omniresearch/eval.py`) ke alur PRISMA jurnal.
-  - Tambahkan paritas blok `Declarations` dan ORCID ke ekspor DOCX jurnal.
+  - [x] Tambahkan paritas blok `Declarations` dan ORCID ke ekspor DOCX jurnal (`export_journal_docx`).
   - Evaluasi opsi kelas LaTeX resmi penerbit (`IEEEtran.cls`, `acmart.cls`, `sn-jnl.cls`) bila paket tersedia di lingkungan kompilasi.

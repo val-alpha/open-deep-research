@@ -81,6 +81,9 @@ def export_journal_docx(
     destination: str | Path,
     *,
     title: str = "Journal review",
+    authors: list[dict] | None = None,
+    keywords: list[str] | None = None,
+    declarations: dict | None = None,
     quality: dict | None = None,
     prisma: dict | None = None,
 ) -> Path:
@@ -89,14 +92,33 @@ def export_journal_docx(
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     paragraphs = [_journal_paragraph(title, "Title")]
+    author_labels: list[str] = []
+    for author in authors or []:
+        name = str(author.get("name", "")).strip()
+        if not name:
+            continue
+        extras: list[str] = []
+        if str(author.get("affiliation", "")).strip():
+            extras.append(str(author["affiliation"]).strip())
+        if str(author.get("orcid", "")).strip():
+            extras.append(f"ORCID: {str(author['orcid']).strip()}")
+        if author.get("corresponding"):
+            extras.append("Corresponding author")
+        author_labels.append(f"{name} ({', '.join(extras)})" if extras else name)
+    if author_labels:
+        paragraphs.append(_journal_paragraph("; ".join(author_labels)))
+    if keywords:
+        paragraphs.append(_journal_paragraph("Keywords: " + ", ".join(str(k) for k in keywords)))
     for line in text.splitlines():
         stripped = line.strip()
         if not stripped:
             continue
-        if stripped.startswith("# "):
-            paragraphs.append(_journal_paragraph(stripped[2:], "Heading1"))
+        if stripped.startswith("### "):
+            paragraphs.append(_journal_paragraph(stripped[4:], "Heading2"))
         elif stripped.startswith("## "):
             paragraphs.append(_journal_paragraph(stripped[3:], "Heading2"))
+        elif stripped.startswith("# "):
+            paragraphs.append(_journal_paragraph(stripped[2:], "Heading1"))
         elif stripped.startswith("- "):
             paragraphs.append(_journal_paragraph("• " + stripped[2:]))
         else:
@@ -114,6 +136,18 @@ def export_journal_docx(
             f"threshold={quality.get('threshold', 'not available')}; passed={quality.get('passed', False)}"
         ))
         paragraphs.append(_journal_paragraph(quality.get("limitations", "")))
+    decl = declarations or {}
+    paragraphs.append(_journal_paragraph("Declarations", "Heading1"))
+    for label, key in (
+        ("Funding", "funding"),
+        ("Conflict of interest", "conflicts_of_interest"),
+        ("Ethics approval", "ethics_approval"),
+        ("Consent", "consent"),
+        ("Data availability", "data_availability"),
+        ("Code availability", "code_availability"),
+    ):
+        value = str(decl.get(key) or "").strip() or "Not applicable."
+        paragraphs.append(_journal_paragraph(f"• {label}: {value}"))
     document = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
@@ -142,7 +176,7 @@ def export_journal_docx(
 </Relationships>'''
     core = f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
-  <dc:title>{escape(title)}</dc:title><dc:creator>OmniResearch</dc:creator>
+  <dc:title>{escape(title)}</dc:title><dc:creator>{escape('; '.join(str(a.get('name', '')).strip() for a in (authors or []) if str(a.get('name', '')).strip()) or 'OmniResearch')}</dc:creator>
 </cp:coreProperties>'''
     app = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>OmniResearch</Application></Properties>'''

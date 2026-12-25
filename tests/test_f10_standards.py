@@ -407,3 +407,30 @@ def test_f115_filters_trivial_correlations_and_duplicate_main_figure(tmp_path: P
     )
     assert "\\label{fig:main}" not in tex
     assert "\\label{fig:figure_trend}" in tex
+
+
+def test_export_journal_docx_includes_authors_orcid_and_declarations(tmp_path: Path) -> None:
+    import zipfile
+    from omniresearch.export import export_journal_docx
+
+    out = tmp_path / "journal.docx"
+    export_journal_docx(
+        "# Introduction\n\n### Scope\n\nBody text.\n",
+        out,
+        title="DOCX Parity Test",
+        authors=[{"name": "Val Alpha", "affiliation": "Val Labs", "orcid": "0000-0000-0000-0001", "corresponding": True}],
+        keywords=["ontology", "MCP"],
+        declarations={"funding": "Val Labs"},
+    )
+    with zipfile.ZipFile(out) as zf:
+        xml = zf.read("word/document.xml").decode("utf-8")
+        core = zf.read("docProps/core.xml").decode("utf-8")
+    assert "Val Alpha" in xml
+    assert "Val Labs" in xml
+    assert "0000-0000-0000-0001" in xml
+    assert "Keywords: ontology, MCP" in xml
+    assert "Declarations" in xml
+    assert "Funding: Val Labs" in xml
+    assert "Conflict of interest: Not applicable." in xml
+    assert "### " not in xml
+    assert "<dc:creator>Val Alpha</dc:creator>" in core

@@ -5,7 +5,7 @@ This document continues the OmniResearch (`val-alpha/open-deep-research`) roadma
 ## F10.1: Author Metadata & Mandatory Declarations Block [Done]
 - Extend `ResearchSpec` (`src/omniresearch/spec.py`) with `authors` (name, affiliation, ORCID, corresponding author flag), `keywords`, and `declarations` (`funding`, `conflicts_of_interest`, `ethics_approval`, `consent`, `data_availability`, `code_availability`).
 - Render author, affiliation, and keyword metadata in `render_conference_tex()` and `render_journal_tex()`.
-- Always render a **`Declarations`** section in `journal` mode (LaTeX), defaulting blank entries to `Not applicable.`. (Note: DOCX parity remains planned.)
+- Always render a **`Declarations`** section in `journal` mode (LaTeX), defaulting blank entries to `Not applicable.`. (DOCX parity added in F11.6.)
 
 ## F10.2: Data-Grounded Prose & Related Work [Done]
 - Inject `analysis/metrics.json` summaries and `fig:*`/`tab:*` label lists into `LlmSectionWriter` context for `results` and `discussion`.

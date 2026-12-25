@@ -31,16 +31,5 @@
     "png": "figures/figure_bar.png",
     "script_path": "figures/reproduce_figures.py",
     "data_artifact": "data/dataset_snapshot.json"
-  },
-  {
-    "id": "figure_scatter",
-    "kind": "scatter",
-    "label": "fig:figure_scatter",
-    "caption": "Relationship between bytes and kb",
-    "path": "figures/figure_scatter.svg",
-    "pdf": "figures/figure_scatter.pdf",
-    "png": "figures/figure_scatter.png",
-    "script_path": "figures/reproduce_figures.py",
-    "data_artifact": "data/dataset_snapshot.json"
   }
 ]

@@ -724,6 +724,9 @@ class ResearchPipeline:
                         final_markdown,
                         target,
                         title=self.spec.topic,
+                        authors=[a.model_dump() for a in self.spec.authors],
+                        keywords=self.spec.keywords or None,
+                        declarations=self.spec.declarations.model_dump(),
                         quality=self.context.get("journal_quality"),
                         prisma=self.context.get("prisma_flow"),
                     )

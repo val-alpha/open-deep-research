@@ -174,12 +174,9 @@
       "max": 51.207
     }
   ],
-  "correlation_rows": [
-    {
-      "pair": "bytes vs kb",
-      "n": 49,
-      "pearson_r": 1.0
-    }
+  "correlation_rows": [],
+  "skipped_trivial_correlations": [
+    "bytes__kb"
   ],
   "group_rows": [
     {
