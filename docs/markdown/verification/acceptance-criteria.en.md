@@ -374,6 +374,21 @@ F5.20 adds two optional live tests for the remote catalog, skipped by default un
 
 F5.21 adds `--catalog-url` to `omni-doctor` as an alternative catalog source to `--snapshot`, fetched through `RemotePluginCatalog` with all F5.6a safeguards active. The comparison logic is extracted into `check_installed_entries`; `check_installed` remains compatible. Four new tests cover a stubbed remote fetch, non-HTTPS rejection, mutually exclusive source validation, and mismatch reporting. Live catalog verification remains `not verified` because no live endpoint is available.
 
+## F4a verification update
+
+| Check | Command or evidence | Result |
+|---|---|---|
+| Web backend tests | `python -m pytest tests/test_web_server.py tests/test_entry_points.py -q` | 10 passed, exit=0 |
+| End-to-end proxy | Backend `127.0.0.1:8765` plus Vite dev `127.0.0.1:5173`; POST `/api/chat` through proxy | Deterministic backend reply received |
+| End-to-end SSE | `GET /api/chat/stream?message=halo` through proxy | Three events: start, message, done |
+| Fallback | Backend stopped, POST through proxy | HTTP 500; frontend takes the `catch` branch (fallback message) |
+| Frontend build | `npm run build` in `web/` | Passed, TypeScript check clean (28.92 kB JS) |
+| Full suite | `python -m pytest -q` | 331 collected, exit=0 |
+| Compile | `python -m compileall -q src tests` | Success |
+| Character audit | Byte scan on src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F4a adds the offline Web UI backend foundation (health, demo runs, deterministic chat, SSE) plus frontend connection through the Vite proxy with fallback. The run list and Figure/Graph panels still use demo data. Live LLM and live run remain `not verified` (not implemented yet).
+
 ## Document and PDF audit
 
 The previous checkpoint scanned 47 text files and six PDFs. In this session, the repeated audit scanned 69 text files and six PDFs, including PDF metadata. The document structure uses `docs/markdown/` and `docs/pdf/`, with mapping in `docs/markdown/FILE-MAP.en.md`. At the previous checkpoint, both combined plans had 17 numbered sections, 18 FR identifiers, and 16 stages from S0 through S15.

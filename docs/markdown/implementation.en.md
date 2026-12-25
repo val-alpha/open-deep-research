@@ -217,6 +217,13 @@ The stage order is defined in `src/omniresearch/pipeline.py`:
 - Remote fetching goes through `RemotePluginCatalog`, so every F5.6a safeguard stays active: mandatory HTTPS, host allowlist, DNS validation, redirect rejection, and schema validation. A non-HTTPS URL is rejected with exit code 2.
 - Four new tests in `tests/test_install_doctor.py`: doctor healthy against a stubbed remote catalog, rejection of a non-HTTPS URL, rejection of a missing or duplicate source, and mismatch reporting (exit 1) when a plugin URL changed in the remote catalog.
 
+## F4a Web UI backend foundation (M4)
+
+- New stdlib-only module `omniresearch/web_server.py` provides an HTTP server bound by default to `127.0.0.1`. Endpoints: `GET /api/health`, `GET /api/runs` (demo data), `POST /api/chat` (JSON `{"message": ...}` with a deterministic offline reply), and `GET /api/chat/stream?message=...` (SSE with `start`, `message`, `done` events).
+- The server performs no network egress and never calls an LLM. Chat replies are deterministic (`chat_reply`) so tests stay offline. The `omni-web` entry point adds `--host` (loopback 127.x.x.x only) and `--port`.
+- The frontend `web/src/App.tsx` connects ChatPanel to `POST /api/chat` through the Vite proxy (`web/vite.config.ts`, `OMNI_WEB_PORT` default 8765). When the backend is unreachable, chat shows a fallback message. The run list and Figure/Graph panels still use demo data.
+- Eight tests in `tests/test_web_server.py` start a real HTTP server on an ephemeral loopback port and cover health, runs, deterministic chat, rejection of invalid payloads (broken JSON, empty or non-string message, extra keys, empty body), well-formed SSE, and 404. End-to-end verification ran a real backend plus Vite dev: chat POST through the proxy was answered by the backend, SSE produced three events, and after the backend was stopped the proxy returned 500 so the frontend takes the fallback branch. The frontend build passed with TypeScript checking. No live LLM or live run yet.
+
 ## Paper mode F2
 
 - Paper mode requires S7 and S8. `result_fitness` rejects paper runs without data, sources, a figure, or a table.

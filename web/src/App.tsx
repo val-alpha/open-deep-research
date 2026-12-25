@@ -63,7 +63,7 @@ function Sidebar({ open, firstLinkRef, onNavigate, onToggle, toggleRef }: { open
           </a>
         ))}
       </nav>
-      <p className="sidebar-note">Prototype Preact M4. Koneksi backend menyusul.</p>
+      <p className="sidebar-note">Preact M4 dengan backend F4a. Balasan chat deterministik, tanpa LLM live.</p>
     </aside>
   );
 }
@@ -125,6 +125,7 @@ function ChatPanel() {
     { id: 2, author: 'agent', text: 'Retrieval dan verifikasi selesai. Satu sumber memenuhi gate quality.' },
   ]);
   const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(3);
@@ -136,14 +137,33 @@ function ChatPanel() {
     list.scrollTo({ top: list.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
   }, [messages]);
 
-  const submitMessage = (event: Event) => {
+  const submitMessage = async (event: Event) => {
     event.preventDefault();
     const text = draft.trim();
-    if (!text) return;
+    if (!text || busy) return;
     const userMessage: Message = { id: nextId.current++, author: 'user', text };
-    const agentMessage: Message = { id: nextId.current++, author: 'agent', text: 'Prototype: pesan siap diteruskan ke backend F4. Belum ada panggilan LLM live.' };
-    setMessages((current) => [...current, userMessage, agentMessage]);
+    setMessages((current) => [...current, userMessage]);
     setDraft('');
+    setBusy(true);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
+      if (!response.ok) throw new Error(`backend status ${response.status}`);
+      const data = (await response.json()) as { reply?: string };
+      const reply = typeof data.reply === 'string' && data.reply ? data.reply : 'Backend membalas dengan jawaban kosong.';
+      setMessages((current) => [...current, { id: nextId.current++, author: 'agent', text: reply }]);
+    } catch {
+      setMessages((current) => [...current, {
+        id: nextId.current++,
+        author: 'agent',
+        text: 'Prototype: backend F4a tidak terjangkau. Jalankan omni-web untuk menghubungkan chat.',
+      }]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -172,7 +192,7 @@ function ChatPanel() {
         <textarea id="chat-input" rows={2} value={draft} placeholder="Tulis permintaan riset Anda" onInput={(event) => setDraft(event.currentTarget.value)} onKeyDown={onKeyDown} />
         <div className="composer-footer">
           <p className="form-hint">Enter untuk kirim, Shift+Enter untuk baris baru.</p>
-          <button className="primary-action" type="submit">Kirim <Icon name="send" /></button>
+          <button className="primary-action" type="submit" disabled={busy}>{busy ? 'Mengirim...' : 'Kirim'} <Icon name="send" /></button>
         </div>
       </form>
     </>
@@ -317,7 +337,7 @@ export default function App() {
               <p className="prototype-note">Klik tab Figure atau Graph untuk melihat variasi detail.</p>
             </aside>
           </div>
-          <p className="prototype-note">Prototype statis Preact. Tidak terhubung ke API, LLM, atau run live.</p>
+          <p className="prototype-note">Chat terhubung ke backend F4a (offline, deterministik). Daftar run masih data demo. Belum ada LLM live atau run live.</p>
         </main>
       </div>
     </>

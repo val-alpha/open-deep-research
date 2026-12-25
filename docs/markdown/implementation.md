@@ -210,6 +210,8 @@ Urutan tahap didefinisikan di `src/omniresearch/pipeline.py`:
 - Frontend `web/src/App.tsx` menghubungkan ChatPanel ke `POST /api/chat` melalui Vite proxy (`web/vite.config.ts`, target `OMNI_WEB_PORT` default 8765). Bila backend tidak terjangkau, chat menampilkan pesan fallback. Daftar run dan panel Figure/Graph masih data demo.
 - Delapan tes di `tests/test_web_server.py` menjalankan server HTTP nyata pada loopback port ephemeral dan menguji health, runs, chat deterministik, penolakan payload tidak valid (JSON rusak, pesan kosong atau bukan string, key tambahan, body kosong), SSE well-formed, dan 404. Verifikasi end-to-end dilakukan dengan server backend + Vite dev: chat POST lewat proxy terjawab backend, SSE menghasilkan tiga event, dan setelah backend dihentikan proxy mengembalikan 500 sehingga frontend masuk branch fallback. Build frontend lulus dengan TypeScript check. Belum ada LLM live atau run live.
 
+## Paper mode F2
+
 - Paper mewajibkan S7 dan S8. `result_fitness` menolak paper tanpa data, sources, figure, atau table.
 - Paper S8 menulis `data/values.json`, figure SVG/PDF/PNG, `figures/reproduce_figure.py`, `figures/figure.json`, serta tabel Markdown, booktabs, CSV, dan JSON. Report mode dapat memakai fallback SVG stdlib bila dependensi `figures` tidak tersedia.
 - Script reproduksi figure mandiri, memakai nilai yang benar-benar diberikan ke `make_figure`, dan tidak bergantung pada layout run atau impor `omniresearch`.

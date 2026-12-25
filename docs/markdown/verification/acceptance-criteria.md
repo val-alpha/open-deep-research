@@ -374,6 +374,21 @@ F5.20 menambahkan dua tes live opsional untuk katalog remote, dilewati secara de
 
 F5.21 menambahkan `--catalog-url` pada `omni-doctor` sebagai sumber katalog alternatif selain `--snapshot`, melalui `RemotePluginCatalog` dengan pengaman F5.6a aktif. Logika perbandingan diekstrak ke `check_installed_entries`; `check_installed` tetap kompatibel. Empat tes baru mencakup fetch remote yang di-stub, penolakan non-HTTPS, validasi sumber mutually exclusive, dan pelaporan mismatch. Verifikasi live katalog tetap `not verified` karena endpoint live belum tersedia.
 
+## Pembaruan verifikasi F4a
+
+| Pemeriksaan | Perintah atau bukti | Hasil |
+|---|---|---|
+| Tes backend web | `python -m pytest tests/test_web_server.py tests/test_entry_points.py -q` | 10 passed, exit=0 |
+| End-to-end proxy | Backend `127.0.0.1:8765` + Vite dev `127.0.0.1:5173`; POST `/api/chat` lewat proxy | Balasan backend deterministik diterima |
+| End-to-end SSE | `GET /api/chat/stream?message=halo` lewat proxy | Tiga event: start, message, done |
+| Fallback | Backend dihentikan, POST lewat proxy | HTTP 500; frontend masuk branch `catch` (pesan fallback) |
+| Build frontend | `npm run build` di `web/` | Lulus, TypeScript check bersih (28.92 kB JS) |
+| Suite penuh | `python -m pytest -q` | 331 collected, exit=0 |
+| Compile | `python -m compileall -q src tests` | Berhasil |
+| Audit karakter | Pemindaian byte pada src, tests, docs, web | 0 U+2014, 0 U+FFFD |
+
+F4a menambahkan fondasi backend Web UI offline (health, runs demo, chat deterministik, SSE) serta koneksi frontend melalui Vite proxy dengan fallback. Daftar run dan panel Figure/Graph masih data demo. LLM live dan run live tetap `not verified` (belum diimplementasikan).
+
 ## Audit dokumen dan PDF
 
 Checkpoint sebelumnya memindai 47 file teks dan enam PDF. Pada sesi ini, audit ulang memindai 69 file teks dan enam PDF, termasuk metadata PDF. Struktur dokumen menggunakan `docs/markdown/` dan `docs/pdf/`, dengan pemetaan di `docs/markdown/FILE-MAP.md`. Pada checkpoint sebelumnya, kedua plan gabungan memiliki 17 bagian bernomor, 18 identifier FR, dan 16 tahap S0 sampai S15.

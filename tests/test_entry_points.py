@@ -12,6 +12,7 @@ EXPECTED_SCRIPTS = {
     "omni-uninstall": "omniresearch.install_cli:uninstall_main",
     "omni-doctor": "omniresearch.install_cli:doctor_main",
     "omni-registry": "omniresearch.install_cli:registry_main",
+    "omni-web": "omniresearch.web_server:main",
 }
 
 
