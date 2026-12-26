@@ -129,3 +129,83 @@ def test_launch_run_live_sanitizes_writer_error_on_fallback(tmp_path: Path) -> N
     assert "topsecret-token-999" not in saved
     assert "[REDACTED]" in saved
     assert json.loads(saved)["details"]["intro"]["mode"] == "fallback"
+
+
+def test_mcp_schema_and_call_accept_f10_f12_params(tmp_path: Path) -> None:
+    from omniresearch.mcp_server.server import McpServer, TOOL_INPUT_SCHEMAS
+
+    for tool_name in ("run_research", "generate_paper", "generate_journal"):
+        props = TOOL_INPUT_SCHEMAS[tool_name]["properties"]
+        for key in ("venue", "use_native_class", "reporting_guideline", "authors", "keywords", "declarations", "min_papers", "fulltext_records", "live", "max_sources", "writer_model", "writer_endpoint"):
+            assert key in props, f"{key} missing from {tool_name} schema"
+
+    srv = McpServer()
+    resp = srv.handle({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "generate_journal",
+            "arguments": {
+                "topic": "MCP F12 Journal",
+                "run_id": "mcp-f12-journal",
+                "runs_dir": str(tmp_path),
+                "venue": "springer",
+                "reporting_guideline": "strobe",
+                "authors": [{"name": "Val Alpha", "affiliation": "Val Labs", "corresponding": True}],
+                "keywords": ["ontology", "MCP"],
+                "declarations": {"funding": "Val Labs"},
+                "formats": ["md", "tex"],
+                "live": False,
+            },
+        },
+    })
+    assert resp is not None
+    assert resp["result"]["isError"] is False
+    payload = json.loads(resp["result"]["content"][0]["text"])
+    assert payload["status"] == "done"
+    assert payload["venue"] == "springer"
+    assert payload["reporting_guideline"] == "strobe"
+    assert payload["missing_labels"] == []
+
+
+def test_web_api_forwards_f10_f12_params_and_returns_status(tmp_path: Path) -> None:
+    import threading
+    import urllib.request
+    from omniresearch.web_server import create_server
+
+    server = create_server("127.0.0.1", 0, runs_dir=str(tmp_path))
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        body = json.dumps({
+            "mode": "paper",
+            "topic": "Web F12 Paper",
+            "run_id": "web-f12-paper",
+            "venue": "ieee",
+            "authors": [{"name": "Val Alpha", "affiliation": "Val Labs"}],
+            "keywords": ["MCP"],
+            "declarations": {"funding": "Val Labs"},
+            "formats": ["md", "tex"],
+            "live": False,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/runs",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as r:
+            assert r.status == 201
+            created = json.loads(r.read().decode("utf-8"))
+        assert created["venue"] == "ieee"
+        assert created["missing_labels"] == []
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/runs/web-f12-paper/status", timeout=15) as r:
+            assert r.status == 200
+            status = json.loads(r.read().decode("utf-8"))
+        assert status["status"] == "done"
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -111,6 +111,12 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                     except (FileNotFoundError, ValueError):
                         self._send_json(404, {"error": "run not found"})
                         return
+                    ws_path = Path(self.runs_dir) / run_id / "audit" / "writer_status.json"
+                    if ws_path.is_file():
+                        try:
+                            status_payload["writer_status"] = json.loads(ws_path.read_text(encoding="utf-8"))
+                        except (OSError, json.JSONDecodeError):
+                            pass
                     self._send_json(200, status_payload)
                     return
                 if parts[1] == "graph":
@@ -212,6 +218,18 @@ class WebRequestHandler(BaseHTTPRequestHandler):
             "dataset_filename",
             "formats",
             "academic_sections",
+            "venue",
+            "use_native_class",
+            "reporting_guideline",
+            "authors",
+            "keywords",
+            "declarations",
+            "min_papers",
+            "fulltext_records",
+            "live",
+            "max_sources",
+            "writer_model",
+            "writer_endpoint",
         }
         unknown = set(payload) - allowed_keys
         if unknown:
@@ -235,6 +253,18 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                 dataset_filename=payload.get("dataset_filename", "upload.csv"),
                 formats=payload.get("formats"),
                 academic_sections=bool(payload.get("academic_sections", True)),
+                venue=payload.get("venue", "none"),
+                use_native_class=bool(payload.get("use_native_class", False)),
+                reporting_guideline=payload.get("reporting_guideline", "auto"),
+                authors=payload.get("authors"),
+                keywords=payload.get("keywords"),
+                declarations=payload.get("declarations"),
+                min_papers=int(payload.get("min_papers", 1)),
+                fulltext_records=payload.get("fulltext_records"),
+                live=bool(payload.get("live", False)),
+                max_sources=int(payload.get("max_sources", 5)),
+                writer_model=payload.get("writer_model"),
+                writer_endpoint=payload.get("writer_endpoint"),
             )
         except ValueError as exc:
             self._send_json(400, {"error": str(exc)})

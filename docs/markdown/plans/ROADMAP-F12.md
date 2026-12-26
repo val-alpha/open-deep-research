@@ -15,13 +15,13 @@ Dokumen ini merencanakan tahap **F12** agar alur kerja live berstandar publikasi
   - Tambahkan mode eksplisit `live: bool = False` (plus opsi `writer_model` dan `writer_endpoint`) yang memakai adapter live Crossref/OpenAlex/arXiv, `LlmSectionWriter` + `GroundedSectionWriter`, dan `compile_tex_document(..., engine="tectonic")` bila tersedia.
   - Pertahankan pencatatan non-rahasia di `audit/writer_status.json` dan *deterministic fallback* ketika provider mengembalikan error/timeout.
   - Tambahkan pemeriksaan otomatis `MISSING_LABELS` (`\ref{...}` vs `\label{...}`) sebelum menyatakan ekspor PDF sukses.
-- [ ] **F12.3 Pembaruan skema tool MCP (`src/omniresearch/mcp_server/server.py`):**
+- [x] **F12.3 Pembaruan skema tool MCP (`src/omniresearch/mcp_server/server.py`):**
   - Perluas `TOOL_INPUT_SCHEMAS` untuk `run_research`, `generate_paper`, dan `generate_journal` agar mendukung parameter F10/F11 dan mode `live`.
   - Tambahkan tes kontrak JSON-RPC MCP (offline + mock live) yang memastikan tidak ada secret bocor dan seluruh parameter tervalidasi.
-- [ ] **F12.4 Pembaruan API & UI Web (`omni-web`):**
+- [x] **F12.4 Pembaruan API & UI Web (`omni-web`):**
   - Teruskan parameter F10/F11 dan toggle mode `live` dari `POST /api/runs` ke `workflows.py`.
   - Tampilkan status per-section (`audit/writer_status.json`), skor kualitas jurnal, diagram PRISMA, dan tautan unduh `export/supplementary/` pada halaman status run.
-- [ ] **F12.5 Panduan pengguna *end-to-end* bilingual:**
+- [x] **F12.5 Panduan pengguna *end-to-end* bilingual:**
   - Buat `docs/markdown/USER-GUIDE-F10-F12.md` dan `docs/markdown/USER-GUIDE-F10-F12.en.md` yang merangkum alur kerja lengkap: instalasi, konfigurasi API key/gateway LLM, contoh pemakaian CLI/MCP/Web, `authors`/`keywords`/`declarations`, preset `venue` dan `use_native_class`, `reporting_guideline`, `fulltext_eligibility`, serta struktur `export/supplementary/`.
 - [ ] **F12.6 Verifikasi & Acceptance:**
   - Uji satu run live MCP `generate_paper` dan `generate_journal` serta satu run via Web `POST /api/runs` (menunggu environment/gateway aktif).

@@ -15,13 +15,13 @@ This document plans phase **F12** to bring the full live F10/F11 publication wor
   - Add an explicit `live: bool = False` flag (plus optional `writer_model` and `writer_endpoint`) wiring live Crossref/OpenAlex/arXiv adapters, `LlmSectionWriter` + `GroundedSectionWriter`, and `compile_tex_document(..., engine="tectonic")` when available.
   - Preserve sanitized non-secret logging in `audit/writer_status.json` and deterministic fallback on provider errors or timeouts.
   - Check `MISSING_LABELS` (`\ref{...}` vs `\label{...}`) automatically before reporting PDF export success.
-- [ ] **F12.3 MCP tool schema updates (`src/omniresearch/mcp_server/server.py`):**
+- [x] **F12.3 MCP tool schema updates (`src/omniresearch/mcp_server/server.py`):**
   - Extend `TOOL_INPUT_SCHEMAS` for `run_research`, `generate_paper`, and `generate_journal` with F10/F11 parameters and `live` mode.
   - Add MCP JSON-RPC contract tests (offline and mocked live) verifying parameter validation and secret redaction.
-- [ ] **F12.4 Web API and UI updates (`omni-web`):**
+- [x] **F12.4 Web API and UI updates (`omni-web`):**
   - Pass F10/F11 parameters and the `live` toggle from `POST /api/runs` through to `workflows.py`.
   - Surface per-section writer status (`audit/writer_status.json`), journal quality score, PRISMA diagram, and `export/supplementary/` download links on the run status page.
-- [ ] **F12.5 Unified bilingual end-to-end user guide:**
+- [x] **F12.5 Unified bilingual end-to-end user guide:**
   - Create `docs/markdown/USER-GUIDE-F10-F12.md` and `docs/markdown/USER-GUIDE-F10-F12.en.md` covering setup, API key/gateway configuration, CLI/MCP/Web usage examples, `authors`/`keywords`/`declarations`, `venue` and `use_native_class`, `reporting_guideline`, `fulltext_eligibility`, and `export/supplementary/`.
 - [ ] **F12.6 Verification and acceptance:**
   - Run one live MCP `generate_paper` and `generate_journal` call plus one Web `POST /api/runs` call (requires active environment/gateway).
