@@ -234,7 +234,7 @@ def _render_inline_tex(
 
 def _format_header(header: str) -> str:
     cleaned = str(header).replace("_", " ").strip()
-    acronyms = {"kb": "KB", "mb": "MB", "gb": "GB", "iqr": "IQR", "std": "STD", "ci95": "95% CI", "n": "n"}
+    acronyms = {"kb": "KB", "mb": "MB", "gb": "GB", "iqr": "IQR", "std": "SD", "ci95": "95% CI", "n": "n"}
     words = []
     for i, part in enumerate(cleaned.split()):
         low = part.lower()
@@ -263,6 +263,15 @@ def _format_cell(value: Any, *, header: str = "") -> str:
     raw = str(value).strip()
     if raw == "no_ext":
         return "(no ext)"
+    if header.strip().lower() == "column":
+        if raw.lower() == "kb":
+            return "KB"
+        if raw.lower() == "mb":
+            return "MB"
+        if raw.lower() == "gb":
+            return "GB"
+        if raw.lower() == "bytes":
+            return "Bytes"
     if re.fullmatch(r"-?\d+\.0+", raw):
         iv = int(float(raw))
         return str(iv) if is_year or abs(iv) < 1000 else f"{iv:,}"
@@ -582,8 +591,23 @@ def _append_declarations(parts: list[str], declarations: dict[str, Any] | None) 
         "\\section{Declarations}",
         "\\begin{itemize}",
     ])
+    def _render_decl_value(val: str) -> str:
+        url_re = re.compile(r"https?://[^\s,;]+")
+        out_parts: list[str] = []
+        pos = 0
+        for m in url_re.finditer(val):
+            if m.start() > pos:
+                out_parts.append(latex_escape(val[pos:m.start()]))
+            url = m.group(0).rstrip(".")
+            trail = m.group(0)[len(url):]
+            out_parts.append(f"\\url{{{url}}}{latex_escape(trail)}")
+            pos = m.end()
+        if pos < len(val):
+            out_parts.append(latex_escape(val[pos:]))
+        return "".join(out_parts)
+
     for label, value in items:
-        parts.append(f"\\item \\textbf{{{latex_escape(label)}:}} {latex_escape(value)}")
+        parts.append(f"\\item \\textbf{{{latex_escape(label)}:}} {_render_decl_value(value)}")
     parts.extend(["\\end{itemize}", "\\end{samepage}"])
     ack = str(data.get("acknowledgements") or "").strip()
     if ack:
