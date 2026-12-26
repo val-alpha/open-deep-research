@@ -96,3 +96,13 @@ PYTHONPATH=src python -m omniresearch.web_server --runs-dir output --port 8765
   - `export/paper.pdf`, `export/paper.tex`, `export/paper.docx`, `export/slides.pptx`, `export/references.bib`.
   - `export/supplementary/`: `dataset_snapshot.json`, `metrics.json`, figure reproduction scripts, CSV tables, and `README_REPRODUCE.md`.
   - `audit/writer_status.json`, `audit/gates.json`, `audit/cost_log.json`, and `run_manifest.json` (SHA-256).
+## 8. F13 Publication Standards and Writing Skill Injection
+
+Starting in F13, paper and journal pipelines enforce the following publication and writing checks automatically:
+
+- **Abstract and `Keywords` order:** `render_journal_tex()` renders the actual `sections/abstract.md` content inside `\begin{abstract}`, `render_conference_tex()` uses `\begin{abstract}` with `Keywords` placed after it, and `sanitize_abstract_text()` removes `\cite{...}` markers and caps abstracts at 250 words.
+- **Metadata and PDF packages:** author ORCIDs render as clickable `\href{https://orcid.org/...}{...}` links; both renderers include `\usepackage[hidelinks]{hyperref}` (and `\usepackage{natbib}` in journal mode).
+- **Supporting sections and length budget:** `default_academic_sections()` sets `abstract` and `conclusion` targets to 220 words and supports optional `include_threats_to_validity=True`. `DeclarationsSpec` supports optional `author_contributions` (CRediT) and `acknowledgements`, and both renderers accept optional `appendix` (`\appendix`).
+- **Bibliography and PRISMA:** `sources_to_bib()` emits `journal`/`booktitle`/`volume`/`number`/`pages`/`publisher` and chooses `@article`/`@inproceedings` entry types. `rank_sources_peer_reviewed_first()` prioritizes DOI-backed peer-reviewed sources over preprints (`RECOMMENDED_MIN_PAPERS`: `report: 5`, `paper: 20`, `journal: 30`). PRISMA checklists stay separated from STROBE/CONSORT based on `reporting_guideline`, and journal TeX displays actual `duplicates_removed`, `records_excluded`, and `fulltext_eligibility` counts.
+- **Inferential statistics and native classes:** `analyze_dataset()` automatically computes `welch_t_test()` (Welch's t-test, 95% CI, Cohen's d, and p-value via `scipy_t` or `normal_approx`) when `primary_group_col` has 2 groups. `use_native_class=True` forwards end-to-end to `IEEEtran`, `acmart`, `sn-jnl`, and `elsarticle` (requires the corresponding `.cls` files in the local TeX installation).
+- **Automatic writing skill injection:** `LlmSectionWriter.system_prompt()` enables `use_writing_skill=True` by default and loads style rules from `.agents/skills/omni-natural-writing/SKILL.md` (`language="id"`) or `.agents/skills/omni-natural-writing-en/SKILL.md` (`language="en"`).
