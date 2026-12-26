@@ -585,10 +585,11 @@ def render_conference_tex(
     declarations: dict[str, Any] | None = None,
     abstract: str = "",
     appendix: str = "",
+    use_native_class: bool = False,
 ) -> str:
     """Render the pipeline manuscript using the selected conference venue preset."""
 
-    preset = resolve_conference_venue(venue)
+    preset = resolve_conference_venue(venue, use_native_class=use_native_class)
     twocolumn = "twocolumn" in preset["documentclass"]
     raw_abs = (abstract or "").strip() or extract_abstract_from_markdown(markdown)
     clean_abs = sanitize_abstract_text(raw_abs, max_words=250) if raw_abs else ""
@@ -660,10 +661,11 @@ def render_journal_tex(
     authors: list[dict[str, Any]] | None = None,
     declarations: dict[str, Any] | None = None,
     appendix: str = "",
+    use_native_class: bool = False,
 ) -> str:
     """Render a journal manuscript using the selected journal venue preset."""
 
-    preset = resolve_journal_venue(venue)
+    preset = resolve_journal_venue(venue, use_native_class=use_native_class)
     twocolumn = "twocolumn" in preset["documentclass"]
     extracted_abs = extract_abstract_from_markdown(markdown)
     provided_abs = (abstract or "").strip()

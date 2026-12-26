@@ -30,9 +30,9 @@ This document plans phase **F13** based on a direct audit of the generated artif
   - Wire open-access full-text extraction (arXiv/Unpaywall) to populate `fulltext_records` automatically with auditable exclusion reasons.
   - Emit `strobe_checklist.*` and `consort_checklist.*` only when explicitly selected by `reporting_guideline` (avoid attaching STROBE to pure PRISMA reviews).
   - Report deduplication and title/abstract/full-text exclusion counts transparently in the PRISMA flow diagram and summary.
-- [ ] **F13.5 Native publisher class validation and inferential statistics module:**
+- [x] **F13.5 Native publisher class validation and inferential statistics module:**
   - Validate end-to-end PDF compilation with `use_native_class=True` (`IEEEtran`, `acmart`, `sn-jnl`, `elsarticle`), with safe fallback and status notes in `audit/run_summary.json` when a class is unavailable in the TeX environment.
   - Add optional inferential statistical tables/analysis (hypothesis test, p-value, confidence interval, effect size) when datasets include grouping columns or baseline comparisons.
-- [ ] **F13.6 Verification, re-audit, and regression tests:**
+- [x] **F13.6 Verification, re-audit, and regression tests:**
   - Add unit tests covering F13.1-F13.4 guards (citation-free abstract, Keywords order, ORCID, `hyperref`, Conclusion length budget, BibTeX metadata, PRISMA vs STROBE checklist separation).
   - Re-run the automated audit on fresh live `paper` and `journal` outputs and confirm `MISSING_LABELS: []`, all gates passing, and every checklist item verified.

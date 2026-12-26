@@ -175,3 +175,46 @@ def test_rank_sources_peer_reviewed_first_and_prisma_counts() -> None:
     assert "Duplicates removed: 3" in tex
     assert "Records excluded: 5" in tex
     assert "Fulltext eligibility assessment: performed (retrieved: 12, excluded: 2)" in tex
+
+
+def test_use_native_class_wired_into_conference_and_journal_renderers() -> None:
+    md = "# Abstract\n\nClean summary.\n\n# Introduction\n\nBody.\n"
+    ieee_tex = render_conference_tex(md, title="IEEE Native", venue="ieee", use_native_class=True)
+    assert "IEEEtran" in ieee_tex
+
+    acm_tex = render_conference_tex(md, title="ACM Native", venue="acm", use_native_class=True)
+    assert "acmart" in acm_tex
+
+    springer_tex = render_journal_tex(md, title="Springer Native", venue="springer", use_native_class=True)
+    assert "sn-jnl" in springer_tex
+
+    els_tex = render_journal_tex(md, title="Elsevier Native", venue="elsarticle", use_native_class=True)
+    assert "elsarticle" in els_tex
+
+
+def test_welch_t_test_and_analyze_dataset_inferential_stats() -> None:
+    from omniresearch.analysis import analyze_dataset, welch_t_test
+
+    wt = welch_t_test([10.0, 11.0, 12.0, 11.5], [5.0, 5.5, 6.0, 4.8])
+    assert wt is not None
+    assert wt["mean_diff"] > 5.0
+    assert wt["cohens_d"] > 2.0
+    assert wt["p_value"] < 0.01
+    assert wt["ci95_low"] < wt["mean_diff"] < wt["ci95_high"]
+
+    ds = {
+        "rows": [
+            {"group": "baseline", "score": 5.0},
+            {"group": "baseline", "score": 5.5},
+            {"group": "baseline", "score": 6.0},
+            {"group": "proposed", "score": 10.0},
+            {"group": "proposed", "score": 10.5},
+            {"group": "proposed", "score": 11.0},
+        ],
+        "columns": {"group": "categorical", "score": "numeric"},
+        "primary_numeric_column": "score",
+    }
+    res = analyze_dataset(ds)
+    assert len(res["inferential_tests"]) == 1
+    assert res["inferential_tests"][0]["metric_column"] == "score"
+    assert res["inferential_tests"][0]["p_value"] < 0.01

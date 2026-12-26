@@ -30,9 +30,9 @@ Dokumen ini merencanakan tahap **F13** berdasarkan audit nyata terhadap artefak 
   - Integrasikan ekstraksi teks open-access (arXiv/Unpaywall) untuk mengisi `fulltext_records` secara otomatis beserta alasan eksklusi yang teraudit.
   - Perbaiki generator checklist agar `strobe_checklist.*` dan `consort_checklist.*` hanya dibuat saat `reporting_guideline` secara eksplisit memilihnya (tidak ikut muncul pada review literatur PRISMA murni).
   - Laporkan statistik deduplikasi dan eksklusi judul/abstrak/full-text secara transparan pada diagram dan ringkasan PRISMA.
-- [ ] **F13.5 Validasi native publisher class dan modul evaluasi empiris:**
+- [x] **F13.5 Validasi native publisher class dan modul evaluasi empiris:**
   - Uji kompilasi PDF end-to-end dengan `use_native_class=True` (`IEEEtran`, `acmart`, `sn-jnl`, `elsarticle`) dengan fallback aman dan catatan di `audit/run_summary.json` bila class tidak terpasang di lingkungan TeX.
   - Tambahkan opsi tabel/analisis statistik inferensial dasar (uji hipotesis, *p-value*, interval kepercayaan, *effect size*) ketika dataset memiliki kolom grup atau perbandingan baseline.
-- [ ] **F13.6 Verifikasi, audit ulang, dan regresi:**
+- [x] **F13.6 Verifikasi, audit ulang, dan regresi:**
   - Tambahkan unit test untuk seluruh guard F13.1-F13.4 (abstrak tanpa sitasi, urutan Keywords, ORCID, `hyperref`, proporsi Conclusion, metadata BibTeX, pemisahan checklist PRISMA vs STROBE).
   - Jalankan ulang audit otomatis pada hasil baru `paper` dan `journal` (mode live) dan pastikan `MISSING_LABELS: []`, semua gate lulus, dan checklist di atas terverifikasi.

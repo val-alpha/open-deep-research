@@ -76,6 +76,63 @@ def is_trivial_correlation_pair(col_a: str, col_b: str, pearson_r: float | None)
     return any(a in group and b in group for group in _UNIT_GROUPS)
 
 
+def welch_t_test(group_a: list[float], group_b: list[float]) -> dict[str, Any] | None:
+    """Compute Welch two-sample t-test, 95% CI, and Cohen's d (F13.5)."""
+    n_a, n_b = len(group_a), len(group_b)
+    if n_a < 2 or n_b < 2:
+        return None
+    mean_a = statistics.mean(group_a)
+    mean_b = statistics.mean(group_b)
+    var_a = statistics.variance(group_a)
+    var_b = statistics.variance(group_b)
+    mean_diff = mean_a - mean_b
+    se_sq = (var_a / n_a) + (var_b / n_b)
+    if se_sq <= 0.0:
+        return {
+            "n_a": n_a,
+            "n_b": n_b,
+            "mean_a": round(mean_a, 6),
+            "mean_b": round(mean_b, 6),
+            "mean_diff": round(mean_diff, 6),
+            "ci95_low": round(mean_diff, 6),
+            "ci95_high": round(mean_diff, 6),
+            "t_stat": 0.0,
+            "df": float(n_a + n_b - 2),
+            "p_value": 1.0,
+            "cohens_d": 0.0,
+            "p_method": "degenerate_zero_variance",
+        }
+    se = math.sqrt(se_sq)
+    t_stat = mean_diff / se
+    denom = ((var_a / n_a) ** 2) / (n_a - 1) + ((var_b / n_b) ** 2) / (n_b - 1)
+    df = (se_sq ** 2) / denom if denom > 0.0 else float(n_a + n_b - 2)
+    pooled_var = (((n_a - 1) * var_a) + ((n_b - 1) * var_b)) / (n_a + n_b - 2)
+    cohens_d = mean_diff / math.sqrt(pooled_var) if pooled_var > 0.0 else 0.0
+    p_method = "normal_approx"
+    t_crit = 1.96
+    try:
+        from scipy import stats as scipy_stats  # type: ignore[import-not-found]
+        p_val = float(2.0 * scipy_stats.t.sf(abs(t_stat), df))
+        t_crit = float(scipy_stats.t.ppf(0.975, df))
+        p_method = "scipy_t"
+    except Exception:
+        p_val = math.erfc(abs(t_stat) / math.sqrt(2.0))
+    return {
+        "n_a": n_a,
+        "n_b": n_b,
+        "mean_a": round(mean_a, 6),
+        "mean_b": round(mean_b, 6),
+        "mean_diff": round(mean_diff, 6),
+        "ci95_low": round(mean_diff - t_crit * se, 6),
+        "ci95_high": round(mean_diff + t_crit * se, 6),
+        "t_stat": round(t_stat, 6),
+        "df": round(df, 4),
+        "p_value": round(p_val, 6),
+        "cohens_d": round(cohens_d, 6),
+        "p_method": p_method,
+    }
+
+
 def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
     """Compute descriptive stats, correlations, and group summaries for a loaded dataset."""
     rows: list[dict[str, Any]] = dataset.get("rows", [])
@@ -158,6 +215,36 @@ def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
                 group_rows.append(row_entry)
         group_summaries[cat_col] = col_summary
 
+    inferential_tests: list[dict[str, Any]] = []
+    inferential_rows: list[dict[str, Any]] = []
+    if primary_group_col and primary_col:
+        grouped_vals: dict[str, list[float]] = {}
+        for row in rows:
+            g = row.get(primary_group_col)
+            v = row.get(primary_col)
+            if g is not None and v is not None:
+                grouped_vals.setdefault(str(g), []).append(float(v))
+        if len(grouped_vals) == 2:
+            g_a, g_b = sorted(grouped_vals.keys())
+            wt = welch_t_test(grouped_vals[g_a], grouped_vals[g_b])
+            if wt is not None:
+                entry = {
+                    "group_column": primary_group_col,
+                    "metric_column": primary_col,
+                    "group_a": g_a,
+                    "group_b": g_b,
+                    **wt,
+                }
+                inferential_tests.append(entry)
+                inferential_rows.append({
+                    "comparison": f"{g_a} vs {g_b} ({primary_col})",
+                    "mean_diff": entry["mean_diff"],
+                    "ci95": f"[{entry['ci95_low']}, {entry['ci95_high']}]",
+                    "t_stat": entry["t_stat"],
+                    "p_value": entry["p_value"],
+                    "cohens_d": entry["cohens_d"],
+                })
+
     result: dict[str, Any] = {
         "row_count": len(rows),
         "column_count": len(columns),
@@ -170,6 +257,8 @@ def analyze_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
         "correlation_rows": correlation_rows,
         "skipped_trivial_correlations": skipped_trivial_correlations,
         "group_rows": group_rows,
+        "inferential_tests": inferential_tests,
+        "inferential_rows": inferential_rows,
     }
     if primary_col and primary_col in descriptive and descriptive[primary_col]["count"] > 0:
         primary_stats = descriptive[primary_col]

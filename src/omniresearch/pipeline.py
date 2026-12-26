@@ -524,6 +524,7 @@ class ResearchPipeline:
             reference_keys=source_keys(self.context.get("sources", [])),
             cite_map=self._source_cite_map(),
             appendix=str(self.context.get("appendix") or ""),
+            use_native_class=bool(self.context.get("use_native_class", False)),
         )
 
     def _journal_tex(self, markdown: str) -> str:
@@ -558,6 +559,7 @@ class ResearchPipeline:
             reference_keys=source_keys(self.context.get("sources", [])),
             cite_map=self._source_cite_map(),
             appendix=str(self.context.get("appendix") or ""),
+            use_native_class=bool(self.context.get("use_native_class", False)),
         )
 
     def _assemble(self, stage: str = "S10") -> None:
