@@ -39,6 +39,8 @@ class DeclarationsSpec(BaseModel):
     consent: str = ""
     data_availability: str = ""
     code_availability: str = ""
+    author_contributions: str = ""
+    acknowledgements: str = ""
 
 
 class ResearchSpec(BaseModel):

@@ -479,11 +479,48 @@ def _format_authors_tex(authors: list[dict[str, Any]] | None) -> str:
         if affiliation:
             extras.append(latex_escape(affiliation))
         if orcid:
-            extras.append(f"ORCID: {latex_escape(orcid)}")
+            clean_orcid = orcid.strip().removeprefix("https://orcid.org/").removeprefix("http://orcid.org/")
+            extras.append(f"ORCID: \\href{{https://orcid.org/{latex_escape(clean_orcid)}}}{{{latex_escape(clean_orcid)}}}")
         if author.get("corresponding"):
             extras.append("Corresponding author")
         rendered.append(f"{name} ({', '.join(extras)})" if extras else name)
     return " \\and ".join(rendered) if rendered else "OmniResearch"
+
+
+
+def sanitize_abstract_text(text: str, *, max_words: int = 250) -> str:
+    """Normalize abstract prose: remove citations and enforce a word budget (F13.1)."""
+    cleaned = re.sub(r"^#{1,3}\s+abstract\s*$", "", text or "", flags=re.IGNORECASE | re.MULTILINE)
+    cleaned = re.sub(r"\\cite[pt]?\*?\{[^}]*\}", "", cleaned)
+    cleaned = re.sub(r"\s*\[[^\]]*(?:arxiv|doi|\d{4}|\d+)[^\]]*\]", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+([.,;:])", r"\1", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    words = cleaned.split()
+    if max_words > 0 and len(words) > max_words:
+        trimmed = " ".join(words[:max_words])
+        sentence_end = max(trimmed.rfind("."), trimmed.rfind("!"), trimmed.rfind("?"))
+        if sentence_end >= len(trimmed) // 2:
+            cleaned = trimmed[: sentence_end + 1].strip()
+        else:
+            cleaned = trimmed.rstrip(",;:") + "."
+    return cleaned
+
+
+def extract_abstract_from_markdown(markdown: str) -> str:
+    """Extract the Abstract section body from a full markdown manuscript (F13.1)."""
+    lines = (markdown or "").splitlines()
+    capturing = False
+    collected: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if re.match(r"^#{1,3}\s+abstract\s*$", stripped, flags=re.IGNORECASE):
+            capturing = True
+            continue
+        if capturing and re.match(r"^#{1,3}\s+", stripped):
+            break
+        if capturing:
+            collected.append(line)
+    return "\n".join(collected).strip()
 
 
 def _append_declarations(parts: list[str], declarations: dict[str, Any] | None) -> None:
@@ -496,6 +533,9 @@ def _append_declarations(parts: list[str], declarations: dict[str, Any] | None) 
         ("Data availability", str(data.get("data_availability") or "").strip() or "Not applicable."),
         ("Code availability", str(data.get("code_availability") or "").strip() or "Not applicable."),
     ]
+    contrib = str(data.get("author_contributions") or "").strip()
+    if contrib:
+        items.append(("Author contributions (CRediT)", contrib))
     parts.extend([
         "\\FloatBarrier",
         "\\begin{samepage}",
@@ -505,6 +545,9 @@ def _append_declarations(parts: list[str], declarations: dict[str, Any] | None) 
     for label, value in items:
         parts.append(f"\\item \\textbf{{{latex_escape(label)}:}} {latex_escape(value)}")
     parts.extend(["\\end{itemize}", "\\end{samepage}"])
+    ack = str(data.get("acknowledgements") or "").strip()
+    if ack:
+        parts.extend(["\\section*{Acknowledgements}", latex_escape(ack)])
 
 
 def _append_citations(
@@ -540,11 +583,15 @@ def render_conference_tex(
     authors: list[dict[str, Any]] | None = None,
     keywords: list[str] | None = None,
     declarations: dict[str, Any] | None = None,
+    abstract: str = "",
+    appendix: str = "",
 ) -> str:
     """Render the pipeline manuscript using the selected conference venue preset."""
 
     preset = resolve_conference_venue(venue)
     twocolumn = "twocolumn" in preset["documentclass"]
+    raw_abs = (abstract or "").strip() or extract_abstract_from_markdown(markdown)
+    clean_abs = sanitize_abstract_text(raw_abs, max_words=250) if raw_abs else ""
     parts = [
         preset["comment"],
         preset["documentclass"],
@@ -553,6 +600,7 @@ def render_conference_tex(
         "\\usepackage{booktabs}",
         "\\usepackage{placeins}",
         "\\usepackage{natbib}",
+        "\\usepackage[hidelinks]{hyperref}",
         "\\sloppy",
         f"\\title{{{latex_escape(title)}}}",
         f"\\author{{{_format_authors_tex(authors)}}}",
@@ -560,11 +608,13 @@ def render_conference_tex(
         "\\begin{document}",
         "\\maketitle",
     ]
+    if clean_abs:
+        parts.append(f"\\begin{{abstract}}\n{latex_escape(clean_abs)}\n\\end{{abstract}}")
     if keywords:
         keyword_text = ", ".join(latex_escape(str(item)) for item in keywords)
         parts.append(f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par")
     body_parts, body_has_cite = _markdown_parts(
-        markdown, cite_map=cite_map, reference_keys=reference_keys
+        markdown, cite_map=cite_map, reference_keys=reference_keys, skip_abstract=bool(clean_abs)
     )
     parts.extend(body_parts)
     _append_table_and_figure(
@@ -578,6 +628,10 @@ def render_conference_tex(
     )
     if declarations:
         _append_declarations(parts, declarations)
+    if appendix and appendix.strip():
+        app_parts, _ = _markdown_parts(appendix, cite_map=cite_map, reference_keys=reference_keys)
+        parts.append("\\appendix")
+        parts.extend(app_parts)
     if references:
         _append_citations(parts, reference_keys, body_has_cite=body_has_cite)
         parts.extend([f"\\bibliographystyle{{{preset['bibstyle']}}}", "\\bibliography{references}"])
@@ -605,11 +659,20 @@ def render_journal_tex(
     cite_map: dict[str, str] | None = None,
     authors: list[dict[str, Any]] | None = None,
     declarations: dict[str, Any] | None = None,
+    appendix: str = "",
 ) -> str:
     """Render a journal manuscript using the selected journal venue preset."""
 
     preset = resolve_journal_venue(venue)
     twocolumn = "twocolumn" in preset["documentclass"]
+    extracted_abs = extract_abstract_from_markdown(markdown)
+    provided_abs = (abstract or "").strip()
+    if provided_abs and not provided_abs.startswith("Metadata-based systematic review of "):
+        resolved_abs = sanitize_abstract_text(provided_abs, max_words=250)
+    elif extracted_abs:
+        resolved_abs = sanitize_abstract_text(extracted_abs, max_words=250)
+    else:
+        resolved_abs = sanitize_abstract_text(provided_abs, max_words=250)
     keyword_text = ", ".join(latex_escape(str(item)) for item in (keywords or ["systematic review", "metadata"]))
     parts = [preset["comment"], preset["documentclass"]]
     if preset["geometry"]:
@@ -618,6 +681,8 @@ def render_journal_tex(
         "\\usepackage{graphicx}",
         "\\usepackage{booktabs}",
         "\\usepackage{placeins}",
+        "\\usepackage{natbib}",
+        "\\usepackage[hidelinks]{hyperref}",
         "\\sloppy",
         "\\begin{document}",
     ])
@@ -626,7 +691,7 @@ def render_journal_tex(
             "\\begin{frontmatter}",
             f"\\title{{{latex_escape(title)}}}",
             f"\\author{{{_format_authors_tex(authors)}}}",
-            f"\\begin{{abstract}}\n{latex_escape(abstract)}\n\\end{{abstract}}",
+            f"\\begin{{abstract}}\n{latex_escape(resolved_abs)}\n\\end{{abstract}}",
             f"\\begin{{keyword}}\n{keyword_text}\n\\end{{keyword}}",
             "\\end{frontmatter}",
         ])
@@ -636,7 +701,7 @@ def render_journal_tex(
             f"\\author{{{_format_authors_tex(authors)}}}",
             "\\date{}",
             "\\maketitle",
-            f"\\begin{{abstract}}\n{latex_escape(abstract)}\n\\end{{abstract}}",
+            f"\\begin{{abstract}}\n{latex_escape(resolved_abs)}\n\\end{{abstract}}",
             f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par",
         ])
     body_parts, body_has_cite = _markdown_parts(
@@ -682,6 +747,10 @@ def render_journal_tex(
         twocolumn=twocolumn,
     )
     _append_declarations(parts, declarations)
+    if appendix and appendix.strip():
+        app_parts, _ = _markdown_parts(appendix, cite_map=cite_map, reference_keys=reference_keys)
+        parts.append("\\appendix")
+        parts.extend(app_parts)
     if references:
         _append_citations(parts, reference_keys, body_has_cite=body_has_cite)
         parts.extend([f"\\bibliographystyle{{{preset['bibstyle']}}}", "\\bibliography{references}"])

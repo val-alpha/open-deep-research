@@ -522,13 +522,19 @@ class ResearchPipeline:
             references=bool(self.context.get("sources")),
             reference_keys=source_keys(self.context.get("sources", [])),
             cite_map=self._source_cite_map(),
+            appendix=str(self.context.get("appendix") or ""),
         )
 
     def _journal_tex(self, markdown: str) -> str:
         assert self.spec is not None
-        abstract = self.context.get("abstract") or (
-            f"Metadata-based systematic review of {self.spec.topic}. "
-            "Fulltext eligibility assessment was not performed."
+        draft_abstract = (self.context.get("section_drafts") or {}).get("abstract", "")
+        abstract = (
+            self.context.get("abstract")
+            or draft_abstract
+            or (
+                f"Metadata-based systematic review of {self.spec.topic}. "
+                "Fulltext eligibility assessment was not performed."
+            )
         )
         extra_figures, extra_tables = self._extra_visual_context()
         return render_journal_tex(
@@ -550,6 +556,7 @@ class ResearchPipeline:
             prisma=self.context.get("prisma_flow"),
             reference_keys=source_keys(self.context.get("sources", [])),
             cite_map=self._source_cite_map(),
+            appendix=str(self.context.get("appendix") or ""),
         )
 
     def _assemble(self, stage: str = "S10") -> None:

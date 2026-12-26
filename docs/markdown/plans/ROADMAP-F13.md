@@ -12,13 +12,13 @@ Dokumen ini merencanakan tahap **F13** berdasarkan audit nyata terhadap artefak 
 - **Kedalaman PRISMA & pemisahan guideline:** `test-f10-auto-journal` mencatat `duplicates_removed: 0`, `records_excluded: 0`, `fulltext_status: "not_performed"`, `fulltext_retrieved: 0`, dan tetap menulis `strobe_checklist.json/.md` padahal konteksnya adalah review literatur.
 
 ## Daftar TODO F13
-- [ ] **F13.1 Perbaikan abstrak, urutan Keywords, ORCID, dan paket PDF dasar:**
+- [x] **F13.1 Perbaikan abstrak, urutan Keywords, ORCID, dan paket PDF dasar:**
   - Pastikan `render_journal_tex()` merender isi aktual `sections/abstract.md` ke dalam `\begin{abstract}...\end{abstract}`, bukan kalimat placeholder statis.
   - Pastikan `render_conference_tex()` memakai `\begin{abstract}...\end{abstract}` standar dan menempatkan `Keywords` sesudah Abstract (bukan sebelum).
   - Tambahkan guard pada writer/renderer untuk membatasi abstrak ke 150-250 kata dan melarang perintah `\cite{...}` atau sitasi kurung siku di dalam abstrak.
   - Render `ORCID` penulis pada blok `\author{...}` atau footnote metadata untuk mode `paper` maupun `journal`.
   - Pastikan kedua renderer memuat `\usepackage{hyperref}` (dan `\usepackage{natbib}` untuk mode jurnal) agar sitasi, DOI, URL, dan `\ref{...}` dapat diklik pada PDF.
-- [ ] **F13.2 Proporsi section dan bagian akademik pendukung:**
+- [x] **F13.2 Proporsi section dan bagian akademik pendukung:**
   - Perketat `word_target` untuk `conclusion` menjadi 180-300 kata pada `default_academic_sections()` untuk mode `paper` maupun `journal`.
   - Tambahkan dukungan bagian opsional `Acknowledgements`, `Threats to Validity` (standar CS/SE), dan `Appendix`.
   - Aktifkan dukungan `CRediT` (Author Contributions) secara konsisten pada mode `paper` selain mode `journal`.

@@ -12,13 +12,13 @@ This document plans phase **F13** based on a direct audit of the generated artif
 - **PRISMA depth and guideline separation:** `test-f10-auto-journal` records `duplicates_removed: 0`, `records_excluded: 0`, `fulltext_status: "not_performed"`, `fulltext_retrieved: 0`, and still emits `strobe_checklist.json/.md` despite being a literature review.
 
 ## F13 TODO Checklist
-- [ ] **F13.1 Abstract fixes, Keywords order, ORCID, and core PDF packages:**
+- [x] **F13.1 Abstract fixes, Keywords order, ORCID, and core PDF packages:**
   - Ensure `render_journal_tex()` renders the actual content of `sections/abstract.md` inside `\begin{abstract}...\end{abstract}` rather than a static placeholder.
   - Ensure `render_conference_tex()` uses standard `\begin{abstract}...\end{abstract}` and places `Keywords` after the Abstract.
   - Add a writer/renderer guard capping abstracts at 150-250 words and rejecting `\cite{...}` or bracketed citations inside the abstract.
   - Render author `ORCID` in the `\author{...}` block or metadata footnotes for both `paper` and `journal` modes.
   - Include `\usepackage{hyperref}` in both renderers (and `\usepackage{natbib}` in journal mode) so citations, DOIs, URLs, and `\ref{...}` links are clickable in PDF outputs.
-- [ ] **F13.2 Section balance and supporting academic sections:**
+- [x] **F13.2 Section balance and supporting academic sections:**
   - Tighten `word_target` for `conclusion` to 180-300 words in `default_academic_sections()` for both `paper` and `journal` modes.
   - Add optional support for `Acknowledgements`, `Threats to Validity` (CS/SE convention), and `Appendix`.
   - Enable `CRediT` (Author Contributions) consistently in `paper` mode in addition to `journal` mode.

@@ -328,9 +328,9 @@ def test_pipeline_paper_cross_references_and_supplementary_package(tmp_path: Pat
 def test_tex_renderer_fixes_markdown_leaks_and_wide_tables() -> None:
     md = (
         "## Abstract\n\n"
-        "Summary citing [title:val-alpha/ontology-mcp github repository].\n\n"
+        "Summary of ontology-mcp design and evaluation.\n\n"
         "## Introduction\n\n"
-        "The agent acts as *the brain* with stats in \\ref{tab:table_summary} and \\ref{fig:figure_histogram}.\n\n"
+        "The agent acts as *the brain* citing [title:val-alpha/ontology-mcp github repository] with stats in \\ref{tab:table_summary} and \\ref{fig:figure_histogram}.\n\n"
         "## Methodology\n\n"
         "### Study design\n\n"
         "Details here.\n"
@@ -347,7 +347,7 @@ def test_tex_renderer_fixes_markdown_leaks_and_wide_tables() -> None:
     )
     assert "### " not in tex
     assert "\\subsection{Study design}" in tex
-    assert "\\section*{Abstract}" in tex
+    assert "\\begin{abstract}" in tex
     assert "\\section{Introduction}" in tex
     assert "\\ref{tab:table_summary}" in tex
     assert "\\ref{fig:figure_histogram}" in tex

@@ -591,23 +591,39 @@ def writer_sources_from_records(sources: list[SourceRecord]) -> list[WriterSourc
     return out
 
 
-def default_academic_sections(mode: str | None = None) -> list[SectionSpec]:
-    """Standard academic manuscript structure for paper/journal modes (F7.1, F10.2)."""
+def default_academic_sections(
+    mode: str | None = None,
+    *,
+    include_threats_to_validity: bool = False,
+) -> list[SectionSpec]:
+    """Standard academic manuscript structure for paper/journal modes (F7.1, F10.2, F13.2)."""
     if mode == "paper":
-        return [
-            SectionSpec(id="abstract", title="Abstract", word_target=250),
+        sections = [
+            SectionSpec(id="abstract", title="Abstract", word_target=220),
             SectionSpec(id="intro", title="Introduction", word_target=600, depends_on=["abstract"]),
             SectionSpec(id="related_work", title="Related Work", word_target=500, depends_on=["intro"]),
             SectionSpec(id="method", title="Methodology", word_target=800, depends_on=["related_work"]),
             SectionSpec(id="results", title="Results", word_target=800, depends_on=["method"]),
             SectionSpec(id="discussion", title="Discussion", word_target=600, depends_on=["results"]),
-            SectionSpec(id="conclusion", title="Conclusion", word_target=300, depends_on=["discussion"]),
         ]
-    return [
-        SectionSpec(id="abstract", title="Abstract", word_target=250),
-        SectionSpec(id="intro", title="Introduction", word_target=600, depends_on=["abstract"]),
-        SectionSpec(id="method", title="Methodology", word_target=800, depends_on=["intro"]),
-        SectionSpec(id="results", title="Results", word_target=800, depends_on=["method"]),
-        SectionSpec(id="discussion", title="Discussion", word_target=600, depends_on=["results"]),
-        SectionSpec(id="conclusion", title="Conclusion", word_target=300, depends_on=["discussion"]),
-    ]
+    else:
+        sections = [
+            SectionSpec(id="abstract", title="Abstract", word_target=220),
+            SectionSpec(id="intro", title="Introduction", word_target=600, depends_on=["abstract"]),
+            SectionSpec(id="method", title="Methodology", word_target=800, depends_on=["intro"]),
+            SectionSpec(id="results", title="Results", word_target=800, depends_on=["method"]),
+            SectionSpec(id="discussion", title="Discussion", word_target=600, depends_on=["results"]),
+        ]
+    last_id = "discussion"
+    if include_threats_to_validity:
+        sections.append(
+            SectionSpec(
+                id="threats_to_validity",
+                title="Threats to Validity",
+                word_target=300,
+                depends_on=[last_id],
+            )
+        )
+        last_id = "threats_to_validity"
+    sections.append(SectionSpec(id="conclusion", title="Conclusion", word_target=220, depends_on=[last_id]))
+    return sections
