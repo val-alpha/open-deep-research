@@ -8,10 +8,10 @@ Dokumen ini merencanakan tahap **F12** agar alur kerja live berstandar publikasi
 - **Web (`omni-web`):** endpoint `POST /api/runs` dan `GET /api/runs/<run_id>/status` sudah tersedia di atas `workflows.py` yang sama sehingga memiliki batasan identik dengan MCP.
 
 ## Daftar TODO F12
-- [ ] **F12.1 Paritas parameter F10/F11 di `workflows.py`:**
+- [x] **F12.1 Paritas parameter F10/F11 di `workflows.py`:**
   - Tambahkan parameter opsional `venue`, `use_native_class`, `authors` (`AuthorSpec`), `keywords`, `declarations` (`DeclarationsSpec`), `reporting_guideline` (`auto`/`prisma`/`strobe`/`consort`), `min_papers`, dan `fulltext_records` ke `build_run_spec()` serta `launch_run()`.
   - Tambahkan validasi ketat agar default tetap aman untuk mode offline/demo.
-- [ ] **F12.2 Integrasi live retrieval, LLM writer, dan `tectonic` di `workflows.py`:**
+- [x] **F12.2 Integrasi live retrieval, LLM writer, dan `tectonic` di `workflows.py`:**
   - Tambahkan mode eksplisit `live: bool = False` (plus opsi `writer_model` dan `writer_endpoint`) yang memakai adapter live Crossref/OpenAlex/arXiv, `LlmSectionWriter` + `GroundedSectionWriter`, dan `compile_tex_document(..., engine="tectonic")` bila tersedia.
   - Pertahankan pencatatan non-rahasia di `audit/writer_status.json` dan *deterministic fallback* ketika provider mengembalikan error/timeout.
   - Tambahkan pemeriksaan otomatis `MISSING_LABELS` (`\ref{...}` vs `\label{...}`) sebelum menyatakan ekspor PDF sukses.

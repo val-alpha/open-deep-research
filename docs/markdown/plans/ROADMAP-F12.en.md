@@ -8,10 +8,10 @@ This document plans phase **F12** to bring the full live F10/F11 publication wor
 - **Web (`omni-web`):** `POST /api/runs` and `GET /api/runs/<run_id>/status` sit on top of the same `workflows.py` layer and therefore share the exact same offline/demo limits.
 
 ## F12 TODO Checklist
-- [ ] **F12.1 F10/F11 parameter parity in `workflows.py`:**
+- [x] **F12.1 F10/F11 parameter parity in `workflows.py`:**
   - Add optional `venue`, `use_native_class`, `authors` (`AuthorSpec`), `keywords`, `declarations` (`DeclarationsSpec`), `reporting_guideline` (`auto`/`prisma`/`strobe`/`consort`), `min_papers`, and `fulltext_records` parameters to `build_run_spec()` and `launch_run()`.
   - Validate inputs strictly while keeping offline/demo defaults backward-compatible.
-- [ ] **F12.2 Live retrieval, LLM writer, and `tectonic` integration in `workflows.py`:**
+- [x] **F12.2 Live retrieval, LLM writer, and `tectonic` integration in `workflows.py`:**
   - Add an explicit `live: bool = False` flag (plus optional `writer_model` and `writer_endpoint`) wiring live Crossref/OpenAlex/arXiv adapters, `LlmSectionWriter` + `GroundedSectionWriter`, and `compile_tex_document(..., engine="tectonic")` when available.
   - Preserve sanitized non-secret logging in `audit/writer_status.json` and deterministic fallback on provider errors or timeouts.
   - Check `MISSING_LABELS` (`\ref{...}` vs `\label{...}`) automatically before reporting PDF export success.
