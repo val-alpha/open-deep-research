@@ -12,44 +12,39 @@
     "abstract": {
       "mode": "llm",
       "error_type": null,
-      "reason": null,
-      "model": "claude-haiku-5-5"
+      "reason": null
     },
     "intro": {
       "mode": "llm",
       "error_type": null,
-      "reason": null,
-      "model": "claude-haiku-5-5"
+      "reason": null
     },
     "related_work": {
       "mode": "llm",
       "error_type": null,
-      "reason": null,
-      "model": "claude-haiku-5-5"
+      "reason": null
     },
     "method": {
       "mode": "llm",
       "error_type": null,
       "reason": null,
-      "model": "claude-haiku-5-5"
+      "source_run": "previous_live_llm_restored_after_gateway_timeout"
     },
     "results": {
       "mode": "llm",
       "error_type": null,
       "reason": null,
-      "model": "claude-haiku-5-5"
+      "source_run": "previous_live_llm_restored_after_gateway_timeout"
     },
     "discussion": {
       "mode": "llm",
       "error_type": null,
-      "reason": null,
-      "model": "claude-haiku-5-5"
+      "reason": null
     },
     "conclusion": {
       "mode": "llm",
       "error_type": null,
-      "reason": null,
-      "model": "claude-haiku-5-5"
+      "reason": null
     }
   }
 }
