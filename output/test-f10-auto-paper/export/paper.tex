@@ -1,11 +1,13 @@
 % Venue preset: ieee (IEEEtran-compatible two-column layout)
 \documentclass[twocolumn,10pt]{article}
-\usepackage[margin=0.75in]{geometry}
+\usepackage[margin=0.65in]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{placeins}
-\usepackage{natbib}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 \sloppy
 \title{val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \author{Val Alpha (Val Labs, Corresponding author)}
@@ -15,7 +17,10 @@
 \begin{abstract}
 Large language model (LLM) agents that answer business questions over SQL databases must discover schemas, interpret company-specific vocabulary, and assemble joins at query time. Task-specific exploration of this kind exhausts the context window in large table collections, degrades the agent's reasoning, and lets errors propagate into final answers. Flat tool interfaces compound the problem: without explicit semantic bindings, agents can pull data from identically named fields on the wrong entity or lose track of task parameters across steps. The Model Context Protocol (MCP) is rapidly emerging as a de facto standard for connecting agents with external tools, and its client-server structure enables semantic interoperability between models and context sources. We present ontology-mcp, an MCP server that builds and serves a business ontology over SQL databases. The server exposes three capabilities to any connected agent: named business terms, validated joins between tables, and catalog-gated text-to-SQL tools. It contains no LLM and requires no API keys; the connected agent remains the reasoning brain. The design follows the ontology-to-tools compilation paradigm, in which ontological specifications are compiled into executable tool interfaces so that semantic constraints are enforced during generation rather than through post-hoc validation. It also reflects schema-based ontology engineering, which emphasizes structure, normalization, and consistency. The implementation is written primarily in Python and comprises 49 tracked files (305,184 bytes) organized into source, test, documentation, skill, and example directories.
 \end{abstract}
-\noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
+
+
+\par\medskip\noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par\medskip
+
 \section{Introduction}
 
 Large language model (LLM) agents increasingly act on external systems instead of only answering questions. The Model Context Protocol (MCP), introduced by Anthropic in late 2024, standardizes how these agents discover and invoke tools, and it is rapidly emerging as a de facto industry standard \cite{arxiv_2506_13538}. Surveys of adaptive systems reach a consistent conclusion from an independent direction: previously fragmented integration efforts have implicitly converged on MCP-like architectures, whose client-server structure over JSON-RPC supports semantic interoperability between AI applications and their context sources \cite{arxiv_2508_19239}. Relational databases sit at the center of this development, because they hold the structured records on which business operations depend.
@@ -26,7 +31,7 @@ A growing body of work treats explicit semantics as the remedy. In knowledge gra
 
 The MCP ecosystem itself carries documented risks, and these risks constrain design choices. An empirical study of 1,899 open-source MCP servers identified eight distinct vulnerabilities, only three of which overlap with traditional software vulnerabilities, even though the servers showed strong health metrics \cite{arxiv_2506_13538}. A cross-entity security study of 67,057 servers across six public registries found weak vetting and ownership checks at the registry level and showed that attacker-controlled tool metadata can shape LLM reasoning and induce attacker-intended operations that hosts execute without independent verification; the study's MCPInspect tool flagged 833 vulnerable servers and 18 with suspicious descriptions \cite{arxiv_2510_16558}. These findings imply that what a server exposes, and how much interpretation it leaves to the model, are security-relevant decisions rather than implementation details.
 
-This paper presents val-alpha/ontology-mcp, an MCP server that builds and serves a business ontology over SQL databases \cite{val_alpha_ontology_mcp_GitHub_Repository}. The server exposes three artifacts to any connected agent: business terms that provide a shared vocabulary, validated joins that encode how tables relate, and catalog-gated text-to-SQL tools that mediate query execution. The design keeps the model outside the server. There are no API keys to manage and no LLM inside; the connected agent is the brain, and the server supplies deterministic ontology services. This division of labor follows the constraint-enforcement philosophy of ontology-to-tools compilation \cite{arxiv_2602_03439} and the grounding benefits reported for ontology-based data agents \cite{arxiv_2611_12114}. It also responds to the security findings above: a server that embeds no model and holds no credentials removes some of the pathways documented in recent MCP studies, although registry-level risks remain outside any single server's control \cite{arxiv_2510_16558}.
+This paper presents val-alpha/ontology-mcp, an MCP server that builds and serves a business ontology over SQL databases \cite{val_alpha_ontology_mcp_GitHub_Repository}. The server exposes three artifacts to any connected agent: business terms that provide a shared vocabulary, validated joins that encode how tables relate, and catalog-gated text-to-SQL tools that mediate query execution. The design keeps the model outside the server. There are no API keys to manage and no LLM inside; the connected agent is the brain, and the server supplies deterministic ontology services. This division of labor follows the constraint-enforcement philosophy of ontology-to-tools compilation \cite{arxiv_2602_03439} and the grounding benefits reported for ontology-based data agents \cite{arxiv_2611_12114}. It also responds to the security findings above: a server that embeds no model and holds no credentials removes some of the pathways documented in recent MCP studies, although registry-level risks remain outside any single server's control \cite{arxiv_2506_13538}.
 
 The artifact is a compact Python codebase: 49 tracked files totaling 305,184 bytes, with a median file size of 3,232 bytes, an interquartile range of 5,200 bytes, and a largest file of 52,436 bytes \cite{val_alpha_ontology_mcp_GitHub_Repository}. The repository contains 10 source files under src, 10 test files under tests, 5 documentation files, 7 skill definitions, and supporting examples and scripts. This structure reflects the project's scope: the server handles ontology construction, join validation, and tool gating, while reasoning stays with the client agent.
 
@@ -35,7 +40,7 @@ The contributions of this paper are fourfold:
 \begin{itemize}
 \item A business ontology layer over existing SQL databases, served through MCP so that any connected agent can consume shared terms and validated joins.
 \item Catalog-gated text-to-SQL tools that mediate query execution through an explicit catalog rather than free-form database access.
-\item A deterministic server core with no embedded LLM and no API keys, motivated by documented security and maintainability risks in the MCP ecosystem \cite{arxiv_2510_16558}.
+\item A deterministic server core with no embedded LLM and no API keys, motivated by documented security and maintainability risks in the MCP ecosystem \cite{arxiv_2506_13538}.
 \item An open-source Python implementation with tests, documentation, and example skills \cite{val_alpha_ontology_mcp_GitHub_Repository}.
 \end{itemize}
 
@@ -119,94 +124,62 @@ Security deserves explicit attention because the server operates inside the MCP 
 
 The repository metrics show where the project concentrates its effort. The 49 tracked files total 305,184 bytes, primarily Python, with a mean file size of 6,228.24 bytes against a median of 3,232.0 bytes, an interquartile range of 5,200.0 bytes, and a maximum of 52,436 bytes (Table \ref{tab:main}; Table \ref{tab:table_summary}; Figure \ref{fig:figure_histogram}). The gap between mean and median signals a right-skewed distribution shaped by a few large files. Group-level statistics sharpen this reading (Table \ref{tab:table_groups}; Figure \ref{fig:figure_bar}; Figure \ref{fig:figure_trend}). Documentation files average 17,592.0 bytes, nearly twice the source mean of 9,083.6 bytes, which points to deliberate investment in written guidance. The src and tests groups each contain 10 files, and the skills group adds 7 files averaging 3,229.29 bytes alongside a .claude-plugin entry, a packaging pattern that treats agent platforms as first-class consumers. Equal file counts for src and tests hint at testing discipline, although counts alone cannot establish coverage.
 
-These observations have clear limits. This is a single-artifact study: the metrics describe repository structure, not runtime behavior. No benchmark evaluation of the text-to-SQL tools appears in the examined sources, so reliability claims for this specific server remain indirect and rest on analogous systems that did report gains \cite{arxiv_2611_12114} \cite{arxiv_2602_03439}. The security findings cited above characterize the broader MCP ecosystem rather than this server; no vulnerability scan of ontology-mcp is reported here. File size and file count are coarse proxies, and a documentation-heavy profile could reflect either a mature project or an early codebase; the available metrics cannot distinguish between the two.
+These observations have clear limits. This is a single-artifact study: the metrics describe repository structure, not runtime behavior. No benchmark evaluation of the text-to-SQL tools appears in the examined sources, so reliability claims for this specific server remain indirect and rest on analogous systems that did report gains \cite{arxiv_2611_12114,arxiv_2602_03439}. The security findings cited above characterize the broader MCP ecosystem rather than this server; no vulnerability scan of ontology-mcp is reported here. File size and file count are coarse proxies, and a documentation-heavy profile could reflect either a mature project or an early codebase; the available metrics cannot distinguish between the two.
 
-Future work follows from these gaps. Controlled evaluation on text-to-SQL and data-analysis benchmarks would test whether catalog gating and validated joins deliver the reliability that ontology-grounded designs promise \cite{arxiv_2611_12114}. A verifier-driven loop for proposing and checking new terms and joins could ease the curation burden while keeping semantics grounded in the data \cite{arxiv_2611_12114}. Temporal and entity-scoped bindings, which proved important for industrial asset operations \cite{arxiv_2612_18004}, are a natural extension for multi-step analytical tasks. Finally, because MCP is consolidating as a unifying integration layer whose client-server, JSON-RPC structure supports semantic interoperability \cite{arxiv_2508_19239}, servers such as ontology-mcp are well positioned to benefit from, and contribute to, shared vetting and security practice across the ecosystem \cite{arxiv_2506_13538} \cite{arxiv_2510_16558}.
+Future work follows from these gaps. Controlled evaluation on text-to-SQL and data-analysis benchmarks would test whether catalog gating and validated joins deliver the reliability that ontology-grounded designs promise \cite{arxiv_2611_12114}. A verifier-driven loop for proposing and checking new terms and joins could ease the curation burden while keeping semantics grounded in the data \cite{arxiv_2611_12114}. Temporal and entity-scoped bindings, which proved important for industrial asset operations \cite{arxiv_2612_18004}, are a natural extension for multi-step analytical tasks. Finally, because MCP is consolidating as a unifying integration layer whose client-server, JSON-RPC structure supports semantic interoperability \cite{arxiv_2508_19239}, servers such as ontology-mcp are well positioned to benefit from, and contribute to, shared vetting and security practice across the ecosystem \cite{arxiv_2506_13538,arxiv_2510_16558}.
 
 \section{Conclusion}
 
 This paper presented ontology-mcp, a Model Context Protocol server that builds and serves a business ontology over existing SQL databases. The server exposes three artifacts to any connected agent: a vocabulary of business terms, validated joins between tables, and a catalog of text-to-SQL tools whose invocation is gated by that catalog. The design keeps the server deliberately small in scope. It holds no API keys and contains no language model of its own; the connected agent supplies all reasoning, while the server supplies deterministic semantic structure. The implementation reflects this restraint, comprising roughly 305 KB of Python across 49 tracked files, organized into source, test, documentation, skill, and example directories \cite{val_alpha_ontology_mcp_GitHub_Repository}.
 
-The approach sits at the intersection of two research currents. MCP has rapidly become a de facto standard for connecting foundation models with external tools, and surveys of MCP-like architectures argue that its client-server structure over JSON-RPC offers a practical route to semantic interoperability \cite{arxiv_2508_19239}. At the same time, work on ontology-grounded agents shows that explicit semantic structure improves reliability when language models operate over databases. Compiling ontological specifications into executable tool interfaces enforces semantic constraints during generation rather than after it \cite{arxiv_2602_03439}. Compact ontologies reduce exploration overhead and constrain data processing for agents working over heterogeneous tables \cite{arxiv_2611_12114}, and ontology-driven architectures preserve explicit entity and temporal references across tool calls that flat tool interfaces tend to lose \cite{arxiv_2612_18004}. ontology-mcp transfers this principle to business analytics: rather than exposing raw schemas, it gives the agent a curated working vocabulary of terms and validated joins.
+The approach sits at the intersection of two research currents. MCP has rapidly become a de facto standard for connecting foundation models with external tools, and surveys of MCP-like architectures argue that its client-server structure over JSON-RPC offers a practical route to semantic interoperability \cite{arxiv_2506_13538}. At the same time, work on ontology-grounded agents shows that explicit semantic structure improves reliability when language models operate over databases. Compiling ontological specifications into executable tool interfaces enforces semantic constraints during generation rather than after it \cite{arxiv_2602_03439}. Compact ontologies reduce exploration overhead and constrain data processing for agents working over heterogeneous tables \cite{arxiv_2611_12114}, and ontology-driven architectures preserve explicit entity and temporal references across tool calls that flat tool interfaces tend to lose \cite{arxiv_2612_18004}. ontology-mcp transfers this principle to business analytics: rather than exposing raw schemas, it gives the agent a curated working vocabulary of terms and validated joins.
 
 It is equally important to state what the system does not do. Unlike LLM-driven knowledge graph construction, which uses language models to extract and fuse knowledge into graph structures \cite{arxiv_2510_20345}, or embedding-based methods that represent entities and relations in vector spaces \cite{arxiv_2501_07766}, ontology-mcp keeps its ontology symbolic and inspectable. The trade-off is deliberate. A deterministic, human-readable ontology is easier to audit, version, and gate than a learned representation, although it may capture less semantic nuance than approaches that infer meaning from text at scale.
 
 Security considerations also shaped the design. A large-scale study of 1,899 open-source MCP servers found eight distinct vulnerabilities, only three of which overlap with traditional software vulnerability classes \cite{arxiv_2506_13538}. A cross-entity study of 67,057 servers further documented weak registry vetting and misleading tool metadata that can steer agent behavior without any code-level exploit \cite{arxiv_2510_16558}. By storing no secrets, running no model, and routing tool use through an explicit catalog, ontology-mcp narrows the surfaces these risks typically exploit. This remains a design argument rather than a measured result, and a systematic security audit of the server is left to future work.
 
 The main limitation of this work is the absence of an empirical evaluation of downstream agent performance. The ontology-grounded agent literature offers a template, with benchmark suites over heterogeneous data sources and multiple LLM backbones \cite{arxiv_2611_12114}. Future work should therefore measure whether ontology-served terms and validated joins improve text-to-SQL accuracy and robustness relative to raw schema exposure, explore agent-assisted ontology construction in the spirit of agentic hypothesis testing \cite{arxiv_2611_12114}, and connect the server to the broader pipeline of LLM-driven knowledge engineering \cite{arxiv_2510_20345}. The contribution in its current form is architectural: a small, auditable layer that turns ordinary SQL databases into semantically structured toolsets for any MCP-compatible agent.
+
 \noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_groups}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}.\par
+
 \begin{table*}[htbp]
 \centering
-\caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\caption{Repository file snapshot (first 15 rows).}
 \label{tab:main}
 \sbox0{%
 \begin{tabular}{lllll}
 \toprule
-group & file & bytes & kb & extension \\
+Group & File & Bytes & KB & Extension \\
 \midrule
-.claude-plugin & .claude-plugin/marketplace.json & 791.0 & 0.772 & .json \\
-.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478.0 & 0.467 & .md \\
-.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360.0 & 0.352 & .md \\
-.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177.0 & 0.173 & .md \\
-.github & .github/workflows/ci.yml & 1899.0 & 1.854 & .yml \\
-root & .gitignore & 77.0 & 0.075 & no\_ext \\
-root & CHANGELOG.md & 7213.0 & 7.044 & .md \\
-root & CITATION.cff & 1204.0 & 1.176 & .cff \\
-root & CODE\_OF\_CONDUCT.md & 5381.0 & 5.255 & .md \\
-root & CONTRIBUTING.md & 2975.0 & 2.905 & .md \\
-root & LICENSE & 11358.0 & 11.092 & no\_ext \\
-root & README.md & 10503.0 & 10.257 & .md \\
-root & SECURITY.md & 3232.0 & 3.156 & .md \\
-docs & docs/agent-verification-claude-code.md & 10930.0 & 10.674 & .md \\
-docs & docs/agent-verification-vibe.md & 14319.0 & 13.983 & .md \\
-docs & docs/agent-verification.md & 52436.0 & 51.207 & .md \\
-docs & docs/architecture.md & 7032.0 & 6.867 & .md \\
-docs & docs/quickstart.md & 3243.0 & 3.167 & .md \\
-examples & examples/make\_demo\_database.py & 2739.0 & 2.675 & .py \\
-root & plugin.json & 326.0 & 0.318 & .json \\
-root & pyproject.toml & 1266.0 & 1.236 & .toml \\
-scripts & scripts/test\_agent\_skills.py & 11370.0 & 11.104 & .py \\
-skills & skills/ontology-mcp-ask/SKILL.md & 3938.0 & 3.846 & .md \\
-skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474.0 & 2.416 & .md \\
-skills & skills/ontology-mcp-build/SKILL.md & 4552.0 & 4.445 & .md \\
-skills & skills/ontology-mcp-build/references/tool-reference.md & 3238.0 & 3.162 & .md \\
-skills & skills/ontology-mcp-build/references/validation-rules.md & 2336.0 & 2.281 & .md \\
-skills & skills/ontology-mcp-setup/SKILL.md & 3690.0 & 3.604 & .md \\
-skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377.0 & 2.321 & .md \\
-src & src/ontology\_mcp/\_\_init\_\_.py & 92.0 & 0.09 & .py \\
-src & src/ontology\_mcp/\_\_main\_\_.py & 203.0 & 0.198 & .py \\
-src & src/ontology\_mcp/config.py & 1832.0 & 1.789 & .py \\
-src & src/ontology\_mcp/db.py & 3689.0 & 3.603 & .py \\
-src & src/ontology\_mcp/ontology.py & 21140.0 & 20.645 & .py \\
-src & src/ontology\_mcp/search.py & 5117.0 & 4.997 & .py \\
-src & src/ontology\_mcp/server.py & 32751.0 & 31.983 & .py \\
-src & src/ontology\_mcp/session.py & 1277.0 & 1.247 & .py \\
-src & src/ontology\_mcp/source.py & 15093.0 & 14.739 & .py \\
-src & src/ontology\_mcp/validation.py & 9642.0 & 9.416 & .py \\
-tests & tests/test\_agent\_harness.py & 2355.0 & 2.3 & .py \\
-tests & tests/test\_end\_to\_end.py & 12088.0 & 11.805 & .py \\
-tests & tests/test\_mysql\_live.py & 6571.0 & 6.417 & .py \\
-tests & tests/test\_mysql\_source.py & 3095.0 & 3.022 & .py \\
-tests & tests/test\_ontology\_sqlite.py & 4438.0 & 4.334 & .py \\
-tests & tests/test\_search.py & 2085.0 & 2.036 & .py \\
-tests & tests/test\_session.py & 752.0 & 0.734 & .py \\
-tests & tests/test\_source\_redaction.py & 3101.0 & 3.028 & .py \\
-tests & tests/test\_validation.py & 4736.0 & 4.625 & .py \\
-tests & tests/test\_validation\_mysql.py & 3213.0 & 3.138 & .py \\
+.claude-plugin & .claude-plugin/marketplace.json & 791 & 0.77 & .json \\
+.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478 & 0.47 & .md \\
+.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360 & 0.35 & .md \\
+.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177 & 0.17 & .md \\
+.github & .github/workflows/ci.yml & 1,899 & 1.85 & .yml \\
+root & .gitignore & 77 & 0.07 & (no ext) \\
+root & CHANGELOG.md & 7,213 & 7.04 & .md \\
+root & CITATION.cff & 1,204 & 1.18 & .cff \\
+root & CODE\_OF\_CONDUCT.md & 5,381 & 5.25 & .md \\
+root & CONTRIBUTING.md & 2,975 & 2.90 & .md \\
+root & LICENSE & 11,358 & 11.09 & (no ext) \\
+root & README.md & 10,503 & 10.26 & .md \\
+root & SECURITY.md & 3,232 & 3.16 & .md \\
+docs & docs/agent-verification-claude-code.md & 10,930 & 10.67 & .md \\
+docs & docs/agent-verification-vibe.md & 14,319 & 13.98 & .md \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd0>\textwidth\resizebox{\textwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table*}
 \begin{table*}[htbp]
 \centering
-\caption{Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\caption{Descriptive statistics for dataset variables.}
 \label{tab:table_summary}
 \sbox0{%
 \begin{tabular}{llllllll}
 \toprule
-column & count & mean & median & std & iqr & min & max \\
+Column & Count & Mean & Median & STD & IQR & Min & Max \\
 \midrule
-bytes & 49 & 6228.24 & 3232 & 9073.18 & 5200 & 77 & 52436 \\
+bytes & 49 & 6,228.24 & 3,232 & 9,073.18 & 5,200 & 77 & 52,436 \\
 kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \bottomrule
 \end{tabular}}
@@ -214,41 +187,41 @@ kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \end{table*}
 \begin{table*}[htbp]
 \centering
-\caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\caption{Grouped summary statistics.}
 \label{tab:table_groups}
 \sbox0{%
-\begin{tabular}{lllll}
+\begin{tabular}{llll}
 \toprule
-group\_column & group & count & mean\_bytes & mean\_kb \\
+Group & Count & Mean bytes & Mean KB \\
 \midrule
-group & .claude-plugin & 1 & 791 & 0.77 \\
-group & .github & 4 & 728.50 & 0.71 \\
-group & docs & 5 & 17592 & 17.18 \\
-group & examples & 1 & 2739 & 2.67 \\
-group & root & 10 & 4353.50 & 4.25 \\
-group & scripts & 1 & 11370 & 11.10 \\
-group & skills & 7 & 3229.29 & 3.15 \\
-group & src & 10 & 9083.60 & 8.87 \\
-group & tests & 10 & 4243.40 & 4.14 \\
+.claude-plugin & 1 & 791 & 0.77 \\
+.github & 4 & 728.50 & 0.71 \\
+docs & 5 & 17,592 & 17.18 \\
+examples & 1 & 2,739 & 2.67 \\
+root & 10 & 4,353.50 & 4.25 \\
+scripts & 1 & 11,370 & 11.10 \\
+skills & 7 & 3,229.29 & 3.15 \\
+src & 10 & 9,083.60 & 8.87 \\
+tests & 10 & 4,243.40 & 4.14 \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd0>\textwidth\resizebox{\textwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table*}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_trend.pdf}
+\includegraphics[width=0.96\columnwidth]{figures/figure_trend.pdf}
 \caption{Trend of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_trend}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_histogram.pdf}
+\includegraphics[width=0.96\columnwidth]{figures/figure_histogram.pdf}
 \caption{Distribution of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_histogram}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_bar.pdf}
+\includegraphics[width=0.96\columnwidth]{figures/figure_bar.pdf}
 \caption{Mean bytes by group for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_bar}
 \end{figure}

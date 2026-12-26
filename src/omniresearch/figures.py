@@ -108,14 +108,14 @@ def make_dataset_figures(
         if kind == "line":
             axis.plot(range(1, len(primary_values) + 1), primary_values, marker="o")
             axis.set_xlabel("Observation index")
-            axis.set_ylabel(primary_col)
-            axis.set_title(f"{primary_col} trend")
+            axis.set_ylabel(primary_col.replace("_", " ").capitalize())
+            axis.set_title(f"{primary_col.replace('_', ' ').title()} Trend")
         elif kind == "histogram":
             bins = min(10, max(2, len(set(primary_values))))
             axis.hist(primary_values, bins=bins, edgecolor="white")
-            axis.set_xlabel(primary_col)
+            axis.set_xlabel(primary_col.replace("_", " ").capitalize())
             axis.set_ylabel("Frequency")
-            axis.set_title(f"{primary_col} distribution")
+            axis.set_title(f"{primary_col.replace('_', ' ').title()} Distribution")
         elif kind == "bar":
             labels = list(group_map.keys())
             means = [
@@ -123,9 +123,11 @@ def make_dataset_figures(
                 for label in labels
             ]
             axis.bar(labels, means)
-            axis.set_xlabel(primary_group_col)
-            axis.set_ylabel(f"Mean {primary_col}")
-            axis.set_title(f"Mean {primary_col} by {primary_group_col}")
+            axis.set_xlabel(primary_group_col.replace("_", " ").capitalize())
+            axis.set_ylabel(f"Mean {primary_col.replace('_', ' ')}")
+            axis.set_title(
+                f"Mean {primary_col.replace('_', ' ').title()} by {primary_group_col.replace('_', ' ').title()}"
+            )
             if len(labels) > 4:
                 axis.tick_params(axis="x", rotation=25)
         elif kind == "scatter" and second_num_col:
@@ -137,9 +139,11 @@ def make_dataset_figures(
             if not pairs:
                 continue
             axis.scatter([p[0] for p in pairs], [p[1] for p in pairs])
-            axis.set_xlabel(primary_col)
-            axis.set_ylabel(second_num_col)
-            axis.set_title(f"{primary_col} vs {second_num_col}")
+            axis.set_xlabel(primary_col.replace("_", " ").capitalize())
+            axis.set_ylabel(second_num_col.replace("_", " ").capitalize())
+            axis.set_title(
+                f"{primary_col.replace('_', ' ').title()} vs {second_num_col.replace('_', ' ').title()}"
+            )
 
         figure.tight_layout()
         paths = _save_figure(figure, out_dir / name)

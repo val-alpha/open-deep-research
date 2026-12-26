@@ -23,7 +23,7 @@ CONFERENCE_VENUE_PRESETS: dict[str, dict[str, str]] = {
     },
     "ieee": {
         "documentclass": "\\documentclass[twocolumn,10pt]{article}",
-        "geometry": "\\usepackage[margin=0.75in]{geometry}",
+        "geometry": "\\usepackage[margin=0.65in]{geometry}",
         "bibstyle": "plain",
         "comment": "% Venue preset: ieee (IEEEtran-compatible two-column layout)",
     },
@@ -222,24 +222,55 @@ def _render_inline_tex(
         pos = end
     if pos < len(text):
         out.append(latex_escape(text[pos:]))
-    return "".join(out), has_cite
+    rendered = "".join(out)
+    # Merge adjacent citations like "\cite{a} \cite{b}" -> "\cite{a,b}"
+    while True:
+        merged = re.sub(r"\\cite\{([^}]+)\}\s*\\cite\{([^}]+)\}", r"\\cite{\1,\2}", rendered)
+        if merged == rendered:
+            break
+        rendered = merged
+    return rendered, has_cite
 
 
-def _format_cell(value: Any) -> str:
+def _format_header(header: str) -> str:
+    cleaned = str(header).replace("_", " ").strip()
+    acronyms = {"kb": "KB", "mb": "MB", "gb": "GB", "iqr": "IQR", "std": "STD", "ci95": "95% CI", "n": "n"}
+    words = []
+    for i, part in enumerate(cleaned.split()):
+        low = part.lower()
+        if low in acronyms:
+            words.append(acronyms[low])
+        elif i == 0:
+            words.append(part.capitalize())
+        else:
+            words.append(low)
+    return " ".join(words)
+
+
+def _format_cell(value: Any, *, header: str = "") -> str:
+    is_year = header.strip().lower() == "year"
     if isinstance(value, bool) or value is None:
         return "" if value is None else str(value)
     if isinstance(value, int):
-        return str(value)
+        return str(value) if is_year or abs(value) < 1000 else f"{value:,}"
     if isinstance(value, float):
         if value.is_integer():
-            return str(int(value))
+            iv = int(value)
+            return str(iv) if is_year or abs(iv) < 1000 else f"{iv:,}"
         if abs(value) >= 0.01:
-            return f"{value:.2f}"
+            return f"{value:,.2f}" if abs(value) >= 1000 else f"{value:.2f}"
         return f"{value:.4g}"
-    raw = str(value)
+    raw = str(value).strip()
+    if raw == "no_ext":
+        return "(no ext)"
+    if re.fullmatch(r"-?\d+\.0+", raw):
+        iv = int(float(raw))
+        return str(iv) if is_year or abs(iv) < 1000 else f"{iv:,}"
     if re.fullmatch(r"-?\d+\.\d{4,}", raw):
         try:
             num = float(raw)
+            if abs(num) >= 1000:
+                return f"{num:,.2f}"
             return f"{num:.2f}" if abs(num) >= 0.01 else f"{num:.4g}"
         except ValueError:
             pass
@@ -255,7 +286,11 @@ def _table_environment(
 ) -> str:
     if not rows:
         return ""
-    headers = list(rows[0].keys())
+    raw_headers = list(rows[0].keys())
+    if "group_column" in raw_headers and "group" in raw_headers:
+        headers = [h for h in raw_headers if h != "group_column"]
+    else:
+        headers = raw_headers
     wide = twocolumn and len(headers) >= 4
     env = "table*" if wide else "table"
     fit_width = "\\textwidth" if wide else "\\columnwidth"
@@ -271,12 +306,15 @@ def _table_environment(
         "\\sbox0{%",
         "\\begin{tabular}{" + "l" * len(headers) + "}",
         "\\toprule",
-        " & ".join(latex_escape(str(header)) for header in headers) + separator,
+        " & ".join(latex_escape(_format_header(str(header))) for header in headers) + separator,
         "\\midrule",
     ])
     for row in rows:
         lines.append(
-            " & ".join(latex_escape(_format_cell(row.get(header, ""))) for header in headers) + separator
+            " & ".join(
+                latex_escape(_format_cell(row.get(header, ""), header=str(header))) for header in headers
+            )
+            + separator
         )
     lines.extend([
         "\\bottomrule",
@@ -407,11 +445,13 @@ def _append_table_and_figure(
         if item.get("label"):
             ref_items.append(f"Figure~\\ref{{{item['label']}}}")
     if ref_items:
-        parts.append(
+        parts.extend([
+            "",
             "\\noindent\\textbf{Supporting tables and figures:} "
             + ", ".join(ref_items)
-            + ".\\par"
-        )
+            + ".\\par",
+            "",
+        ])
     if table_rows:
         caption = (table or {}).get("caption", "Data table")
         parts.append(_table_environment(table_rows, caption, label="tab:main", twocolumn=twocolumn))
@@ -434,7 +474,7 @@ def _append_table_and_figure(
             parts.extend([
                 "\\begin{figure}[htbp]",
                 "\\centering",
-                f"\\includegraphics[width=\\linewidth]{{{pdf_path}}}",
+                f"\\includegraphics[width=0.96\\columnwidth]{{{pdf_path}}}",
                 f"\\caption{{{latex_escape(caption)}}}",
                 "\\label{fig:main}",
                 "\\end{figure}",
@@ -453,7 +493,7 @@ def _append_table_and_figure(
             parts.extend([
                 "\\begin{figure}[htbp]",
                 "\\centering",
-                f"\\includegraphics[width=\\linewidth]{{{pdf_path}}}",
+                f"\\includegraphics[width=0.96\\columnwidth]{{{pdf_path}}}",
                 f"\\caption{{{latex_escape(caption)}}}",
                 f"\\label{{{label}}}",
                 "\\end{figure}",
@@ -600,8 +640,10 @@ def render_conference_tex(
         "\\usepackage{graphicx}",
         "\\usepackage{booktabs}",
         "\\usepackage{placeins}",
-        "\\usepackage{natbib}",
+        "\\usepackage[numbers,sort&compress]{natbib}",
+        "\\usepackage{url}",
         "\\usepackage[hidelinks]{hyperref}",
+        "\\setlength{\\textfloatsep}{10pt plus 2pt minus 2pt}",
         "\\sloppy",
         f"\\title{{{latex_escape(title)}}}",
         f"\\author{{{_format_authors_tex(authors)}}}",
@@ -610,10 +652,10 @@ def render_conference_tex(
         "\\maketitle",
     ]
     if clean_abs:
-        parts.append(f"\\begin{{abstract}}\n{latex_escape(clean_abs)}\n\\end{{abstract}}")
+        parts.extend([f"\\begin{{abstract}}\n{latex_escape(clean_abs)}\n\\end{{abstract}}", ""])
     if keywords:
         keyword_text = ", ".join(latex_escape(str(item)) for item in keywords)
-        parts.append(f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par")
+        parts.extend(["", f"\\par\\medskip\\noindent\\textbf{{Keywords:}} {keyword_text}\\par\\medskip", ""])
     body_parts, body_has_cite = _markdown_parts(
         markdown, cite_map=cite_map, reference_keys=reference_keys, skip_abstract=bool(clean_abs)
     )
@@ -683,8 +725,10 @@ def render_journal_tex(
         "\\usepackage{graphicx}",
         "\\usepackage{booktabs}",
         "\\usepackage{placeins}",
-        "\\usepackage{natbib}",
+        "\\usepackage[numbers,sort&compress]{natbib}",
+        "\\usepackage{url}",
         "\\usepackage[hidelinks]{hyperref}",
+        "\\setlength{\\textfloatsep}{10pt plus 2pt minus 2pt}",
         "\\sloppy",
         "\\begin{document}",
     ])
@@ -704,7 +748,9 @@ def render_journal_tex(
             "\\date{}",
             "\\maketitle",
             f"\\begin{{abstract}}\n{latex_escape(resolved_abs)}\n\\end{{abstract}}",
-            f"\\noindent\\textbf{{Keywords:}} {keyword_text}\\par",
+            "",
+            f"\\par\\medskip\\noindent\\textbf{{Keywords:}} {keyword_text}\\par\\medskip",
+            "",
         ])
     body_parts, body_has_cite = _markdown_parts(
         markdown, cite_map=cite_map, reference_keys=reference_keys, skip_abstract=True

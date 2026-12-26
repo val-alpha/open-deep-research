@@ -358,7 +358,7 @@ def test_tex_renderer_fixes_markdown_leaks_and_wide_tables() -> None:
     assert "\\section{Evidence sources}" not in tex
     assert "\\begin{table*}[htbp]" in tex
     assert "\\ifdim\\wd0>\\textwidth" in tex
-    assert "6228.24" in tex
+    assert "6,228.24" in tex
     assert "6228.244898" not in tex
 
 

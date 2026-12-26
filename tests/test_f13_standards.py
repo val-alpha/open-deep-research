@@ -83,7 +83,7 @@ def test_journal_tex_replaces_placeholder_abstract_and_includes_natbib_hyperref(
         appendix="# Protocol Notes\n\nSearch string details.\n",
         reference_keys=["arxiv_2602_03439"],
     )
-    assert "\\usepackage{natbib}" in tex
+    assert "natbib}" in tex and "numbers,sort&compress" in tex
     assert "\\usepackage[hidelinks]{hyperref}" in tex
     assert "Real LLM-written journal abstract describing scope and findings." in tex
     assert "Fulltext eligibility assessment was not performed." not in tex.split("\\end{abstract}")[0]

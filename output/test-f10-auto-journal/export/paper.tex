@@ -4,8 +4,10 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{placeins}
-\usepackage{natbib}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 \sloppy
 \begin{document}
 \title{val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
@@ -15,7 +17,9 @@
 \begin{abstract}
 Large language model (LLM) agents increasingly query operational databases, and the Model Context Protocol (MCP) is rapidly emerging as the de facto standard for connecting these agents to external tools. A raw database connection, however, carries little business meaning. Task-specific schema exploration consumes context, degrades reasoning as the context fills, and propagates errors into final answers; ontology-grounded designs show that a compact ontology reduces this overhead and constrains how agents process data. Flat tool interfaces without explicit entity and temporal bindings add a second failure mode, allowing context to decay across the steps of a task. We present ontology-mcp, an MCP server that builds and serves a business ontology over SQL databases. The server exposes curated business terms, validated join paths, and catalog-gated text-to-SQL tools that any connected agent can call. It embeds no LLM and requires no API keys: the connected agent remains the reasoning core, while the server supplies the semantic layer over the data. The design follows the ontology-to-tools compilation paradigm, in which ontological specifications are compiled into executable tool interfaces so that semantic constraints are enforced during generation rather than through post-hoc validation. This narrow scope is also a deliberate response to documented risks in the MCP ecosystem: empirical studies of MCP servers report vulnerabilities that mostly do not overlap with traditional software vulnerabilities, and cross-registry analyses show that attacker-controlled tool metadata can steer agent behavior.
 \end{abstract}
-\noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
+
+\par\medskip\noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par\medskip
+
 \section{Introduction}
 
 Large language model (LLM) agents increasingly act on data that lives in relational databases, and text-to-SQL generation offers a direct path from a natural language request to an answer. A raw schema, however, is a weak contract. Column names encode local conventions, join paths stay implicit, and the business meaning of a field rarely appears in its name. Agents that explore schemas on their own accumulate exploration output until the context window fills; as reasoning degrades, they locate and process the wrong data, and these errors propagate into the final answer \cite{arxiv_2611_12114}. Industrial deployments show parallel failures: an agent can retrieve measurements from an identically named sensor on the wrong asset, or lose track of a requested time interval when intermediate results move between steps as unstructured text \cite{arxiv_2612_18004}. The common thread is that the agent sees structure but not meaning.
@@ -30,7 +34,7 @@ The scope is deliberately narrow, and the contrast with related systems is instr
 
 \begin{itemize}
 \item A design that separates semantic authority from reasoning: the server owns terms, validated joins, and the tool catalog, while the connected agent owns planning and generation.
-\item A catalog-gated tool design, in which text-to-SQL capability is offered together with terms and validated joins, motivated by the security and maintainability risks documented for the MCP ecosystem \cite{arxiv_2510_16558}.
+\item A catalog-gated tool design, in which text-to-SQL capability is offered together with terms and validated joins, motivated by the security and maintainability risks documented for the MCP ecosystem \cite{arxiv_2506_13538}.
 \item A self-contained open-source implementation with no embedded model and no API keys, packaged for direct use by MCP clients \cite{val_alpha_ontology_mcp_GitHub_Repository}.
 \end{itemize}
 
@@ -42,7 +46,7 @@ This paper studies ontology-mcp as both a designed system and a software artifac
 
 \subsection{Architectural principles}
 
-MCP supplies the integration substrate. Introduced in late 2024 to standardize a proliferating landscape of tool interfaces for foundation models, MCP is emerging as a de facto industry standard whose client-server, JSON-RPC structure supports semantic interoperability between models and external resources \cite{arxiv_2506_13538} \cite{arxiv_2508_19239}. ontology-mcp builds on this substrate by serving its ontology as MCP tools rather than as prompt text or embedded model calls, so any compliant agent can discover and invoke the interface.
+MCP supplies the integration substrate. Introduced in late 2024 to standardize a proliferating landscape of tool interfaces for foundation models, MCP is emerging as a de facto industry standard whose client-server, JSON-RPC structure supports semantic interoperability between models and external resources \cite{arxiv_2506_13538,arxiv_2508_19239}. ontology-mcp builds on this substrate by serving its ontology as MCP tools rather than as prompt text or embedded model calls, so any compliant agent can discover and invoke the interface.
 
 The gating mechanism responds to risks documented across the MCP ecosystem. Empirical studies report that MCP servers, despite strong health metrics, exhibit vulnerability classes specific to AI-driven, non-deterministic control flow, most of which do not overlap with traditional software vulnerabilities \cite{arxiv_2506_13538}. After integration, attacker-controlled tool metadata can shape model reasoning and induce attacker-intended operations that hosts execute without independent verification \cite{arxiv_2510_16558}. Catalog gating addresses this second risk at the interface level: access to text-to-SQL tools is mediated by an explicit catalog, bounding the database operations an agent can attempt before any reasoning takes place. We stress that this is a design-level mitigation; the present study does not test it against the attack surfaces catalogued in prior work.
 
@@ -60,7 +64,7 @@ The files fall into nine top-level groups (Table \ref{tab:table_groups}). Implem
 
 \subsection{Methodological limitations}
 
-Three limitations bound what this method can establish. First, the analysis is descriptive and static: it characterizes design and structure but does not measure runtime behavior such as query accuracy, join correctness, or latency, and the artifact contains no benchmark results from which such claims could follow. Second, the security properties of catalog gating remain design assertions; validating them would require pipelines of the kind used in prior MCP studies, which pair general-purpose static analysis with MCP-specific scanners \cite{arxiv_2506_13538} or perform pre-integration inspection of tool metadata \cite{arxiv_2510_16558}, and we did not run such tools here. Third, the findings describe a single repository and do not generalize to the broader MCP server population studied at scale elsewhere \cite{arxiv_2506_13538} \cite{arxiv_2510_16558}.
+Three limitations bound what this method can establish. First, the analysis is descriptive and static: it characterizes design and structure but does not measure runtime behavior such as query accuracy, join correctness, or latency, and the artifact contains no benchmark results from which such claims could follow. Second, the security properties of catalog gating remain design assertions; validating them would require pipelines of the kind used in prior MCP studies, which pair general-purpose static analysis with MCP-specific scanners \cite{arxiv_2506_13538} or perform pre-integration inspection of tool metadata \cite{arxiv_2510_16558}, and we did not run such tools here. Third, the findings describe a single repository and do not generalize to the broader MCP server population studied at scale elsewhere \cite{arxiv_2506_13538,arxiv_2510_16558}.
 
 \section{Results}
 
@@ -102,7 +106,7 @@ The MCP security literature tempers any confidence in the protocol alone. One st
 
 The evidence base for these observations is descriptive, and its limits should be stated plainly. We characterize the system through its repository composition and documented design; the material reviewed contains no benchmark results for end-to-end text-to-SQL accuracy, no user study, and no security audit of the server. The benefits discussed above are therefore indirect, drawn from related systems rather than measured here: the 10.82-point gain belongs to OGDA \cite{arxiv_2611_12114}, not to ontology-mcp. The repository description states that the server builds the ontology, but it does not characterize the construction procedure in enough detail to assess the manual effort required or the behavior under schema evolution. This is also a single-repository case study, so generalization to other codebases or deployment contexts remains untested.
 
-Several directions for follow-up work emerge from these gaps. Controlled evaluation across multiple LLM backbones, as OGDA conducted with three backbones on KramaBench and DiscoveryBench \cite{arxiv_2611_12114}, would test whether validated joins and catalog gating measurably reduce wrong-table and wrong-join errors. The construction side could borrow agentic hypothesis testing, pairing proposers that induce terms and joins with verifiers that check them against the data, to lower curation cost while keeping review authority with humans \cite{arxiv_2611_12114}. The server should also be run through MCP-specific security analysis, since ecosystem studies show that even well-built servers operate in registries with weak vetting \cite{arxiv_2510_16558}. Finally, the industrial results on explicit asset and temporal bindings \cite{arxiv_2612_18004} suggest that business ontologies could benefit from equally explicit row-level and time-scoped constraints, which the documented design does not yet address.
+Several directions for follow-up work emerge from these gaps. Controlled evaluation across multiple LLM backbones, as OGDA conducted with three backbones on KramaBench and DiscoveryBench \cite{arxiv_2611_12114}, would test whether validated joins and catalog gating measurably reduce wrong-table and wrong-join errors. The construction side could borrow agentic hypothesis testing, pairing proposers that induce terms and joins with verifiers that check them against the data, to lower curation cost while keeping review authority with humans \cite{arxiv_2611_12114}. The server should also be run through MCP-specific security analysis, since ecosystem studies show that even well-built servers operate in registries with weak vetting \cite{arxiv_2506_13538}. Finally, the industrial results on explicit asset and temporal bindings \cite{arxiv_2612_18004} suggest that business ontologies could benefit from equally explicit row-level and time-scoped constraints, which the documented design does not yet address.
 
 \section{Conclusion}
 
@@ -135,79 +139,47 @@ Aggregate metadata quality score: 0.867.
 Threshold: 0.6.
 Passed: True.
 Fulltext methodological appraisal was not performed.
+
 \noindent\textbf{Supporting tables and figures:} Table~\ref{tab:main}, Table~\ref{tab:table_summary}, Table~\ref{tab:table_groups}, Figure~\ref{fig:figure_trend}, Figure~\ref{fig:figure_histogram}, Figure~\ref{fig:figure_bar}.\par
+
 \begin{table}[htbp]
 \centering
-\caption{Data table for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\caption{Repository file snapshot (first 15 rows).}
 \label{tab:main}
 \sbox0{%
 \begin{tabular}{lllll}
 \toprule
-group & file & bytes & kb & extension \\
+Group & File & Bytes & KB & Extension \\
 \midrule
-.claude-plugin & .claude-plugin/marketplace.json & 791.0 & 0.772 & .json \\
-.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478.0 & 0.467 & .md \\
-.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360.0 & 0.352 & .md \\
-.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177.0 & 0.173 & .md \\
-.github & .github/workflows/ci.yml & 1899.0 & 1.854 & .yml \\
-root & .gitignore & 77.0 & 0.075 & no\_ext \\
-root & CHANGELOG.md & 7213.0 & 7.044 & .md \\
-root & CITATION.cff & 1204.0 & 1.176 & .cff \\
-root & CODE\_OF\_CONDUCT.md & 5381.0 & 5.255 & .md \\
-root & CONTRIBUTING.md & 2975.0 & 2.905 & .md \\
-root & LICENSE & 11358.0 & 11.092 & no\_ext \\
-root & README.md & 10503.0 & 10.257 & .md \\
-root & SECURITY.md & 3232.0 & 3.156 & .md \\
-docs & docs/agent-verification-claude-code.md & 10930.0 & 10.674 & .md \\
-docs & docs/agent-verification-vibe.md & 14319.0 & 13.983 & .md \\
-docs & docs/agent-verification.md & 52436.0 & 51.207 & .md \\
-docs & docs/architecture.md & 7032.0 & 6.867 & .md \\
-docs & docs/quickstart.md & 3243.0 & 3.167 & .md \\
-examples & examples/make\_demo\_database.py & 2739.0 & 2.675 & .py \\
-root & plugin.json & 326.0 & 0.318 & .json \\
-root & pyproject.toml & 1266.0 & 1.236 & .toml \\
-scripts & scripts/test\_agent\_skills.py & 11370.0 & 11.104 & .py \\
-skills & skills/ontology-mcp-ask/SKILL.md & 3938.0 & 3.846 & .md \\
-skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474.0 & 2.416 & .md \\
-skills & skills/ontology-mcp-build/SKILL.md & 4552.0 & 4.445 & .md \\
-skills & skills/ontology-mcp-build/references/tool-reference.md & 3238.0 & 3.162 & .md \\
-skills & skills/ontology-mcp-build/references/validation-rules.md & 2336.0 & 2.281 & .md \\
-skills & skills/ontology-mcp-setup/SKILL.md & 3690.0 & 3.604 & .md \\
-skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377.0 & 2.321 & .md \\
-src & src/ontology\_mcp/\_\_init\_\_.py & 92.0 & 0.09 & .py \\
-src & src/ontology\_mcp/\_\_main\_\_.py & 203.0 & 0.198 & .py \\
-src & src/ontology\_mcp/config.py & 1832.0 & 1.789 & .py \\
-src & src/ontology\_mcp/db.py & 3689.0 & 3.603 & .py \\
-src & src/ontology\_mcp/ontology.py & 21140.0 & 20.645 & .py \\
-src & src/ontology\_mcp/search.py & 5117.0 & 4.997 & .py \\
-src & src/ontology\_mcp/server.py & 32751.0 & 31.983 & .py \\
-src & src/ontology\_mcp/session.py & 1277.0 & 1.247 & .py \\
-src & src/ontology\_mcp/source.py & 15093.0 & 14.739 & .py \\
-src & src/ontology\_mcp/validation.py & 9642.0 & 9.416 & .py \\
-tests & tests/test\_agent\_harness.py & 2355.0 & 2.3 & .py \\
-tests & tests/test\_end\_to\_end.py & 12088.0 & 11.805 & .py \\
-tests & tests/test\_mysql\_live.py & 6571.0 & 6.417 & .py \\
-tests & tests/test\_mysql\_source.py & 3095.0 & 3.022 & .py \\
-tests & tests/test\_ontology\_sqlite.py & 4438.0 & 4.334 & .py \\
-tests & tests/test\_search.py & 2085.0 & 2.036 & .py \\
-tests & tests/test\_session.py & 752.0 & 0.734 & .py \\
-tests & tests/test\_source\_redaction.py & 3101.0 & 3.028 & .py \\
-tests & tests/test\_validation.py & 4736.0 & 4.625 & .py \\
-tests & tests/test\_validation\_mysql.py & 3213.0 & 3.138 & .py \\
+.claude-plugin & .claude-plugin/marketplace.json & 791 & 0.77 & .json \\
+.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478 & 0.47 & .md \\
+.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360 & 0.35 & .md \\
+.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177 & 0.17 & .md \\
+.github & .github/workflows/ci.yml & 1,899 & 1.85 & .yml \\
+root & .gitignore & 77 & 0.07 & (no ext) \\
+root & CHANGELOG.md & 7,213 & 7.04 & .md \\
+root & CITATION.cff & 1,204 & 1.18 & .cff \\
+root & CODE\_OF\_CONDUCT.md & 5,381 & 5.25 & .md \\
+root & CONTRIBUTING.md & 2,975 & 2.90 & .md \\
+root & LICENSE & 11,358 & 11.09 & (no ext) \\
+root & README.md & 10,503 & 10.26 & .md \\
+root & SECURITY.md & 3,232 & 3.16 & .md \\
+docs & docs/agent-verification-claude-code.md & 10,930 & 10.67 & .md \\
+docs & docs/agent-verification-vibe.md & 14,319 & 13.98 & .md \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
 \begin{table}[htbp]
 \centering
-\caption{Descriptive statistics for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\caption{Descriptive statistics for dataset variables.}
 \label{tab:table_summary}
 \sbox0{%
 \begin{tabular}{llllllll}
 \toprule
-column & count & mean & median & std & iqr & min & max \\
+Column & Count & Mean & Median & STD & IQR & Min & Max \\
 \midrule
-bytes & 49 & 6228.24 & 3232 & 9073.18 & 5200 & 77 & 52436 \\
+bytes & 49 & 6,228.24 & 3,232 & 9,073.18 & 5,200 & 77 & 52,436 \\
 kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \bottomrule
 \end{tabular}}
@@ -215,41 +187,41 @@ kb & 49 & 6.08 & 3.16 & 8.86 & 5.08 & 0.07 & 51.21 \\
 \end{table}
 \begin{table}[htbp]
 \centering
-\caption{Group summaries for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
+\caption{Grouped summary statistics.}
 \label{tab:table_groups}
 \sbox0{%
-\begin{tabular}{lllll}
+\begin{tabular}{llll}
 \toprule
-group\_column & group & count & mean\_bytes & mean\_kb \\
+Group & Count & Mean bytes & Mean KB \\
 \midrule
-group & .claude-plugin & 1 & 791 & 0.77 \\
-group & .github & 4 & 728.50 & 0.71 \\
-group & docs & 5 & 17592 & 17.18 \\
-group & examples & 1 & 2739 & 2.67 \\
-group & root & 10 & 4353.50 & 4.25 \\
-group & scripts & 1 & 11370 & 11.10 \\
-group & skills & 7 & 3229.29 & 3.15 \\
-group & src & 10 & 9083.60 & 8.87 \\
-group & tests & 10 & 4243.40 & 4.14 \\
+.claude-plugin & 1 & 791 & 0.77 \\
+.github & 4 & 728.50 & 0.71 \\
+docs & 5 & 17,592 & 17.18 \\
+examples & 1 & 2,739 & 2.67 \\
+root & 10 & 4,353.50 & 4.25 \\
+scripts & 1 & 11,370 & 11.10 \\
+skills & 7 & 3,229.29 & 3.15 \\
+src & 10 & 9,083.60 & 8.87 \\
+tests & 10 & 4,243.40 & 4.14 \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_trend.pdf}
+\includegraphics[width=0.96\columnwidth]{figures/figure_trend.pdf}
 \caption{Trend of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_trend}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_histogram.pdf}
+\includegraphics[width=0.96\columnwidth]{figures/figure_histogram.pdf}
 \caption{Distribution of bytes for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_histogram}
 \end{figure}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/figure_bar.pdf}
+\includegraphics[width=0.96\columnwidth]{figures/figure_bar.pdf}
 \caption{Mean bytes by group for val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \label{fig:figure_bar}
 \end{figure}
