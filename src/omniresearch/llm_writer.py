@@ -17,6 +17,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 from .adapters import AdapterError, HttpClient
@@ -244,6 +245,40 @@ class DeterministicSectionWriter:
         return "\n".join(lines) + "\n"
 
 
+
+def load_writing_skill_rules(
+    language: str = "en",
+    skills_dir: Path | None = None,
+) -> str:
+    """Load concise style rules from .agents/skills/omni-natural-writing(-en)/SKILL.md."""
+    base = skills_dir if skills_dir is not None else Path(__file__).resolve().parents[2] / ".agents" / "skills"
+    skill_name = "omni-natural-writing" if language == "id" else "omni-natural-writing-en"
+    skill_path = base / skill_name / "SKILL.md"
+    if not skill_path.is_file():
+        return ""
+    raw = skill_path.read_text(encoding="utf-8")
+    # Strip YAML frontmatter if present
+    if raw.startswith("---"):
+        parts = raw.split("---", 2)
+        if len(parts) == 3:
+            raw = parts[2]
+    # Extract only the bulleted writing rules so JSON output format instructions stay clean
+    capturing = False
+    rules: list[str] = []
+    for line in raw.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            heading = stripped.lower()
+            if "writing rules" in heading or "aturan penulisan" in heading:
+                capturing = True
+                continue
+            if capturing:
+                break
+        if capturing and stripped.startswith("- "):
+            rules.append(stripped)
+    return " ".join(rules)
+
+
 class LlmSectionWriter:
     """Writes a section from verified-source and metrics context via a chat LLM."""
 
@@ -292,6 +327,7 @@ class LlmSectionWriter:
         figure_labels: list[str] | None = None,
         table_labels: list[str] | None = None,
         has_metrics: bool = False,
+        use_writing_skill: bool = True,
     ) -> str:
         prose_lang = "Indonesian" if language == "id" else "English"
         allowed = ", ".join(source_keys)
@@ -309,6 +345,10 @@ class LlmSectionWriter:
             parts.append(
                 f"When referencing figures or tables, use only these LaTeX labels with \\ref{{label}}: {', '.join(labels)}."
             )
+        if use_writing_skill:
+            skill_rules = load_writing_skill_rules(language=language)
+            if skill_rules:
+                parts.append(f"Natural writing style rules: {skill_rules}")
         parts.append("Return a JSON object with a single field text containing the section in Markdown.")
         return " ".join(parts)
 

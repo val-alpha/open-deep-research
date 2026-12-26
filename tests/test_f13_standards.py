@@ -218,3 +218,23 @@ def test_welch_t_test_and_analyze_dataset_inferential_stats() -> None:
     assert len(res["inferential_tests"]) == 1
     assert res["inferential_tests"][0]["metric_column"] == "score"
     assert res["inferential_tests"][0]["p_value"] < 0.01
+
+
+def test_llm_writer_injects_omni_natural_writing_skills() -> None:
+    from omniresearch.llm_writer import LlmSectionWriter, load_writing_skill_rules
+
+    en_rules = load_writing_skill_rules("en")
+    id_rules = load_writing_skill_rules("id")
+    assert "one clear main idea" in en_rules.lower()
+    assert "satu ide utama" in id_rules.lower()
+
+    writer = LlmSectionWriter(api_key="test-key")
+    en_prompt = writer.system_prompt(["ref1"], language="en")
+    id_prompt = writer.system_prompt(["ref1"], language="id")
+    assert "Natural writing style rules:" in en_prompt
+    assert "one clear main idea" in en_prompt.lower()
+    assert "Natural writing style rules:" in id_prompt
+    assert "satu ide utama" in id_prompt.lower()
+
+    no_skill = writer.system_prompt(["ref1"], language="en", use_writing_skill=False)
+    assert "Natural writing style rules:" not in no_skill
