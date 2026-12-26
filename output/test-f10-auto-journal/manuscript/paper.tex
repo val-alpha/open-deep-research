@@ -4,6 +4,8 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{placeins}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
 \sloppy
 \begin{document}
 \title{val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
@@ -11,7 +13,7 @@
 \date{}
 \maketitle
 \begin{abstract}
-Metadata-based systematic review of val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases. Fulltext eligibility assessment was not performed.
+Large language model (LLM) agents increasingly operate on enterprise data through standardized tool interfaces, and the Model Context Protocol (MCP) is rapidly emerging as a de facto standard for connecting agents with external tools. When relational databases are exposed through flat tool interfaces, however, agents must rediscover schema semantics at query time; prior work shows that such unguided exploration exhausts the context window, degrades reasoning, and propagates errors into final answers. We present ontology-mcp, an MCP server that builds and serves a business ontology over SQL databases. The server exposes three primitives to any connected agent: business terms, validated joins, and catalog-gated text-to-SQL tools. By design it embeds no LLM and requires no API keys; the connected agent remains the reasoning component, while the server supplies validated semantic structure. This follows the ontology-to-tools compilation paradigm, in which ontological specifications are compiled into executable tool interfaces that enforce semantic constraints during generation rather than through post-hoc validation, and it complements ontology-grounded data agents and ontology-driven industrial agents. In contrast to paradigms in which LLMs themselves construct knowledge graphs or embeddings, ontology-mcp keeps model reasoning entirely outside the server. The artifact comprises 49 tracked files totaling 305,184 bytes, implemented primarily in Python, with dedicated source and test directories of ten files each, alongside documentation, skills, and examples [title:val-alpha/ontology-mcp github repository]. Because MCP ecosystems carry documented security and maintainability risks, we frame catalog gating and the absence of embedded credentials as design rationale for reduced exposure, not as evaluated guarantees.
 \end{abstract}
 \noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
 \section{Introduction}
@@ -132,8 +134,10 @@ Security warrants particular attention in deployment. A large-scale study of 1,8
 Future work follows three directions. First, controlled evaluation on text-to-SQL and data-analysis benchmarks is needed to quantify the benefit of validated joins and catalog gating relative to ungrounded baselines. Second, the business ontology could be constructed and maintained dynamically through agentic hypothesis testing, in which proposer and verifier agents induce and check schemas, concepts, and relations against the underlying data \cite{arxiv_2611_12114}. Third, the symbolic layer could be complemented by learned semantics: LLM-empowered knowledge graph embedding offers mechanisms for enriching structured knowledge with language-driven representations \cite{arxiv_2501_07766}, and survey work identifies knowledge-graph-based reasoning and dynamic knowledge memory for agentic systems as key research directions \cite{arxiv_2510_20345}. More broadly, ontology-mcp illustrates a pattern that we expect to generalize: serving formal, domain-specific semantics through standardized agent protocols, so that the connected model supplies intelligence while shared infrastructure supplies correctness.
 \section{PRISMA review flow}
 \noindent Identified records: 9\par
+\noindent Duplicates removed: 0\par
 \noindent Screened records: 9\par
-\noindent Included metadata records: 9\par
+\noindent Records excluded: 0\par
+\noindent Included records: 9\par
 \noindent Fulltext eligibility assessment: not performed\par
 \begin{figure}[htbp]
 \centering
@@ -156,55 +160,55 @@ Fulltext methodological appraisal was not performed.
 \toprule
 group & file & bytes & kb & extension \\
 \midrule
-.claude-plugin & .claude-plugin/marketplace.json & 791 & 0.77 & .json \\
-.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478 & 0.47 & .md \\
-.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360 & 0.35 & .md \\
-.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177 & 0.17 & .md \\
-.github & .github/workflows/ci.yml & 1899 & 1.85 & .yml \\
-root & .gitignore & 77 & 0.07 & no\_ext \\
-root & CHANGELOG.md & 7213 & 7.04 & .md \\
-root & CITATION.cff & 1204 & 1.18 & .cff \\
-root & CODE\_OF\_CONDUCT.md & 5381 & 5.25 & .md \\
-root & CONTRIBUTING.md & 2975 & 2.90 & .md \\
-root & LICENSE & 11358 & 11.09 & no\_ext \\
-root & README.md & 10503 & 10.26 & .md \\
-root & SECURITY.md & 3232 & 3.16 & .md \\
-docs & docs/agent-verification-claude-code.md & 10930 & 10.67 & .md \\
-docs & docs/agent-verification-vibe.md & 14319 & 13.98 & .md \\
-docs & docs/agent-verification.md & 52436 & 51.21 & .md \\
-docs & docs/architecture.md & 7032 & 6.87 & .md \\
-docs & docs/quickstart.md & 3243 & 3.17 & .md \\
-examples & examples/make\_demo\_database.py & 2739 & 2.67 & .py \\
-root & plugin.json & 326 & 0.32 & .json \\
-root & pyproject.toml & 1266 & 1.24 & .toml \\
-scripts & scripts/test\_agent\_skills.py & 11370 & 11.10 & .py \\
-skills & skills/ontology-mcp-ask/SKILL.md & 3938 & 3.85 & .md \\
-skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474 & 2.42 & .md \\
-skills & skills/ontology-mcp-build/SKILL.md & 4552 & 4.45 & .md \\
-skills & skills/ontology-mcp-build/references/tool-reference.md & 3238 & 3.16 & .md \\
-skills & skills/ontology-mcp-build/references/validation-rules.md & 2336 & 2.28 & .md \\
-skills & skills/ontology-mcp-setup/SKILL.md & 3690 & 3.60 & .md \\
-skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377 & 2.32 & .md \\
-src & src/ontology\_mcp/\_\_init\_\_.py & 92 & 0.09 & .py \\
-src & src/ontology\_mcp/\_\_main\_\_.py & 203 & 0.20 & .py \\
-src & src/ontology\_mcp/config.py & 1832 & 1.79 & .py \\
-src & src/ontology\_mcp/db.py & 3689 & 3.60 & .py \\
-src & src/ontology\_mcp/ontology.py & 21140 & 20.64 & .py \\
-src & src/ontology\_mcp/search.py & 5117 & 5.00 & .py \\
-src & src/ontology\_mcp/server.py & 32751 & 31.98 & .py \\
-src & src/ontology\_mcp/session.py & 1277 & 1.25 & .py \\
-src & src/ontology\_mcp/source.py & 15093 & 14.74 & .py \\
-src & src/ontology\_mcp/validation.py & 9642 & 9.42 & .py \\
-tests & tests/test\_agent\_harness.py & 2355 & 2.30 & .py \\
-tests & tests/test\_end\_to\_end.py & 12088 & 11.80 & .py \\
-tests & tests/test\_mysql\_live.py & 6571 & 6.42 & .py \\
-tests & tests/test\_mysql\_source.py & 3095 & 3.02 & .py \\
-tests & tests/test\_ontology\_sqlite.py & 4438 & 4.33 & .py \\
-tests & tests/test\_search.py & 2085 & 2.04 & .py \\
-tests & tests/test\_session.py & 752 & 0.73 & .py \\
-tests & tests/test\_source\_redaction.py & 3101 & 3.03 & .py \\
-tests & tests/test\_validation.py & 4736 & 4.62 & .py \\
-tests & tests/test\_validation\_mysql.py & 3213 & 3.14 & .py \\
+.claude-plugin & .claude-plugin/marketplace.json & 791.0 & 0.772 & .json \\
+.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478.0 & 0.467 & .md \\
+.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360.0 & 0.352 & .md \\
+.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177.0 & 0.173 & .md \\
+.github & .github/workflows/ci.yml & 1899.0 & 1.854 & .yml \\
+root & .gitignore & 77.0 & 0.075 & no\_ext \\
+root & CHANGELOG.md & 7213.0 & 7.044 & .md \\
+root & CITATION.cff & 1204.0 & 1.176 & .cff \\
+root & CODE\_OF\_CONDUCT.md & 5381.0 & 5.255 & .md \\
+root & CONTRIBUTING.md & 2975.0 & 2.905 & .md \\
+root & LICENSE & 11358.0 & 11.092 & no\_ext \\
+root & README.md & 10503.0 & 10.257 & .md \\
+root & SECURITY.md & 3232.0 & 3.156 & .md \\
+docs & docs/agent-verification-claude-code.md & 10930.0 & 10.674 & .md \\
+docs & docs/agent-verification-vibe.md & 14319.0 & 13.983 & .md \\
+docs & docs/agent-verification.md & 52436.0 & 51.207 & .md \\
+docs & docs/architecture.md & 7032.0 & 6.867 & .md \\
+docs & docs/quickstart.md & 3243.0 & 3.167 & .md \\
+examples & examples/make\_demo\_database.py & 2739.0 & 2.675 & .py \\
+root & plugin.json & 326.0 & 0.318 & .json \\
+root & pyproject.toml & 1266.0 & 1.236 & .toml \\
+scripts & scripts/test\_agent\_skills.py & 11370.0 & 11.104 & .py \\
+skills & skills/ontology-mcp-ask/SKILL.md & 3938.0 & 3.846 & .md \\
+skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474.0 & 2.416 & .md \\
+skills & skills/ontology-mcp-build/SKILL.md & 4552.0 & 4.445 & .md \\
+skills & skills/ontology-mcp-build/references/tool-reference.md & 3238.0 & 3.162 & .md \\
+skills & skills/ontology-mcp-build/references/validation-rules.md & 2336.0 & 2.281 & .md \\
+skills & skills/ontology-mcp-setup/SKILL.md & 3690.0 & 3.604 & .md \\
+skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377.0 & 2.321 & .md \\
+src & src/ontology\_mcp/\_\_init\_\_.py & 92.0 & 0.09 & .py \\
+src & src/ontology\_mcp/\_\_main\_\_.py & 203.0 & 0.198 & .py \\
+src & src/ontology\_mcp/config.py & 1832.0 & 1.789 & .py \\
+src & src/ontology\_mcp/db.py & 3689.0 & 3.603 & .py \\
+src & src/ontology\_mcp/ontology.py & 21140.0 & 20.645 & .py \\
+src & src/ontology\_mcp/search.py & 5117.0 & 4.997 & .py \\
+src & src/ontology\_mcp/server.py & 32751.0 & 31.983 & .py \\
+src & src/ontology\_mcp/session.py & 1277.0 & 1.247 & .py \\
+src & src/ontology\_mcp/source.py & 15093.0 & 14.739 & .py \\
+src & src/ontology\_mcp/validation.py & 9642.0 & 9.416 & .py \\
+tests & tests/test\_agent\_harness.py & 2355.0 & 2.3 & .py \\
+tests & tests/test\_end\_to\_end.py & 12088.0 & 11.805 & .py \\
+tests & tests/test\_mysql\_live.py & 6571.0 & 6.417 & .py \\
+tests & tests/test\_mysql\_source.py & 3095.0 & 3.022 & .py \\
+tests & tests/test\_ontology\_sqlite.py & 4438.0 & 4.334 & .py \\
+tests & tests/test\_search.py & 2085.0 & 2.036 & .py \\
+tests & tests/test\_session.py & 752.0 & 0.734 & .py \\
+tests & tests/test\_source\_redaction.py & 3101.0 & 3.028 & .py \\
+tests & tests/test\_validation.py & 4736.0 & 4.625 & .py \\
+tests & tests/test\_validation\_mysql.py & 3213.0 & 3.138 & .py \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd0>\columnwidth\resizebox{\columnwidth}{!}{\usebox0}\else\usebox0\fi

@@ -5,17 +5,17 @@
 \usepackage{booktabs}
 \usepackage{placeins}
 \usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
 \sloppy
 \title{val-alpha/ontology-mcp: Business Ontology MCP Server over SQL Databases}
 \author{Val Alpha (Val Labs, Corresponding author)}
 \date{}
 \begin{document}
 \maketitle
+\begin{abstract}
+Large language model (LLM) agents increasingly interact with operational databases through tool interfaces, yet raw SQL schemas expose little of the business meaning that correct analytical queries require: terms are ambiguous, join paths are implicit, and uncontrolled text-to-SQL generation can reach tables an agent was never intended to touch. This paper presents ontology-mcp, a Model Context Protocol (MCP) server that builds and serves a business ontology over existing SQL databases. The server exposes curated business terms, validated join paths, and catalog-gated text-to-SQL tools to any connected AI agent. By design it contains no LLM and requires no API keys: the connected agent remains the sole reasoning component, while the server contributes deterministic semantic structure. The approach builds on MCP, which is rapidly consolidating as a de facto standard for connecting foundation models with external tools, and it operationalizes recent evidence that ontological grounding reduces exploration overhead and constrains agent behavior during data analysis. In contrast to pipelines that construct knowledge graphs by extracting and fusing schemas from text with LLMs, and to work on learned semantic representations such as knowledge graph embeddings, ontology-mcp treats the ontology as a compiled, executable interface in the spirit of ontology-to-tools compilation, so that semantic constraints are enforced through the tool interface itself rather than only through post-hoc validation. Catalog gating of tools additionally responds to documented security and maintainability risks in the MCP ecosystem, including MCP-specific vulnerabilities and metadata-driven manipulation of agent behavior.
+\end{abstract}
 \noindent\textbf{Keywords:} ontology, MCP, text-to-SQL, business semantics, reproducible pipeline\par
-\section*{Abstract}
-
-Large language model (LLM) agents increasingly interact with operational databases through tool interfaces, yet raw SQL schemas expose little of the business meaning that correct analytical queries require: terms are ambiguous, join paths are implicit, and uncontrolled text-to-SQL generation can reach tables an agent was never intended to touch. This paper presents ontology-mcp, a Model Context Protocol (MCP) server that builds and serves a business ontology over existing SQL databases. The server exposes curated business terms, validated join paths, and catalog-gated text-to-SQL tools to any connected AI agent. By design it contains no LLM and requires no API keys: the connected agent remains the sole reasoning component, while the server contributes deterministic semantic structure. The approach builds on MCP, which is rapidly consolidating as a de facto standard for connecting foundation models with external tools \cite{arxiv_2508_19239}, and it operationalizes recent evidence that ontological grounding reduces exploration overhead and constrains agent behavior during data analysis \cite{arxiv_2612_18004}. In contrast to pipelines that construct knowledge graphs by extracting and fusing schemas from text with LLMs \cite{arxiv_2510_20345}, and to work on learned semantic representations such as knowledge graph embeddings \cite{arxiv_2501_07766}, ontology-mcp treats the ontology as a compiled, executable interface in the spirit of ontology-to-tools compilation, so that semantic constraints are enforced through the tool interface itself rather than only through post-hoc validation \cite{arxiv_2602_03439}. Catalog gating of tools additionally responds to documented security and maintainability risks in the MCP ecosystem, including MCP-specific vulnerabilities and metadata-driven manipulation of agent behavior \cite{arxiv_2510_16558}. We describe the architecture, the ontology model, and the artifact itself: a primarily Python codebase of 49 tracked files totaling 305,184 bytes, organized into source, test, documentation, skill, example, and script components \cite{val_alpha_ontology_mcp_GitHub_Repository}. Beyond the repository's documented design, no independent empirical evaluation is available, and this paper accordingly makes no performance claims.
-
 \section{Introduction}
 
 Large language model (LLM) agents are moving from isolated chat interfaces toward systems that act on live enterprise data. A central enabler of this shift is the Model Context Protocol (MCP), introduced in late 2024 to standardize how foundation models discover and invoke external tools; large-scale evidence indicates that MCP is rapidly emerging as a de facto industry standard \cite{arxiv_2506_13538}. Survey work on adaptive and context-aware transport systems likewise observes an implicit convergence toward MCP-like architectures, whose client-server and JSON-RPC structure supports semantic interoperability across heterogeneous context sources \cite{arxiv_2508_19239}. Among the targets an agent can be given, few are as valuable, or as unforgiving, as the relational databases that hold an organization's operational records.
@@ -165,55 +165,55 @@ In summary, ontology-mcp illustrates a pragmatic pattern for trustworthy agent a
 \toprule
 group & file & bytes & kb & extension \\
 \midrule
-.claude-plugin & .claude-plugin/marketplace.json & 791 & 0.77 & .json \\
-.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478 & 0.47 & .md \\
-.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360 & 0.35 & .md \\
-.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177 & 0.17 & .md \\
-.github & .github/workflows/ci.yml & 1899 & 1.85 & .yml \\
-root & .gitignore & 77 & 0.07 & no\_ext \\
-root & CHANGELOG.md & 7213 & 7.04 & .md \\
-root & CITATION.cff & 1204 & 1.18 & .cff \\
-root & CODE\_OF\_CONDUCT.md & 5381 & 5.25 & .md \\
-root & CONTRIBUTING.md & 2975 & 2.90 & .md \\
-root & LICENSE & 11358 & 11.09 & no\_ext \\
-root & README.md & 10503 & 10.26 & .md \\
-root & SECURITY.md & 3232 & 3.16 & .md \\
-docs & docs/agent-verification-claude-code.md & 10930 & 10.67 & .md \\
-docs & docs/agent-verification-vibe.md & 14319 & 13.98 & .md \\
-docs & docs/agent-verification.md & 52436 & 51.21 & .md \\
-docs & docs/architecture.md & 7032 & 6.87 & .md \\
-docs & docs/quickstart.md & 3243 & 3.17 & .md \\
-examples & examples/make\_demo\_database.py & 2739 & 2.67 & .py \\
-root & plugin.json & 326 & 0.32 & .json \\
-root & pyproject.toml & 1266 & 1.24 & .toml \\
-scripts & scripts/test\_agent\_skills.py & 11370 & 11.10 & .py \\
-skills & skills/ontology-mcp-ask/SKILL.md & 3938 & 3.85 & .md \\
-skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474 & 2.42 & .md \\
-skills & skills/ontology-mcp-build/SKILL.md & 4552 & 4.45 & .md \\
-skills & skills/ontology-mcp-build/references/tool-reference.md & 3238 & 3.16 & .md \\
-skills & skills/ontology-mcp-build/references/validation-rules.md & 2336 & 2.28 & .md \\
-skills & skills/ontology-mcp-setup/SKILL.md & 3690 & 3.60 & .md \\
-skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377 & 2.32 & .md \\
-src & src/ontology\_mcp/\_\_init\_\_.py & 92 & 0.09 & .py \\
-src & src/ontology\_mcp/\_\_main\_\_.py & 203 & 0.20 & .py \\
-src & src/ontology\_mcp/config.py & 1832 & 1.79 & .py \\
-src & src/ontology\_mcp/db.py & 3689 & 3.60 & .py \\
-src & src/ontology\_mcp/ontology.py & 21140 & 20.64 & .py \\
-src & src/ontology\_mcp/search.py & 5117 & 5.00 & .py \\
-src & src/ontology\_mcp/server.py & 32751 & 31.98 & .py \\
-src & src/ontology\_mcp/session.py & 1277 & 1.25 & .py \\
-src & src/ontology\_mcp/source.py & 15093 & 14.74 & .py \\
-src & src/ontology\_mcp/validation.py & 9642 & 9.42 & .py \\
-tests & tests/test\_agent\_harness.py & 2355 & 2.30 & .py \\
-tests & tests/test\_end\_to\_end.py & 12088 & 11.80 & .py \\
-tests & tests/test\_mysql\_live.py & 6571 & 6.42 & .py \\
-tests & tests/test\_mysql\_source.py & 3095 & 3.02 & .py \\
-tests & tests/test\_ontology\_sqlite.py & 4438 & 4.33 & .py \\
-tests & tests/test\_search.py & 2085 & 2.04 & .py \\
-tests & tests/test\_session.py & 752 & 0.73 & .py \\
-tests & tests/test\_source\_redaction.py & 3101 & 3.03 & .py \\
-tests & tests/test\_validation.py & 4736 & 4.62 & .py \\
-tests & tests/test\_validation\_mysql.py & 3213 & 3.14 & .py \\
+.claude-plugin & .claude-plugin/marketplace.json & 791.0 & 0.772 & .json \\
+.github & .github/ISSUE\_TEMPLATE/bug\_report.md & 478.0 & 0.467 & .md \\
+.github & .github/ISSUE\_TEMPLATE/feature\_request.md & 360.0 & 0.352 & .md \\
+.github & .github/PULL\_REQUEST\_TEMPLATE.md & 177.0 & 0.173 & .md \\
+.github & .github/workflows/ci.yml & 1899.0 & 1.854 & .yml \\
+root & .gitignore & 77.0 & 0.075 & no\_ext \\
+root & CHANGELOG.md & 7213.0 & 7.044 & .md \\
+root & CITATION.cff & 1204.0 & 1.176 & .cff \\
+root & CODE\_OF\_CONDUCT.md & 5381.0 & 5.255 & .md \\
+root & CONTRIBUTING.md & 2975.0 & 2.905 & .md \\
+root & LICENSE & 11358.0 & 11.092 & no\_ext \\
+root & README.md & 10503.0 & 10.257 & .md \\
+root & SECURITY.md & 3232.0 & 3.156 & .md \\
+docs & docs/agent-verification-claude-code.md & 10930.0 & 10.674 & .md \\
+docs & docs/agent-verification-vibe.md & 14319.0 & 13.983 & .md \\
+docs & docs/agent-verification.md & 52436.0 & 51.207 & .md \\
+docs & docs/architecture.md & 7032.0 & 6.867 & .md \\
+docs & docs/quickstart.md & 3243.0 & 3.167 & .md \\
+examples & examples/make\_demo\_database.py & 2739.0 & 2.675 & .py \\
+root & plugin.json & 326.0 & 0.318 & .json \\
+root & pyproject.toml & 1266.0 & 1.236 & .toml \\
+scripts & scripts/test\_agent\_skills.py & 11370.0 & 11.104 & .py \\
+skills & skills/ontology-mcp-ask/SKILL.md & 3938.0 & 3.846 & .md \\
+skills & skills/ontology-mcp-ask/references/gates-and-rejections.md & 2474.0 & 2.416 & .md \\
+skills & skills/ontology-mcp-build/SKILL.md & 4552.0 & 4.445 & .md \\
+skills & skills/ontology-mcp-build/references/tool-reference.md & 3238.0 & 3.162 & .md \\
+skills & skills/ontology-mcp-build/references/validation-rules.md & 2336.0 & 2.281 & .md \\
+skills & skills/ontology-mcp-setup/SKILL.md & 3690.0 & 3.604 & .md \\
+skills & skills/ontology-mcp-setup/references/troubleshooting.md & 2377.0 & 2.321 & .md \\
+src & src/ontology\_mcp/\_\_init\_\_.py & 92.0 & 0.09 & .py \\
+src & src/ontology\_mcp/\_\_main\_\_.py & 203.0 & 0.198 & .py \\
+src & src/ontology\_mcp/config.py & 1832.0 & 1.789 & .py \\
+src & src/ontology\_mcp/db.py & 3689.0 & 3.603 & .py \\
+src & src/ontology\_mcp/ontology.py & 21140.0 & 20.645 & .py \\
+src & src/ontology\_mcp/search.py & 5117.0 & 4.997 & .py \\
+src & src/ontology\_mcp/server.py & 32751.0 & 31.983 & .py \\
+src & src/ontology\_mcp/session.py & 1277.0 & 1.247 & .py \\
+src & src/ontology\_mcp/source.py & 15093.0 & 14.739 & .py \\
+src & src/ontology\_mcp/validation.py & 9642.0 & 9.416 & .py \\
+tests & tests/test\_agent\_harness.py & 2355.0 & 2.3 & .py \\
+tests & tests/test\_end\_to\_end.py & 12088.0 & 11.805 & .py \\
+tests & tests/test\_mysql\_live.py & 6571.0 & 6.417 & .py \\
+tests & tests/test\_mysql\_source.py & 3095.0 & 3.022 & .py \\
+tests & tests/test\_ontology\_sqlite.py & 4438.0 & 4.334 & .py \\
+tests & tests/test\_search.py & 2085.0 & 2.036 & .py \\
+tests & tests/test\_session.py & 752.0 & 0.734 & .py \\
+tests & tests/test\_source\_redaction.py & 3101.0 & 3.028 & .py \\
+tests & tests/test\_validation.py & 4736.0 & 4.625 & .py \\
+tests & tests/test\_validation\_mysql.py & 3213.0 & 3.138 & .py \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd0>\textwidth\resizebox{\textwidth}{!}{\usebox0}\else\usebox0\fi
