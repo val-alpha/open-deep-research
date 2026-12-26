@@ -274,12 +274,13 @@ class ResearchPipeline:
             )
             self.context["prisma_flow"] = prisma_flow
             self._write("literature/prisma_flow.json", json.dumps(prisma_flow, indent=2), "S4", "json")
-            checklist = build_prisma_checklist(prisma_flow)
-            self.context["prisma_checklist"] = checklist
-            self._write("literature/prisma_checklist.json", json.dumps(checklist, indent=2), "S4", "json")
-            self._write("literature/prisma_checklist.md", prisma_checklist_markdown(checklist), "S4")
             guideline = getattr(self.spec, "reporting_guideline", "auto")
-            if guideline in {"strobe", "consort"}:
+            if guideline in {"auto", "prisma"}:
+                checklist = build_prisma_checklist(prisma_flow)
+                self.context["prisma_checklist"] = checklist
+                self._write("literature/prisma_checklist.json", json.dumps(checklist, indent=2), "S4", "json")
+                self._write("literature/prisma_checklist.md", prisma_checklist_markdown(checklist), "S4")
+            elif guideline in {"strobe", "consort"}:
                 extra_checklist = build_reporting_checklist(guideline, prisma_flow)
                 self._write(f"literature/{guideline}_checklist.json", json.dumps(extra_checklist, indent=2), "S4", "json")
                 self._write(f"literature/{guideline}_checklist.md", reporting_checklist_markdown(extra_checklist), "S4")

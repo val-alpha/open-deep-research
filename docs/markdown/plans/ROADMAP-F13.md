@@ -22,11 +22,11 @@ Dokumen ini merencanakan tahap **F13** berdasarkan audit nyata terhadap artefak 
   - Perketat `word_target` untuk `conclusion` menjadi 180-300 kata pada `default_academic_sections()` untuk mode `paper` maupun `journal`.
   - Tambahkan dukungan bagian opsional `Acknowledgements`, `Threats to Validity` (standar CS/SE), dan `Appendix`.
   - Aktifkan dukungan `CRediT` (Author Contributions) secara konsisten pada mode `paper` selain mode `journal`.
-- [ ] **F13.3 Pengayaan literatur dan kelengkapan BibTeX:**
+- [x] **F13.3 Pengayaan literatur dan kelengkapan BibTeX:**
   - Naikkan default rekomendasi `min_papers` (20-30 untuk original paper dan 30-50 untuk systematic review) dengan tetap mempertahankan override cepat untuk pengujian offline/smoke test.
   - Tambahkan prioritas peringkat untuk artikel peer-reviewed ber-DOI (Crossref/OpenAlex) di atas preprint tanpa venue.
   - Perkaya generator `references.bib` agar mengekstrak dan memformat `doi`, `journal`/`booktitle`, `volume`, `number`, `pages`, dan tipe entri yang sesuai (`@article`, `@inproceedings`, bukan `@misc` untuk semua).
-- [ ] **F13.4 PRISMA 2020 otomatis, full-text eligibility, dan pemisahan checklist:**
+- [x] **F13.4 PRISMA 2020 otomatis, full-text eligibility, dan pemisahan checklist:**
   - Integrasikan ekstraksi teks open-access (arXiv/Unpaywall) untuk mengisi `fulltext_records` secara otomatis beserta alasan eksklusi yang teraudit.
   - Perbaiki generator checklist agar `strobe_checklist.*` dan `consort_checklist.*` hanya dibuat saat `reporting_guideline` secara eksplisit memilihnya (tidak ikut muncul pada review literatur PRISMA murni).
   - Laporkan statistik deduplikasi dan eksklusi judul/abstrak/full-text secara transparan pada diagram dan ringkasan PRISMA.

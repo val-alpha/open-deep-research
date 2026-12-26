@@ -104,3 +104,74 @@ def test_default_academic_sections_tight_conclusion_and_optional_threats() -> No
         ids = [s.id for s in secs_with]
         assert "threats_to_validity" in ids
         assert ids.index("discussion") < ids.index("threats_to_validity") < ids.index("conclusion")
+
+
+def test_sources_to_bib_emits_rich_fields_and_entry_types() -> None:
+    from omniresearch.references import sources_to_bib
+
+    bib = sources_to_bib([
+        {
+            "title": "Journal Article Study",
+            "doi": "10.1000/j-2026",
+            "url": "https://doi.org/10.1000/j-2026",
+            "metadata": {
+                "authors": ["A. Smith"],
+                "container-title": ["Journal of AI"],
+                "volume": "12",
+                "issue": "3",
+                "page": "45-67",
+                "publisher": "Springer",
+                "publication_year": 2026,
+            },
+        },
+        {
+            "title": "Conference Paper Study",
+            "doi": "10.1000/c-2026",
+            "metadata": {
+                "authors": ["B. Jones"],
+                "type": "proceedings-article",
+                "container-title": ["Proc. NeurIPS"],
+                "pages": "100-112",
+                "publication_year": 2026,
+            },
+        },
+    ])
+    assert "@article{10_1000_j_2026," in bib
+    assert "journal = {Journal of AI}" in bib
+    assert "volume = {12}" in bib
+    assert "number = {3}" in bib
+    assert "pages = {45-67}" in bib
+    assert "publisher = {Springer}" in bib
+    assert "@inproceedings{10_1000_c_2026," in bib
+    assert "booktitle = {Proc. NeurIPS}" in bib
+
+
+def test_rank_sources_peer_reviewed_first_and_prisma_counts() -> None:
+    from omniresearch.workflows import RECOMMENDED_MIN_PAPERS, rank_sources_peer_reviewed_first
+
+    assert RECOMMENDED_MIN_PAPERS["paper"] >= 20
+    assert RECOMMENDED_MIN_PAPERS["journal"] >= 30
+
+    ranked = rank_sources_peer_reviewed_first([
+        {"title": "Preprint Only", "arxiv_id": "2601.00001"},
+        {"title": "Peer Reviewed DOI", "doi": "10.1000/pr", "metadata": {"journal": "Nature"}, "verified": True},
+    ])
+    assert ranked[0]["title"] == "Peer Reviewed DOI"
+
+    tex = render_journal_tex(
+        "# Abstract\n\nClean summary.\n\n# Introduction\n\nBody.\n",
+        title="PRISMA Counts Test",
+        prisma={
+            "identification": 20,
+            "duplicates_removed": 3,
+            "screening": 17,
+            "records_excluded": 5,
+            "included": 12,
+            "fulltext_status": "performed",
+            "fulltext_retrieved": 12,
+            "fulltext_excluded": 2,
+        },
+    )
+    assert "Duplicates removed: 3" in tex
+    assert "Records excluded: 5" in tex
+    assert "Fulltext eligibility assessment: performed (retrieved: 12, excluded: 2)" in tex

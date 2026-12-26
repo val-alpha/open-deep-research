@@ -709,12 +709,25 @@ def render_journal_tex(
     )
     parts.extend(body_parts)
     if prisma is not None:
+        ft_status = str(prisma.get("fulltext_status") or "not_performed")
+        ft_line = (
+            f"\\noindent Fulltext eligibility assessment: {latex_escape(ft_status.replace('_', ' '))}"
+            + (
+                f" (retrieved: {latex_escape(str(prisma.get('fulltext_retrieved', 0)))}, "
+                f"excluded: {latex_escape(str(prisma.get('fulltext_excluded', 0)))})"
+                if ft_status == "performed"
+                else ""
+            )
+            + "\\par"
+        )
         parts.extend([
             "\\section{PRISMA review flow}",
             f"\\noindent Identified records: {latex_escape(str(prisma.get('identification', 0)))}\\par",
+            f"\\noindent Duplicates removed: {latex_escape(str(prisma.get('duplicates_removed', 0)))}\\par",
             f"\\noindent Screened records: {latex_escape(str(prisma.get('screening', 0)))}\\par",
-            f"\\noindent Included metadata records: {latex_escape(str(prisma.get('included', 0)))}\\par",
-            "\\noindent Fulltext eligibility assessment: not performed\\par",
+            f"\\noindent Records excluded: {latex_escape(str(prisma.get('records_excluded', 0)))}\\par",
+            f"\\noindent Included records: {latex_escape(str(prisma.get('included', 0)))}\\par",
+            ft_line,
         ])
         if prisma_figure and prisma_figure.get("pdf"):
             parts.extend([

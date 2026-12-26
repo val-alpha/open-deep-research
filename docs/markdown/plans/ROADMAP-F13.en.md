@@ -22,11 +22,11 @@ This document plans phase **F13** based on a direct audit of the generated artif
   - Tighten `word_target` for `conclusion` to 180-300 words in `default_academic_sections()` for both `paper` and `journal` modes.
   - Add optional support for `Acknowledgements`, `Threats to Validity` (CS/SE convention), and `Appendix`.
   - Enable `CRediT` (Author Contributions) consistently in `paper` mode in addition to `journal` mode.
-- [ ] **F13.3 Literature enrichment and BibTeX completeness:**
+- [x] **F13.3 Literature enrichment and BibTeX completeness:**
   - Raise recommended default `min_papers` (20-30 for original papers and 30-50 for systematic reviews) while preserving fast overrides for offline/smoke tests.
   - Prioritize peer-reviewed DOI-backed articles (Crossref/OpenAlex) ahead of unrefereed preprints.
   - Enrich `references.bib` generation to extract and emit `doi`, `journal`/`booktitle`, `volume`, `number`, `pages`, and proper entry types (`@article`, `@inproceedings`, instead of defaulting everything to `@misc`).
-- [ ] **F13.4 Automated PRISMA 2020, full-text eligibility, and checklist separation:**
+- [x] **F13.4 Automated PRISMA 2020, full-text eligibility, and checklist separation:**
   - Wire open-access full-text extraction (arXiv/Unpaywall) to populate `fulltext_records` automatically with auditable exclusion reasons.
   - Emit `strobe_checklist.*` and `consort_checklist.*` only when explicitly selected by `reporting_guideline` (avoid attaching STROBE to pure PRISMA reviews).
   - Report deduplication and title/abstract/full-text exclusion counts transparently in the PRISMA flow diagram and summary.

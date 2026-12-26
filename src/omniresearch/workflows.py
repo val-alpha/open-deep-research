@@ -27,6 +27,7 @@ from .tools import SourceRecord, build_default_registry, coerce_source
 from .web_runs import RUN_ID_PATTERN, run_detail
 
 MAX_UPLOAD_BYTES = 1024 * 1024  # 1 MiB safety cap for inline dataset uploads
+RECOMMENDED_MIN_PAPERS: dict[str, int] = {"report": 5, "paper": 20, "journal": 30}
 _VALID_GUIDELINES = {"auto", "prisma", "strobe", "consort", "none"}
 _REF_RE = re.compile(r"\\ref\{([^}]+)\}")
 _LABEL_RE = re.compile(r"\\label\{([^}]+)\}")
@@ -157,6 +158,24 @@ def _verify_live_metadata(item: Any) -> dict[str, Any]:
     return {"status": "unverified", "title": rec.title, "identifier": rec.dedup_key()}
 
 
+
+def rank_sources_peer_reviewed_first(sources: list[Any]) -> list[Any]:
+    """Prioritize peer-reviewed DOI/venue sources ahead of unrefereed preprints (F13.3)."""
+    def _score(item: Any) -> int:
+        rec = coerce_source(item)
+        meta = rec.metadata or {}
+        score = 0
+        if rec.doi:
+            score += 4
+        if meta.get("journal") or meta.get("container-title") or meta.get("booktitle") or meta.get("venue"):
+            score += 2
+        if rec.verified or (rec.verification or {}).get("http_status") == 200:
+            score += 1
+        return score
+
+    return sorted(sources, key=_score, reverse=True)
+
+
 def _default_live_source_fetcher(query: str, limit: int) -> list[SourceRecord]:
     raw_results = build_default_registry().call("search_literature", query=query, limit=limit)
     items = raw_results.get("sources", []) if isinstance(raw_results, dict) else (raw_results or [])
@@ -265,7 +284,7 @@ def launch_run(
             max_iterations=2,
             min_verified_sources=max(1, min(int(min_papers), int(max_sources))),
         )
-        retrieved = list(iter_result.get("sources") or [])[: int(max_sources)]
+        retrieved = rank_sources_peer_reviewed_first(list(iter_result.get("sources") or []))[: int(max_sources)]
         sources_payload = [
             item.__dict__ if isinstance(item, SourceRecord) else dict(item)
             for item in retrieved
