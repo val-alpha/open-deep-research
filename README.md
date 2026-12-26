@@ -124,6 +124,7 @@ ef{fig:...}` untuk seluruh tabel `booktabs` dan grafik yang dihasilkan, serta pa
 - `docs/markdown/plans/ROADMAP-F10.md` dan `docs/markdown/plans/ROADMAP-F10.en.md`: roadmap dan status F10 standar publikasi.
 - `docs/markdown/plans/ROADMAP-F11.md` dan `docs/markdown/plans/ROADMAP-F11.en.md`: TODO poles tipografi, layout PDF, dan kedalaman riset.
 - `docs/markdown/plans/ROADMAP-F12.md` dan `docs/markdown/plans/ROADMAP-F12.en.md`: rencana paritas live MCP & Web untuk F10/F11 serta panduan pengguna end-to-end.
+- `docs/markdown/plans/ROADMAP-F13.md` dan `docs/markdown/plans/ROADMAP-F13.en.md`: rencana pematangan standar publikasi global untuk auto paper dan auto journal.
 - `docs/markdown/USER-GUIDE-F10-F12.md` dan `docs/markdown/USER-GUIDE-F10-F12.en.md`: panduan pengguna end-to-end untuk CLI, Python, MCP, dan Web.
 - `docs/markdown/implementation.md`: tahap pipeline, identifier, dan batas MVP.
 - `docs/markdown/verification/`: hasil verifikasi akses dan penerimaan.
