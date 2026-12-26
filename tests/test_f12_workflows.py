@@ -209,3 +209,42 @@ def test_web_api_forwards_f10_f12_params_and_returns_status(tmp_path: Path) -> N
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_live_source_fetcher_and_metadata_verifier(monkeypatch) -> None:
+    from omniresearch import workflows
+
+    class _FakeRegistry:
+        def call(self, name, **kwargs):
+            assert name == "search_literature"
+            return {
+                "status": "success",
+                "sources": [
+                    {
+                        "title": "Live Crossref Record",
+                        "doi": "10.1000/live-1",
+                        "verified": False,
+                        "url": "https://doi.org/10.1000/live-1",
+                        "verification": {
+                            "status": "metadata_retrieved",
+                            "adapter": "crossref",
+                            "api_endpoint": "https://api.crossref.org/works",
+                            "retrieved_at": "2026-12-26T00:00:00Z",
+                            "http_status": 200,
+                        },
+                    }
+                ],
+                "errors": [],
+            }
+
+    monkeypatch.setattr(workflows, "build_default_registry", lambda: _FakeRegistry())
+    fetched = workflows._default_live_source_fetcher("ontology mcp", 3)
+    assert len(fetched) == 1
+    assert fetched[0].title == "Live Crossref Record"
+
+    ver = workflows._verify_live_metadata(fetched[0])
+    assert ver["status"] == "verified"
+    assert ver["method"] == "crossref"
+
+    bad = workflows._verify_live_metadata({"title": "Unverified", "verification": {"status": "metadata_retrieved", "http_status": 500}})
+    assert bad["status"] == "unverified"

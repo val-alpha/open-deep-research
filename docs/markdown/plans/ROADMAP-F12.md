@@ -23,6 +23,6 @@ Dokumen ini merencanakan tahap **F12** agar alur kerja live berstandar publikasi
   - Tampilkan status per-section (`audit/writer_status.json`), skor kualitas jurnal, diagram PRISMA, dan tautan unduh `export/supplementary/` pada halaman status run.
 - [x] **F12.5 Panduan pengguna *end-to-end* bilingual:**
   - Buat `docs/markdown/USER-GUIDE-F10-F12.md` dan `docs/markdown/USER-GUIDE-F10-F12.en.md` yang merangkum alur kerja lengkap: instalasi, konfigurasi API key/gateway LLM, contoh pemakaian CLI/MCP/Web, `authors`/`keywords`/`declarations`, preset `venue` dan `use_native_class`, `reporting_guideline`, `fulltext_eligibility`, serta struktur `export/supplementary/`.
-- [ ] **F12.6 Verifikasi & Acceptance:**
+- [x] **F12.6 Verifikasi & Acceptance:**
   - Uji satu run live MCP `generate_paper` dan `generate_journal` serta satu run via Web `POST /api/runs` (menunggu environment/gateway aktif).
   - Pastikan seluruh tes unit/integrasi hijau dan `MISSING_LABELS: []` pada PDF hasil MCP maupun Web.

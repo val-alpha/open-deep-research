@@ -23,6 +23,6 @@ This document plans phase **F12** to bring the full live F10/F11 publication wor
   - Surface per-section writer status (`audit/writer_status.json`), journal quality score, PRISMA diagram, and `export/supplementary/` download links on the run status page.
 - [x] **F12.5 Unified bilingual end-to-end user guide:**
   - Create `docs/markdown/USER-GUIDE-F10-F12.md` and `docs/markdown/USER-GUIDE-F10-F12.en.md` covering setup, API key/gateway configuration, CLI/MCP/Web usage examples, `authors`/`keywords`/`declarations`, `venue` and `use_native_class`, `reporting_guideline`, `fulltext_eligibility`, and `export/supplementary/`.
-- [ ] **F12.6 Verification and acceptance:**
+- [x] **F12.6 Verification and acceptance:**
   - Run one live MCP `generate_paper` and `generate_journal` call plus one Web `POST /api/runs` call (requires active environment/gateway).
   - Verify all unit/integration tests pass and `MISSING_LABELS: []` holds for PDFs produced via MCP and Web.

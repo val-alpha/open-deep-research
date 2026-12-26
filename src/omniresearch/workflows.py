@@ -139,22 +139,29 @@ def _slug_run_id(prefix: str, topic: str) -> str:
 def _verify_live_metadata(item: Any) -> dict[str, Any]:
     rec = coerce_source(item)
     v = rec.verification or {}
-    if v.get("status") == "verified" and rec.verified:
+    is_verified = (v.get("status") == "verified" and rec.verified) or (
+        v.get("status") == "metadata_retrieved"
+        and v.get("http_status") == 200
+        and bool(v.get("api_endpoint"))
+        and bool(v.get("retrieved_at"))
+    )
+    if is_verified:
         return {
             "status": "verified",
             "title": rec.title,
             "identifier": rec.dedup_key(),
             "api_endpoint": v.get("api_endpoint"),
             "retrieved_at": v.get("retrieved_at"),
-            "method": v.get("method", "live_metadata"),
+            "method": v.get("method") or v.get("adapter") or "live_metadata",
         }
     return {"status": "unverified", "title": rec.title, "identifier": rec.dedup_key()}
 
 
 def _default_live_source_fetcher(query: str, limit: int) -> list[SourceRecord]:
     raw_results = build_default_registry().call("search_literature", query=query, limit=limit)
+    items = raw_results.get("sources", []) if isinstance(raw_results, dict) else (raw_results or [])
     out: list[SourceRecord] = []
-    for item in raw_results or []:
+    for item in items:
         rec = coerce_source(item)
         if not rec.title:
             continue
