@@ -1,6 +1,0 @@
-{
-  "run_id": "test-llm-auto-paper",
-  "mode": "paper",
-  "topic": "val-alpha/ontology-mcp: A Zero-LLM Catalog-Gated Business Ontology MCP Server for SQL Databases",
-  "status": "done"
-}

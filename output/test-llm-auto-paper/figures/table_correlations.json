@@ -1,6 +1,0 @@
-{
-  "id": "table_correlations",
-  "path": "figures/table_correlations.tex",
-  "data_artifact": "analysis/metrics.json",
-  "caption": "Numeric correlations for val-alpha/ontology-mcp: A Zero-LLM Catalog-Gated Business Ontology MCP Server for SQL Databases"
-}

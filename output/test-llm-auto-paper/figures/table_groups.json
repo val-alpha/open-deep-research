@@ -1,6 +1,0 @@
-{
-  "id": "table_groups",
-  "path": "figures/table_groups.tex",
-  "data_artifact": "analysis/metrics.json",
-  "caption": "Group summaries for val-alpha/ontology-mcp: A Zero-LLM Catalog-Gated Business Ontology MCP Server for SQL Databases"
-}

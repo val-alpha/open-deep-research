@@ -1,9 +1,0 @@
-{
-  "run_id": "test-llm-auto-journal",
-  "path": "figures/figure.svg",
-  "script_path": "figures/reproduce_figure.py",
-  "data_artifact": "data/values.json",
-  "caption": "Figure for val-alpha/ontology-mcp: Systematic Metadata Review of a Zero-LLM Catalog-Gated Business Ontology MCP Server",
-  "pdf": "figures/figure.pdf",
-  "png": "figures/figure.png"
-}
