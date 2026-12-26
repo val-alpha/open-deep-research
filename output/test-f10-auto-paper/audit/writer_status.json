@@ -26,15 +26,17 @@
     },
     "method": {
       "mode": "llm",
+      "model": "claude-haiku-5-5",
+      "writing_skill": "omni-natural-writing-en",
       "error_type": null,
-      "reason": null,
-      "source_run": "previous_live_llm_restored_after_gateway_timeout"
+      "reason": null
     },
     "results": {
       "mode": "llm",
+      "model": "claude-haiku-5-5",
+      "writing_skill": "omni-natural-writing-en",
       "error_type": null,
-      "reason": null,
-      "source_run": "previous_live_llm_restored_after_gateway_timeout"
+      "reason": null
     },
     "discussion": {
       "mode": "llm",
