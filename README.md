@@ -123,6 +123,7 @@ ef{fig:...}` untuk seluruh tabel `booktabs` dan grafik yang dihasilkan, serta pa
 - `docs/markdown/plans/PLAN-gabungan-v0-v1.en.md`: versi bahasa Inggris.
 - `docs/markdown/plans/ROADMAP-F10.md` dan `docs/markdown/plans/ROADMAP-F10.en.md`: roadmap dan status F10 standar publikasi.
 - `docs/markdown/plans/ROADMAP-F11.md` dan `docs/markdown/plans/ROADMAP-F11.en.md`: TODO poles tipografi, layout PDF, dan kedalaman riset.
+- `docs/markdown/plans/ROADMAP-F12.md` dan `docs/markdown/plans/ROADMAP-F12.en.md`: rencana paritas live MCP & Web untuk F10/F11 serta panduan pengguna end-to-end.
 - `docs/markdown/implementation.md`: tahap pipeline, identifier, dan batas MVP.
 - `docs/markdown/verification/`: hasil verifikasi akses dan penerimaan.
 - `docs/pdf/plans/`: PDF plan dan blueprint.
