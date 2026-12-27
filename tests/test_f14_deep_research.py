@@ -75,3 +75,68 @@ def test_build_research_scope_and_iterative_audit_include_query_plan() -> None:
     assert res["iterations"]
     assert res["iterations"][0]["planner_mode"] == "deterministic"
     assert all(not q.endswith("?") for q in seen_queries)
+
+
+def test_extract_html_excerpt_and_build_evidence_excerpt() -> None:
+    from omniresearch.deep_research import build_evidence_excerpt, extract_html_excerpt
+
+    html = "<html><head><style>body{color:red}</style><script>alert(1)</script></head><body><p>MCP servers enforce <b>catalog gating</b> over SQL tools.</p></body></html>"
+    excerpt = extract_html_excerpt(html, max_chars=200)
+    assert "alert(1)" not in excerpt
+    assert "color:red" not in excerpt
+    assert "MCP servers enforce catalog gating over SQL tools." in excerpt
+
+    ev = build_evidence_excerpt(
+        SourceRecord(title="Catalog Gating Doc", url="https://example.com/doc", verified=True),
+        html,
+        source_type="web",
+        retrieved_at="2026-12-27T07:00:00Z",
+    )
+    assert ev["source_type"] == "web"
+    assert len(ev["content_sha256"]) == 64
+    assert ev["retrieved_at"] == "2026-12-27T07:00:00Z"
+
+
+def test_hybrid_search_combines_academic_and_web_with_fault_isolation() -> None:
+    from omniresearch.deep_research import build_hybrid_search_fn
+
+    def acad_fn(query: str, limit: int) -> list[SourceRecord]:
+        return [
+            SourceRecord(
+                title="Academic MCP Paper",
+                doi="10.1000/mcp.2025.1",
+                verified=True,
+                metadata={"abstract": "Empirical study of MCP security."},
+            )
+        ]
+
+    def web_fn(query: str, limit: int) -> list[SourceRecord]:
+        return [
+            SourceRecord(
+                title="MCP Security Blog",
+                url="https://example.org/blog",
+                verified=True,
+            )
+        ]
+
+    def fetcher(url: str) -> str:
+        return "<html><body>Official guide describing schema validation and limits.</body></html>"
+
+    hybrid = build_hybrid_search_fn(acad_fn, web_fn, page_fetcher=fetcher, max_web_ratio=0.5)
+    results = hybrid("MCP security", 4)
+    assert len(results) == 2
+    types = {r.metadata["source_type"] for r in results}
+    assert types == {"academic", "web"}
+    web_rec = next(r for r in results if r.metadata["source_type"] == "web")
+    assert "schema validation" in web_rec.metadata["evidence_excerpt"]["excerpt"]
+    assert web_rec.verification["content_sha256"]
+    assert hybrid.stats["excerpts_attached"] == 2
+
+    def broken_web(query: str, limit: int) -> list[SourceRecord]:
+        raise RuntimeError("web timeout")
+
+    resilient = build_hybrid_search_fn(acad_fn, broken_web)
+    fallback_results = resilient("MCP security", 4)
+    assert len(fallback_results) == 1
+    assert resilient.stats["errors"][0]["stage"] == "web_search"
+
