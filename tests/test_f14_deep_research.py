@@ -339,5 +339,23 @@ def test_f14_end_to_end_pipeline_and_audit(tmp_path) -> None:
     assert (tmp_path / "report.tex").stat().st_size > 200
 
 
+def test_run_research_workflow_emits_f14_artifacts(tmp_path) -> None:
+    from omniresearch.workflows import run_research
+
+    summary = run_research(
+        "Ontology MCP SQL agents",
+        run_id="f14-workflow-smoke",
+        runs_dir=tmp_path,
+        live=False,
+    )
+    assert summary["status"] == "done"
+    assert "deep_research" in summary
+    run_dir = tmp_path / "f14-workflow-smoke"
+    assert (run_dir / "audit" / "evidence_matrix.json").is_file()
+    assert (run_dir / "export" / "deep_research_report.md").is_file()
+    assert (run_dir / "export" / "deep_research_report.tex").is_file()
+
+
+
 
 

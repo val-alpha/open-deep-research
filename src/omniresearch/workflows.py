@@ -12,6 +12,11 @@ from typing import Any, Callable
 from .analysis import analyze_dataset
 from .compiler import compile_tex_document
 from .dataset import load_dataset
+from .deep_research import (
+    build_evidence_matrix,
+    render_deep_research_markdown,
+    render_deep_research_tex,
+)
 from .export import export_pdf_base64
 from .iterative import run_iterative_research
 from .llm_writer import (
@@ -426,6 +431,55 @@ def launch_run(
     }
     if writer_status is not None:
         summary["writer_status"] = writer_status
+    if mode == "report":
+        scope_obj = iter_result.get("scope") or {}
+        claims_for_matrix = list(scope_obj.get("sub_questions") or []) or [topic]
+        rec_sources = [coerce_source(s) for s in sources_payload]
+        matrix = build_evidence_matrix(claims_for_matrix, rec_sources)
+        audit_dir = run_dir / "audit"
+        export_dir = run_dir / "export"
+        audit_dir.mkdir(parents=True, exist_ok=True)
+        export_dir.mkdir(parents=True, exist_ok=True)
+        matrix_path = audit_dir / "evidence_matrix.json"
+        matrix_path.write_text(json.dumps(matrix, indent=2), encoding="utf-8")
+        exec_summary = (
+            f"Bounded Deep Research synthesis for {topic} based on {len(rec_sources)} source(s) "
+            f"(stop reason: {iter_result.get('stop_reason', 'completed')})."
+        )
+        findings = [
+            f"{row['claim']} [{row['status']}, confidence: {row['confidence']}]"
+            for row in matrix.get("claims") or []
+        ]
+        md_report = render_deep_research_markdown(
+            topic,
+            executive_summary=exec_summary,
+            key_findings=findings,
+            evidence_matrix=matrix,
+            sources=rec_sources,
+            iterations=iter_result.get("iterations"),
+            stop_reason=str(iter_result.get("stop_reason") or "completed"),
+            language=language,
+        )
+        tex_report = render_deep_research_tex(
+            topic,
+            executive_summary=exec_summary,
+            key_findings=findings,
+            evidence_matrix=matrix,
+            sources=rec_sources,
+            iterations=iter_result.get("iterations"),
+            stop_reason=str(iter_result.get("stop_reason") or "completed"),
+            language=language,
+        )
+        md_path = export_dir / "deep_research_report.md"
+        tex_path_f14 = export_dir / "deep_research_report.tex"
+        md_path.write_text(md_report, encoding="utf-8")
+        tex_path_f14.write_text(tex_report, encoding="utf-8")
+        summary["deep_research"] = {
+            "evidence_matrix": "audit/evidence_matrix.json",
+            "report_md": "export/deep_research_report.md",
+            "report_tex": "export/deep_research_report.tex",
+            "matrix_summary": matrix["summary"],
+        }
     return summary
 
 
