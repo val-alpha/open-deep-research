@@ -140,3 +140,52 @@ def test_hybrid_search_combines_academic_and_web_with_fault_isolation() -> None:
     assert len(fallback_results) == 1
     assert resilient.stats["errors"][0]["stage"] == "web_search"
 
+
+def test_build_evidence_matrix_detects_support_contradiction_and_gaps() -> None:
+    from omniresearch.deep_research import build_evidence_matrix
+
+    sources = [
+        SourceRecord(
+            title="Ontology Grounded Data Agents",
+            doi="10.1000/ogda.2026",
+            verified=True,
+            metadata={"abstract": "Ontology grounded agents improve SQL reliability on heterogeneous tables."},
+        ),
+        SourceRecord(
+            title="MCP Security Survey",
+            url="https://example.org/mcp-security",
+            verified=True,
+            metadata={"snippet": "Ontology grounded agents improve SQL reliability in enterprise analytics."},
+        ),
+        SourceRecord(
+            title="Streaming Cache Benchmark",
+            doi="10.1000/cache.2025",
+            verified=True,
+            metadata={"abstract": "Streaming cache compression does not improve SQL latency on small workloads."},
+        ),
+    ]
+    claims = [
+        "Ontology grounded agents improve SQL reliability",
+        "Streaming cache compression improves SQL latency",
+        "Quantum photonic interconnects accelerate SQL joins",
+    ]
+    matrix = build_evidence_matrix(claims, sources)
+    assert matrix["summary"]["total_claims"] == 3
+    assert matrix["summary"]["supported"] == 1
+    assert matrix["summary"]["contradicted"] == 1
+    assert matrix["summary"]["insufficient"] == 1
+
+    c0, c1, c2 = matrix["claims"]
+    assert c0["status"] == "supported"
+    assert c0["confidence"] == "high"
+    assert c0["academic_support_count"] == 1
+    assert c0["web_support_count"] == 1
+
+    assert c1["status"] == "contradicted"
+    assert len(c1["contradicting_sources"]) == 1
+
+    assert c2["status"] == "insufficient"
+    assert c2["confidence"] == "low"
+    assert len(matrix["knowledge_gaps"]) == 2
+
+

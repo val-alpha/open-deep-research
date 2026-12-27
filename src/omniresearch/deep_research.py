@@ -185,3 +185,138 @@ def build_hybrid_search_fn(
 
     _hybrid_search.stats = stats  # type: ignore[attr-defined]
     return _hybrid_search
+
+
+_STOP_WORDS = {
+    "the", "and", "for", "with", "that", "from", "into", "about", "using", "based",
+    "are", "was", "were", "have", "has", "had", "this", "these", "those", "their",
+    "dan", "yang", "untuk", "dengan", "dari", "pada", "dalam", "atau", "sebagai",
+}
+
+_NEGATION_RE = re.compile(
+    r"\b(?:not|no\s+evidence|never|fails?|failed|failing|contradicts?|refutes?|"
+    r"worse|degrades?|unable\s+to|does\s+not|did\s+not|cannot|tidak|gagal|bertentangan)\b",
+    flags=re.IGNORECASE,
+)
+
+
+def _distinctive_terms(text: str) -> set[str]:
+    return {
+        tok
+        for tok in re.findall(r"[A-Za-z0-9]{3,}", str(text or "").lower())
+        if tok not in _STOP_WORDS
+    }
+
+
+def _source_text(source: SourceRecord) -> str:
+    meta = source.metadata or {}
+    excerpt = meta.get("evidence_excerpt")
+    excerpt_txt = excerpt.get("excerpt", "") if isinstance(excerpt, dict) else ""
+    keywords = " ".join(str(k) for k in (meta.get("keywords") or []))
+    return " ".join([
+        str(source.title or ""),
+        str(meta.get("abstract") or ""),
+        str(meta.get("snippet") or ""),
+        str(excerpt_txt),
+        keywords,
+    ]).strip()
+
+
+def _detect_stance(source_text: str, claim_terms: set[str]) -> str:
+    """Classify a matching source excerpt as supporting or contradicting a claim."""
+    sentences = re.split(r"(?<=[.!?])\s+", source_text)
+    relevant = [s for s in sentences if len(_distinctive_terms(s) & claim_terms) >= 1]
+    sample = " ".join(relevant) if relevant else source_text
+    if _NEGATION_RE.search(sample):
+        return "contradicting"
+    return "supporting"
+
+
+def build_evidence_matrix(
+    claims: list[str | dict[str, Any]],
+    sources: list[SourceRecord | dict[str, Any]],
+    *,
+    min_term_overlap: float = 0.35,
+) -> dict[str, Any]:
+    """F14.3: Map claims to supporting/contradicting verified sources with confidence and gaps."""
+    verified = [src for src in deduplicate_sources(sources) if src.verified]
+    rows: list[dict[str, Any]] = []
+    counts = {"supported": 0, "contradicted": 0, "insufficient": 0}
+    knowledge_gaps: list[str] = []
+
+    for raw_claim in claims:
+        claim_text = (
+            str(raw_claim.get("claim") or raw_claim.get("text") or "").strip()
+            if isinstance(raw_claim, dict)
+            else str(raw_claim or "").strip()
+        )
+        if not claim_text:
+            continue
+        claim_terms = _distinctive_terms(claim_text)
+        supporting: list[str] = []
+        contradicting: list[str] = []
+        acad_support = 0
+        web_support = 0
+
+        for src in verified:
+            s_text = _source_text(src)
+            if not s_text:
+                continue
+            s_terms = _distinctive_terms(s_text)
+            if not claim_terms:
+                continue
+            overlap = len(claim_terms & s_terms) / len(claim_terms)
+            if overlap < min_term_overlap:
+                continue
+            stance = _detect_stance(s_text, claim_terms)
+            key = src.dedup_key()
+            s_type = _infer_source_type(src, "web")
+            if stance == "contradicting":
+                contradicting.append(key)
+            else:
+                supporting.append(key)
+                if s_type == "academic":
+                    acad_support += 1
+                else:
+                    web_support += 1
+
+        if contradicting:
+            status = "contradicted"
+            confidence = "medium" if supporting else "low"
+            knowledge_gaps.append(claim_text)
+        elif supporting:
+            status = "supported"
+            if len(supporting) >= 2 and acad_support >= 1:
+                confidence = "high"
+            elif acad_support >= 1 or web_support >= 2:
+                confidence = "medium"
+            else:
+                confidence = "low"
+        else:
+            status = "insufficient"
+            confidence = "low"
+            knowledge_gaps.append(claim_text)
+
+        counts[status] += 1
+        rows.append({
+            "claim": claim_text,
+            "status": status,
+            "confidence": confidence,
+            "supporting_sources": supporting,
+            "contradicting_sources": contradicting,
+            "academic_support_count": acad_support,
+            "web_support_count": web_support,
+        })
+
+    return {
+        "claims": rows,
+        "summary": {
+            "total_claims": len(rows),
+            "supported": counts["supported"],
+            "contradicted": counts["contradicted"],
+            "insufficient": counts["insufficient"],
+            "conflict_count": counts["contradicted"],
+        },
+        "knowledge_gaps": knowledge_gaps,
+    }
+
