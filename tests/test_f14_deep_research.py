@@ -370,6 +370,46 @@ def test_compact_query_strips_framing_phrases_topic_first() -> None:
         assert "main limitations" not in q.lower()
 
 
+def test_llm_writer_rotates_model_pool_on_503() -> None:
+    import json
+
+    from omniresearch.adapters import AdapterError
+    from omniresearch.llm_writer import LlmSectionWriter, WriterSource
+    from omniresearch.spec import SectionSpec
+
+    class FakeHttp:
+        def __init__(self) -> None:
+            self.models_called: list[str] = []
+
+        def post_json(self, url: str, payload: dict, headers: dict | None = None) -> dict:
+            self.models_called.append(payload["model"])
+            if len(self.models_called) == 1:
+                raise AdapterError("cooldown", status=503)
+            return {
+                "choices": [
+                    {"message": {"content": json.dumps({"text": "# Intro\n\nGrounded synthesis [s1]."})}}
+                ]
+            }
+
+    http = FakeHttp()
+    writer = LlmSectionWriter(
+        api_key="test-key",
+        model="claude-fable-5-2",
+        fallback_models=["claude-sonnet-5-5", "claude-mythos-5-2", "claude-haiku-5-5", "claude-opus-5-5"],
+        min_interval_seconds=0.0,
+        max_attempts=2,
+        http_client=http,  # type: ignore[arg-type]
+    )
+    out = writer.write_section(
+        SectionSpec(id="intro", title="Introduction", word_target=100),
+        "MCP SQL",
+        [WriterSource(key="s1", title="MCP Paper", identifier="s1")],
+    )
+    assert "Grounded synthesis [s1]" in out
+    assert http.models_called == ["claude-fable-5-2", "claude-sonnet-5-5"]
+
+
+
 
 
 

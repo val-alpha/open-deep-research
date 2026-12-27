@@ -292,12 +292,34 @@ class LlmSectionWriter:
         timeout: float = 60.0,
         max_sources_in_context: int = 12,
         max_attempts: int | None = None,
+        fallback_models: list[str] | None = None,
+        min_interval_seconds: float | None = None,
     ) -> None:
         self.api_key = api_key or os.environ.get("MISTRAL_API_KEY")
         self.model = model or os.environ.get("OMNIRESEARCH_WRITER_MODEL", "mistral-small-latest")
         self.endpoint = endpoint or os.environ.get(
             "OMNIRESEARCH_WRITER_ENDPOINT", "https://api.mistral.ai/v1/chat/completions"
         )
+        raw_pool = fallback_models
+        if raw_pool is None:
+            env_pool = os.environ.get("OMNIRESEARCH_WRITER_MODEL_POOL", "").strip()
+            raw_pool = [m.strip() for m in env_pool.split(",") if m.strip()] if env_pool else []
+        ordered_pool: list[str] = []
+        for candidate in [self.model, *raw_pool]:
+            if candidate and candidate not in ordered_pool:
+                ordered_pool.append(candidate)
+        self.model_pool = ordered_pool
+        self._model_cursor = 0
+        raw_interval = (
+            min_interval_seconds
+            if min_interval_seconds is not None
+            else os.environ.get("OMNIRESEARCH_WRITER_MIN_INTERVAL", "0")
+        )
+        try:
+            self.min_interval_seconds = max(0.0, float(raw_interval))
+        except (TypeError, ValueError) as exc:
+            raise LlmWriterError("OMNIRESEARCH_WRITER_MIN_INTERVAL must be a number") from exc
+        self._last_request_ts = 0.0
         self.max_sources_in_context = max_sources_in_context
         raw_attempts = max_attempts if max_attempts is not None else os.environ.get(
             "OMNIRESEARCH_WRITER_MAX_ATTEMPTS", "3"
@@ -511,20 +533,32 @@ class LlmSectionWriter:
         }
         response: dict[str, Any] | None = None
         last_error: LlmWriterError | None = None
-        for attempt in range(self.max_attempts):
+        pool = self.model_pool or [self.model]
+        total_attempts = max(self.max_attempts, len(pool))
+        for attempt in range(total_attempts):
+            active_model = pool[(self._model_cursor + attempt) % len(pool)]
+            request_payload["model"] = active_model
+            if self.min_interval_seconds > 0 and self._last_request_ts > 0:
+                elapsed = time.monotonic() - self._last_request_ts
+                wait_for = self.min_interval_seconds - elapsed
+                if wait_for > 0:
+                    time.sleep(wait_for)
+            self._last_request_ts = time.monotonic()
             try:
                 response = self.http.post_json(
                     self.endpoint,
                     request_payload,
                     headers={"Authorization": f"Bearer {self.api_key}"},
                 )
+                self._model_cursor = (self._model_cursor + attempt + 1) % len(pool)
                 break
             except AdapterError as exc:
                 retryable = exc.status in {429, 500, 502, 503, 504}
                 last_error = LlmWriterError(f"writer request failed with HTTP {exc.status}")
-                if not retryable or attempt == self.max_attempts - 1:
+                if not retryable or attempt == total_attempts - 1:
                     raise last_error from exc
-                time.sleep(2.0 * (attempt + 1))
+                delay = max(self.min_interval_seconds, 2.0 * (attempt + 1))
+                time.sleep(delay)
             except Exception as exc:
                 raise LlmWriterError(f"writer request failed: {_sanitize_reason(str(exc))}") from exc
         if response is None:
