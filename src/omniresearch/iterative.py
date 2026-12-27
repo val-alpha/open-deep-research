@@ -28,11 +28,105 @@ def _topic_terms(text: str) -> list[str]:
     return terms
 
 
+def _compact_query(text: str, max_terms: int = 8) -> str:
+    cleaned = re.sub(r'[?!.,;:()\[\]{}"]+', " ", str(text or "")).strip()
+    cleaned = re.sub(
+        r"^(?:what are the|how do|how does|why do|why does|apa itu|bagaimana)\s+",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    tokens = [tok for tok in cleaned.split() if tok]
+    return " ".join(tokens[:max_terms]).strip()
+
+
+def _dedup_queries(queries: list[str], max_queries: int) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in queries:
+        q = re.sub(r"\s+", " ", str(raw or "").strip()).rstrip("?.!").strip()
+        if not q:
+            continue
+        key = q.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(q)
+        if len(out) >= max_queries:
+            break
+    return out
+
+
+def plan_research_queries(
+    topic: str,
+    *,
+    sub_questions: list[str] | None = None,
+    gaps: list[str] | None = None,
+    llm_planner: Callable[[str, list[str], list[str]], list[str]] | None = None,
+    max_queries: int = 6,
+    language: str = "en",
+) -> dict[str, Any]:
+    """F14.1: Generate concise multi-hop search queries with optional LLM planner and deterministic fallback."""
+    cleaned_topic = _compact_query(topic, max_terms=6) or topic.strip()
+    questions = [q.strip() for q in (sub_questions or []) if q.strip()]
+    gap_list = [g.strip() for g in (gaps or []) if g.strip()]
+    mode = "deterministic"
+    error: str | None = None
+    candidates: list[str] = []
+
+    if llm_planner is not None:
+        try:
+            raw_planned = llm_planner(topic.strip(), questions, gap_list)
+            candidates = _dedup_queries(list(raw_planned or []), max_queries=max_queries)
+            if candidates:
+                mode = "llm"
+            else:
+                mode = "deterministic_fallback"
+                error = "llm_planner returned no queries"
+        except Exception as exc:
+            mode = "deterministic_fallback"
+            error = re.sub(r"\s+", " ", str(exc)).strip()[:200]
+
+    if not candidates:
+        if gap_list:
+            for item in gap_list:
+                compact = _compact_query(item, max_terms=7)
+                if compact:
+                    candidates.append(compact)
+        elif questions:
+            for q in questions:
+                compact = _compact_query(q, max_terms=7)
+                if compact:
+                    candidates.append(compact)
+        if not gap_list:
+            if language == "id":
+                candidates.extend([
+                    f"{cleaned_topic} metode definisi",
+                    f"{cleaned_topic} evaluasi benchmark empiris",
+                    f"{cleaned_topic} keterbatasan tantangan",
+                ])
+            else:
+                candidates.extend([
+                    f"{cleaned_topic} methods survey",
+                    f"{cleaned_topic} benchmark evaluation",
+                    f"{cleaned_topic} limitations challenges",
+                ])
+        candidates = _dedup_queries(candidates, max_queries=max_queries)
+
+    return {
+        "mode": mode,
+        "queries": candidates,
+        "error": error,
+    }
+
+
 def build_research_scope(
     topic: str,
     *,
     sub_questions: list[str] | None = None,
     auto_accept: bool = True,
+    query_planner: Callable[[str, list[str], list[str]], list[str]] | None = None,
+    language: str = "en",
 ) -> dict[str, Any]:
     """F8.1: Decompose a research topic into sub-questions and screening criteria."""
     cleaned = topic.strip()
@@ -61,6 +155,12 @@ def build_research_scope(
             f"Please specify the target domain, evaluation metric, or scope for '{cleaned}'."
             if needs_clarification
             else None
+        ),
+        "query_plan": plan_research_queries(
+            cleaned,
+            sub_questions=questions,
+            llm_planner=query_planner,
+            language=language,
         ),
     }
 
@@ -144,6 +244,8 @@ def run_iterative_research(
     cost_per_iteration_usd: float = 0.0,
     tokens_per_iteration: int = 0,
     auto_accept: bool = True,
+    query_planner: Callable[[str, list[str], list[str]], list[str]] | None = None,
+    language: str = "en",
 ) -> dict[str, Any]:
     """F8.3 & F8.4: Execute bounded follow-up search rounds and build an audit trail."""
     if max_iterations < 0:
@@ -153,7 +255,13 @@ def run_iterative_research(
     if min_verified_sources < 1:
         raise ValueError("min_verified_sources must be at least 1")
 
-    scope = build_research_scope(topic, sub_questions=sub_questions, auto_accept=auto_accept)
+    scope = build_research_scope(
+        topic,
+        sub_questions=sub_questions,
+        auto_accept=auto_accept,
+        query_planner=query_planner,
+        language=language,
+    )
     collected: list[SourceRecord] = deduplicate_sources(initial_sources or [])
     seen_keys = {src.dedup_key() for src in collected}
     history: list[dict[str, Any]] = []
@@ -181,7 +289,15 @@ def run_iterative_research(
                     stop_reason = "budget_exceeded"
                     break
 
-            queries = gap["follow_up_queries"] or [scope["topic"]]
+            plan = plan_research_queries(
+                scope["topic"],
+                sub_questions=scope.get("sub_questions"),
+                gaps=gap.get("uncovered_questions"),
+                llm_planner=query_planner,
+                max_queries=max(3, len(gap.get("follow_up_queries") or []) or 3),
+                language=language,
+            )
+            queries = plan["queries"] or [scope["topic"]]
             raw_candidates: list[SourceRecord] = []
             for query in queries:
                 remaining = max(0, max_sources - len(collected))
@@ -206,6 +322,7 @@ def run_iterative_research(
             gap = evaluate_evidence_gaps(scope, collected, min_verified_sources=min_verified_sources)
             history.append({
                 "iteration": iteration,
+                "planner_mode": plan["mode"],
                 "queries": queries,
                 "candidates_returned": len(raw_candidates),
                 "unique_added": added,
