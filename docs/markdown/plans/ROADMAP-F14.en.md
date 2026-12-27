@@ -8,7 +8,7 @@ This document specifies phase **F14** to improve evidence coverage, multi-hop re
 - [x] **F14.2** Hybrid Academic + Web Retrieval & Page Extraction (integrate web results, evidence excerpts, and timestamps into the iterative loop).
 - [x] **F14.3** Evidence Matrix & Contradiction Detection (map claims to supporting/conflicting sources and highlight knowledge gaps).
 - [x] **F14.4** Dedicated Deep Research Report Renderer (Executive Summary, Key Findings, Evidence Matrix, Open Gaps, Search Log, References in Markdown & PDF).
-- [ ] **F14.5** Live End-to-End Verification & Regression Tests (CLI/MCP/Web verification for `mode="report"`).
+- [x] **F14.5** Live End-to-End Verification & Regression Tests (CLI/MCP/Web verification for `mode="report"`).
 
 ## Phase Details
 

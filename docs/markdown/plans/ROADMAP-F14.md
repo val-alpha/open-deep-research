@@ -8,7 +8,7 @@ Dokumen ini merinci tahap **F14** untuk meningkatkan kualitas, cakupan bukti, da
 - [x] **F14.2** Hybrid Academic + Web Retrieval & Page Extraction (integrasi hasil web + kutipan bukti + timestamp dalam loop iteratif).
 - [x] **F14.3** Evidence Matrix & Contradiction Detection (pemetaan klaim ke sumber pendukung/bertentangan serta identifikasi gap).
 - [x] **F14.4** Dedicated Deep Research Report Renderer (Executive Summary, Key Findings, Evidence Matrix, Open Gaps, Search Log, References ke Markdown & PDF).
-- [ ] **F14.5** Live End-to-End Verification & Regression Tests (verifikasi CLI/MCP/Web untuk `mode="report"`).
+- [x] **F14.5** Live End-to-End Verification & Regression Tests (verifikasi CLI/MCP/Web untuk `mode="report"`).
 
 ## Rincian Tahapan
 

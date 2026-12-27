@@ -254,4 +254,90 @@ def test_render_deep_research_markdown_and_tex() -> None:
     assert "\u2014" not in tex
 
 
+def test_f14_end_to_end_pipeline_and_audit(tmp_path) -> None:
+    from omniresearch.deep_research import (
+        build_evidence_matrix,
+        build_hybrid_search_fn,
+        render_deep_research_markdown,
+        render_deep_research_tex,
+    )
+    from omniresearch.iterative import write_iterations_audit
+
+    def acad_fn(query: str, limit: int) -> list[SourceRecord]:
+        return [
+            SourceRecord(
+                title="Ontology-Grounded SQL Agents Benchmark",
+                doi="10.1000/f14.e2e.1",
+                verified=True,
+                metadata={"abstract": "Ontology grounded agents improve SQL reliability and reduce errors."},
+            ),
+            SourceRecord(
+                title="MCP Ecosystem Security Analysis",
+                arxiv_id="2506.13538",
+                verified=True,
+                metadata={"abstract": "Security analysis of MCP servers documents vulnerabilities and registry risks."},
+            ),
+        ]
+
+    def web_fn(query: str, limit: int) -> list[SourceRecord]:
+        return [
+            SourceRecord(
+                title="SQL Agent Caching Notes",
+                url="https://example.org/sql-cache",
+                verified=True,
+            )
+        ]
+
+    def fetcher(url: str) -> str:
+        return "<html><body><p>Cache compression does not improve SQL latency for small datasets.</p></body></html>"
+
+    hybrid = build_hybrid_search_fn(acad_fn, web_fn, page_fetcher=fetcher, max_web_ratio=0.5)
+    res = run_iterative_research(
+        "Ontology SQL agents and MCP security",
+        hybrid,
+        max_iterations=2,
+        max_sources=6,
+        min_verified_sources=2,
+    )
+    audit_path = write_iterations_audit(tmp_path / "audit" / "iterations.json", res)
+    assert audit_path.is_file()
+    assert hybrid.stats["excerpts_attached"] >= 2
+
+    matrix = build_evidence_matrix(
+        [
+            "Ontology grounded agents improve SQL reliability",
+            "Cache compression improves SQL latency",
+            "Photonic accelerators eliminate SQL parsing",
+        ],
+        res["sources"],
+    )
+    assert matrix["summary"]["supported"] == 1
+    assert matrix["summary"]["contradicted"] == 1
+    assert matrix["summary"]["insufficient"] == 1
+
+    md = render_deep_research_markdown(
+        "Ontology SQL agents and MCP security",
+        executive_summary="Hybrid academic and web synthesis with explicit gap tracking.",
+        key_findings=["Ontology grounding improves SQL reliability across benchmarks."],
+        evidence_matrix=matrix,
+        sources=res["sources"],
+        iterations=res["iterations"],
+        stop_reason=res["stop_reason"],
+    )
+    tex = render_deep_research_tex(
+        "Ontology SQL agents and MCP security",
+        executive_summary="Hybrid academic and web synthesis with explicit gap tracking.",
+        key_findings=["Ontology grounding improves SQL reliability across benchmarks."],
+        evidence_matrix=matrix,
+        sources=res["sources"],
+        iterations=res["iterations"],
+        stop_reason=res["stop_reason"],
+    )
+    (tmp_path / "report.md").write_text(md, encoding="utf-8")
+    (tmp_path / "report.tex").write_text(tex, encoding="utf-8")
+    assert (tmp_path / "report.md").stat().st_size > 200
+    assert (tmp_path / "report.tex").stat().st_size > 200
+
+
+
 
