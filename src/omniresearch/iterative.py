@@ -31,12 +31,22 @@ def _topic_terms(text: str) -> list[str]:
 def _compact_query(text: str, max_terms: int = 8) -> str:
     cleaned = re.sub(r'[?!.,;:()\[\]{}"]+', " ", str(text or "")).strip()
     cleaned = re.sub(
-        r"^(?:what are the|how do|how does|why do|why does|apa itu|bagaimana)\s+",
+        r"^(?:what\s+(?:are|is)\s+(?:the\s+)?|what\s+|how\s+(?:do|does)\s+|why\s+(?:do|does)\s+|apa\s+itu\s+|bagaimana\s+)",
         "",
         cleaned,
         flags=re.IGNORECASE,
     )
-    tokens = [tok for tok in cleaned.split() if tok]
+    cleaned = re.sub(
+        r"^(?:(?:core\s+methods(?:\s+and\s+definitions)?|empirical\s+evidence(?:\s+and\s+benchmarks)?|main\s+limitations(?:\s+and\s+open\s+challenges)?|metode\s+(?:utama|inti)(?:\s+dan\s+definisi)?|bukti\s+empiris(?:\s+dan\s+benchmark)?|keterbatasan\s+utama(?:\s+dan\s+tantangan)?)\s+(?:for|in|of|on|evaluate|evaluating|untuk|pada|dalam)\s+)",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    tokens = [
+        tok
+        for tok in cleaned.split()
+        if tok and tok.lower() not in {"for", "in", "of", "the", "a", "an", "and"}
+    ]
     return " ".join(tokens[:max_terms]).strip()
 
 

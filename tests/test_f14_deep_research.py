@@ -356,6 +356,21 @@ def test_run_research_workflow_emits_f14_artifacts(tmp_path) -> None:
     assert (run_dir / "export" / "deep_research_report.tex").is_file()
 
 
+def test_compact_query_strips_framing_phrases_topic_first() -> None:
+    from omniresearch.iterative import _compact_query
+
+    q1 = _compact_query("What are the core methods and definitions for Ontology-grounded MCP servers for SQL databases?")
+    q2 = _compact_query("What empirical evidence and benchmarks evaluate Ontology-grounded MCP servers for SQL databases?")
+    q3 = _compact_query("What are the main limitations and open challenges in Ontology-grounded MCP servers for SQL databases?")
+
+    for q in (q1, q2, q3):
+        assert q.lower().startswith("ontology-grounded mcp"), f"Unexpected prefix in {q!r}"
+        assert "core methods" not in q.lower()
+        assert "empirical evidence" not in q.lower()
+        assert "main limitations" not in q.lower()
+
+
+
 
 
 
