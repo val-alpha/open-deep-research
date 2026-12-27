@@ -189,3 +189,69 @@ def test_build_evidence_matrix_detects_support_contradiction_and_gaps() -> None:
     assert len(matrix["knowledge_gaps"]) == 2
 
 
+def test_render_deep_research_markdown_and_tex() -> None:
+    from omniresearch.deep_research import (
+        build_evidence_matrix,
+        render_deep_research_markdown,
+        render_deep_research_tex,
+    )
+
+    sources = [
+        SourceRecord(
+            title="MCP Security Empirical Study",
+            doi="10.1000/mcp.sec.2025",
+            verified=True,
+            metadata={"abstract": "MCP servers benefit from catalog gating and explicit schemas."},
+        ),
+        SourceRecord(
+            title="Ontology MCP Guide",
+            url="https://example.org/guide",
+            verified=True,
+            metadata={"snippet": "Explicit schemas improve SQL accuracy."},
+        ),
+    ]
+    matrix = build_evidence_matrix(
+        ["MCP servers benefit from catalog gating", "Quantum routers speed up SQL joins"],
+        sources,
+    )
+    iterations = [
+        {
+            "iteration": 1,
+            "planner_mode": "deterministic",
+            "queries": ["MCP catalog gating"],
+            "unique_added": 2,
+            "remaining_gaps": [],
+        }
+    ]
+    md = render_deep_research_markdown(
+        "MCP Security",
+        executive_summary="Catalog gating reduces risk in MCP deployments.",
+        key_findings=["Explicit schemas improve SQL accuracy."],
+        evidence_matrix=matrix,
+        sources=sources,
+        iterations=iterations,
+        stop_reason="sufficient_evidence",
+    )
+    assert "## Executive Summary" in md
+    assert "## Evidence Matrix" in md
+    assert "## Search Log" in md
+    assert "sufficient_evidence" in md
+    assert "\u2014" not in md
+
+    tex = render_deep_research_tex(
+        "MCP Security",
+        executive_summary="Catalog gating reduces risk in MCP deployments.",
+        key_findings=["Explicit schemas improve SQL accuracy."],
+        evidence_matrix=matrix,
+        sources=sources,
+        iterations=iterations,
+        stop_reason="sufficient_evidence",
+    )
+    assert "\\section{Executive Summary}" in tex
+    assert "\\section{Evidence Matrix}" in tex
+    assert "\\begin{tabularx}" in tex
+    assert "\\url{https://example.org/guide}" in tex
+    assert "\u2014" not in tex
+
+
+

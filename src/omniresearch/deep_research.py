@@ -320,3 +320,192 @@ def build_evidence_matrix(
         "knowledge_gaps": knowledge_gaps,
     }
 
+
+def _md_cell(value: Any) -> str:
+    return str(value or "").replace("|", "\\|").replace("\n", " ").strip()
+
+
+def render_deep_research_markdown(
+    topic: str,
+    *,
+    executive_summary: str,
+    key_findings: list[str],
+    evidence_matrix: dict[str, Any],
+    sources: list[SourceRecord | dict[str, Any]],
+    iterations: list[dict[str, Any]] | None = None,
+    stop_reason: str = "completed",
+    language: str = "en",
+) -> str:
+    """F14.4: Render a dedicated, scannable Deep Research report in Markdown."""
+    recs = deduplicate_sources(sources)
+    is_id = language == "id"
+    lines = [
+        f"# {'Laporan Deep Research' if is_id else 'Deep Research Report'}: {topic.strip()}",
+        "",
+        f"## {'Ringkasan Eksekutif' if is_id else 'Executive Summary'}",
+        "",
+        executive_summary.strip() or (
+            "Sintesis berbasis bukti terverifikasi." if is_id else "Synthesis bounded to verified evidence."
+        ),
+        "",
+        f"## {'Temuan Utama' if is_id else 'Key Findings'}",
+        "",
+    ]
+    if key_findings:
+        for item in key_findings:
+            lines.append(f"- {item.strip()}")
+    else:
+        lines.append("- None recorded.")
+
+    lines.extend([
+        "",
+        f"## {'Matriks Bukti' if is_id else 'Evidence Matrix'}",
+        "",
+        "| Claim | Status | Confidence | Supporting | Contradicting |",
+        "| --- | --- | --- | --- | --- |",
+    ])
+    for row in evidence_matrix.get("claims") or []:
+        sup = ", ".join(row.get("supporting_sources") or []) or "-"
+        con = ", ".join(row.get("contradicting_sources") or []) or "-"
+        lines.append(
+            f"| {_md_cell(row.get('claim'))} | {_md_cell(row.get('status'))} "
+            f"| {_md_cell(row.get('confidence'))} | {_md_cell(sup)} | {_md_cell(con)} |"
+        )
+
+    gaps = evidence_matrix.get("knowledge_gaps") or []
+    lines.extend([
+        "",
+        f"## {'Kesenjangan dan Konflik Bukti' if is_id else 'Open Gaps and Conflicts'}",
+        "",
+    ])
+    if gaps:
+        for gap in gaps:
+            lines.append(f"- {gap}")
+    else:
+        lines.append("- No unresolved knowledge gaps recorded.")
+
+    iter_list = iterations or []
+    lines.extend([
+        "",
+        f"## {'Log Pencarian' if is_id else 'Search Log'}",
+        "",
+        f"Stop reason: `{stop_reason}` ({len(iter_list)} iteration(s), {len(recs)} unique source(s)).",
+        "",
+    ])
+    if iter_list:
+        lines.append("| Round | Planner | Queries | Added | Remaining Gaps |")
+        lines.append("| --- | --- | --- | --- | --- |")
+        for item in iter_list:
+            q_str = "; ".join(item.get("queries") or [])
+            g_str = "; ".join(item.get("remaining_gaps") or []) or "none"
+            lines.append(
+                f"| {item.get('iteration', '?')} | {_md_cell(item.get('planner_mode', 'deterministic'))} "
+                f"| {_md_cell(q_str)} | {item.get('unique_added', 0)} | {_md_cell(g_str)} |"
+            )
+
+    lines.extend([
+        "",
+        f"## {'Referensi' if is_id else 'References'}",
+        "",
+    ])
+    for idx, rec in enumerate(recs, 1):
+        ident = rec.doi or (f"arXiv:{rec.arxiv_id}" if rec.arxiv_id else (rec.url or rec.dedup_key()))
+        s_type = _infer_source_type(rec, "web")
+        lines.append(f"{idx}. {rec.title} ({s_type}; {ident})")
+
+    return "\n".join(lines).replace("\u2014", "-") + "\n"
+
+
+def render_deep_research_tex(
+    topic: str,
+    *,
+    executive_summary: str,
+    key_findings: list[str],
+    evidence_matrix: dict[str, Any],
+    sources: list[SourceRecord | dict[str, Any]],
+    iterations: list[dict[str, Any]] | None = None,
+    stop_reason: str = "completed",
+    language: str = "en",
+) -> str:
+    """F14.4: Render a dedicated Deep Research report in LaTeX."""
+    from .export import latex_escape
+
+    recs = deduplicate_sources(sources)
+    is_id = language == "id"
+    title = f"{'Laporan Deep Research' if is_id else 'Deep Research Report'}: {topic.strip()}"
+    parts = [
+        "% Dedicated Deep Research report template (F14.4)",
+        "\\documentclass[11pt]{article}",
+        "\\usepackage[margin=0.9in]{geometry}",
+        "\\usepackage{booktabs}",
+        "\\usepackage{tabularx}",
+        "\\usepackage{url}",
+        "\\usepackage[hidelinks]{hyperref}",
+        "\\sloppy",
+        f"\\title{{{latex_escape(title)}}}",
+        "\\author{OmniResearch Deep Research}",
+        "\\date{}",
+        "\\begin{document}",
+        "\\maketitle",
+        f"\\section{{{'Ringkasan Eksekutif' if is_id else 'Executive Summary'}}}",
+        latex_escape(executive_summary.strip() or "Synthesis bounded to verified evidence."),
+        f"\\section{{{'Temuan Utama' if is_id else 'Key Findings'}}}",
+        "\\begin{itemize}",
+    ]
+    for item in (key_findings or ["None recorded."]):
+        parts.append(f"\\item {latex_escape(item.strip())}")
+    parts.extend([
+        "\\end{itemize}",
+        f"\\section{{{'Matriks Bukti' if is_id else 'Evidence Matrix'}}}",
+        "\\begin{table}[htbp]",
+        "\\centering",
+        "\\small",
+        "\\begin{tabularx}{\\textwidth}{XllX}",
+        "\\toprule",
+        "Claim & Status & Confidence & Sources \\\\",
+        "\\midrule",
+    ])
+    for row in evidence_matrix.get("claims") or []:
+        sup = row.get("supporting_sources") or []
+        con = row.get("contradicting_sources") or []
+        src_desc = f"+{len(sup)} / -{len(con)}"
+        parts.append(
+            f"{latex_escape(str(row.get('claim') or ''))} & "
+            f"{latex_escape(str(row.get('status') or ''))} & "
+            f"{latex_escape(str(row.get('confidence') or ''))} & "
+            f"{latex_escape(src_desc)} \\\\"
+        )
+    parts.extend([
+        "\\bottomrule",
+        "\\end{tabularx}",
+        "\\end{table}",
+        f"\\section{{{'Kesenjangan dan Konflik Bukti' if is_id else 'Open Gaps and Conflicts'}}}",
+        "\\begin{itemize}",
+    ])
+    gaps = evidence_matrix.get("knowledge_gaps") or []
+    for gap in (gaps or ["No unresolved knowledge gaps recorded."]):
+        parts.append(f"\\item {latex_escape(str(gap))}")
+    parts.extend([
+        "\\end{itemize}",
+        f"\\section{{{'Log Pencarian' if is_id else 'Search Log'}}}",
+        latex_escape(
+            f"Stop reason: {stop_reason} ({len(iterations or [])} iteration(s), {len(recs)} unique source(s))."
+        ),
+        f"\\section{{{'Referensi' if is_id else 'References'}}}",
+        "\\begin{enumerate}",
+    ])
+    for rec in recs:
+        s_type = _infer_source_type(rec, "web")
+        if rec.url and not rec.doi and not rec.arxiv_id:
+            ref_tail = f"\\url{{{rec.url}}}"
+        elif rec.doi:
+            ref_tail = f"DOI: {latex_escape(rec.doi)}"
+        elif rec.arxiv_id:
+            ref_tail = f"arXiv:{latex_escape(rec.arxiv_id)}"
+        else:
+            ref_tail = latex_escape(rec.dedup_key())
+        parts.append(f"\\item {latex_escape(rec.title)} ({latex_escape(s_type)}; {ref_tail})")
+    parts.extend(["\\end{enumerate}", "\\end{document}"])
+    return "\n".join(parts).replace("\u2014", "-") + "\n"
+
+
