@@ -1,0 +1,9 @@
+{
+  "run_id": "test-f14-deep-research",
+  "path": "figures/figure.svg",
+  "script_path": "figures/reproduce_figure.py",
+  "data_artifact": "data/values.json",
+  "caption": "Figure for Ontology-grounded MCP servers for SQL databases",
+  "pdf": "figures/figure.pdf",
+  "png": "figures/figure.png"
+}

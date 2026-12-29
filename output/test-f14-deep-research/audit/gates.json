@@ -1,0 +1,18 @@
+{
+  "citation": {
+    "passed": true,
+    "failures": []
+  },
+  "numeric": {
+    "passed": true,
+    "failures": []
+  },
+  "claim_evidence": {
+    "passed": true,
+    "failures": []
+  },
+  "result_fitness": {
+    "passed": true,
+    "failures": []
+  }
+}

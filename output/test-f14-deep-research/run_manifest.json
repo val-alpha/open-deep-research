@@ -1,0 +1,302 @@
+{
+  "run_id": "test-f14-deep-research",
+  "artifacts": [
+    {
+      "path": "spec/problem_tree.md",
+      "kind": "text",
+      "produced_by_stage": "S1",
+      "sha256": "0df25b32f86b60ba00a1e06e3eaa0a1401ed229989fa4aa8339f885b1aa0d407",
+      "size": 66
+    },
+    {
+      "path": "spec/scope.json",
+      "kind": "json",
+      "produced_by_stage": "S1",
+      "sha256": "5f8c170a5430a933c52a56f9c4d94c6760eda1f120d3176f874a722e278f86e2",
+      "size": 1158
+    },
+    {
+      "path": "spec/research_spec.json",
+      "kind": "json",
+      "produced_by_stage": "S2",
+      "sha256": "3d4ace86e447ab6ae49d232d2a34dfd772e2e9b9bcfb1e9fc60c8ebac76b8baa",
+      "size": 1132
+    },
+    {
+      "path": "literature/sources.json",
+      "kind": "json",
+      "produced_by_stage": "S3",
+      "sha256": "c6ab5fa58e78db921b9320cd977cd178e76a7aff33b6ca4037a69aee5901752d",
+      "size": 7421
+    },
+    {
+      "path": "literature/iterations.json",
+      "kind": "json",
+      "produced_by_stage": "S3",
+      "sha256": "a9e901e8a4cbe2dbf6db65eb32a841b0aa93fe09fe418f73a17da76214a5efaa",
+      "size": 489
+    },
+    {
+      "path": "literature/screening.json",
+      "kind": "json",
+      "produced_by_stage": "S4",
+      "sha256": "2cd545588534b527c1960124be70e2120870162037ed36555ee32203ff5add5d",
+      "size": 1393
+    },
+    {
+      "path": "analysis/knowledge_cards.json",
+      "kind": "json",
+      "produced_by_stage": "S5",
+      "sha256": "32eb6769b811a16467963422329a792d0475518724b60a9d83c63df0f85d7a0a",
+      "size": 799
+    },
+    {
+      "path": "analysis/synthesis.md",
+      "kind": "text",
+      "produced_by_stage": "S6",
+      "sha256": "2eb7b850da0bd355fc3901b8dc597d904fb9e04317ddc0a235a7ffafd3114693",
+      "size": 123
+    },
+    {
+      "path": "analysis/metrics.json",
+      "kind": "json",
+      "produced_by_stage": "S7",
+      "sha256": "a2d689f239645f3a6d488b118b481c0cf594b3fd35bdea1d36bacc731ee74355",
+      "size": 73
+    },
+    {
+      "path": "data/values.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "0d4b7be36a841f4eafcd92e865054552ba0163ea375576cc1ddf3540ad3c87b2",
+      "size": 47
+    },
+    {
+      "path": "figures/table.md",
+      "kind": "text",
+      "produced_by_stage": "S8",
+      "sha256": "750f327492f1c1efbc38330ccba92221a3f6062137cff5ef2c4a682a66b8671c",
+      "size": 68
+    },
+    {
+      "path": "figures/table.tex",
+      "kind": "tex",
+      "produced_by_stage": "S8",
+      "sha256": "02c03a820c379ab18c576360104f8d24df326cb16434c85398fc231139832032",
+      "size": 151
+    },
+    {
+      "path": "figures/table.csv",
+      "kind": "csv",
+      "produced_by_stage": "S8",
+      "sha256": "b2baa6f3ad4b7c36e5bbeb90e810a9358871cc3804311023e1dc2abc3cc06acc",
+      "size": 34
+    },
+    {
+      "path": "figures/table.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "0b8af7d4a802e42d7fd5582fd5fc89b9a03815155c5ce333a3a8166a41628c3c",
+      "size": 151
+    },
+    {
+      "path": "figures/figure.json",
+      "kind": "json",
+      "produced_by_stage": "S8",
+      "sha256": "f860473b18a1aa911016dad79e54aa9f81c88581f6652a5e2b06b9dc925c0ace",
+      "size": 296
+    },
+    {
+      "path": "figures/figure.svg",
+      "kind": "svg",
+      "produced_by_stage": "S8",
+      "sha256": "952e132f16d1a8ed12ab6700429844d536f983d4bb0cffa7e5c99d3b4fcf28cc",
+      "size": 28063
+    },
+    {
+      "path": "figures/figure.pdf",
+      "kind": "pdf",
+      "produced_by_stage": "S8",
+      "sha256": "a631241c7ea68365669c33c19f22e68d1939f4b2ccee0b8826b87c6b46f8f408",
+      "size": 11833
+    },
+    {
+      "path": "figures/figure.png",
+      "kind": "png",
+      "produced_by_stage": "S8",
+      "sha256": "7b452b7b1cd99a9e5bc588a5d46d20ba9829bdaa5ba766aacccd7902a51cbba1",
+      "size": 21944
+    },
+    {
+      "path": "figures/reproduce_figure.py",
+      "kind": "py",
+      "produced_by_stage": "S8",
+      "sha256": "4db5022e75972e8e8df09316de187eeae0b08fe832138ac95d4d79d97624e1a7",
+      "size": 567
+    },
+    {
+      "path": "audit/writer_status.json",
+      "kind": "json",
+      "produced_by_stage": "S9",
+      "sha256": "3a964f00be5353fb1d7d832ddf9449ca1b86d2d5aca9d4a8d1db48b3a2b2d8e6",
+      "size": 405
+    },
+    {
+      "path": "sections/intro.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "23f9809bff11d73da74163eaa0f983d46ac83c912137ee5cccbb3e25b45e95a6",
+      "size": 215
+    },
+    {
+      "path": "sections/method.md",
+      "kind": "text",
+      "produced_by_stage": "S9",
+      "sha256": "d1684e6ba607f79b71d29e9c17cac78a3c71d60c2475192dd876ace23086dbb1",
+      "size": 414
+    },
+    {
+      "path": "manuscript/paper.md",
+      "kind": "text",
+      "produced_by_stage": "S10",
+      "sha256": "d14acde1192fa45dfc2da60b5a8e9148ac4839f6e989c26e2579c2db689051bd",
+      "size": 631
+    },
+    {
+      "path": "manuscript/paper.tex",
+      "kind": "tex",
+      "produced_by_stage": "S10",
+      "sha256": "aa768df56521908145ce926838c9ecf8c538f485cef9cea5fcbbd82996918e74",
+      "size": 693
+    },
+    {
+      "path": "audit/gates.json",
+      "kind": "json",
+      "produced_by_stage": "S11",
+      "sha256": "c0ffb919f73e9d463f7928165c6eabf6a1ae4fa77ac4d88bdb01d7af3a362152",
+      "size": 253
+    },
+    {
+      "path": "review/reviews.json",
+      "kind": "json",
+      "produced_by_stage": "S12",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "size": 2
+    },
+    {
+      "path": "review/review_report.md",
+      "kind": "text",
+      "produced_by_stage": "S12",
+      "sha256": "3c4b13e951dc22e85edb31ab99eb9fd16dc7efc53d9aafa6bb156a390157b201",
+      "size": 35
+    },
+    {
+      "path": "manuscript/paper.natural.md",
+      "kind": "text",
+      "produced_by_stage": "S13",
+      "sha256": "d14acde1192fa45dfc2da60b5a8e9148ac4839f6e989c26e2579c2db689051bd",
+      "size": 631
+    },
+    {
+      "path": "manuscript/paraphrase.json",
+      "kind": "json",
+      "produced_by_stage": "S13",
+      "sha256": "46ef7b600dcf294f64a4acc2c54a86e91cefd031f9a8b577b7289f4224c4ed16",
+      "size": 410
+    },
+    {
+      "path": "export/paper.md",
+      "kind": "text",
+      "produced_by_stage": "S14",
+      "sha256": "d14acde1192fa45dfc2da60b5a8e9148ac4839f6e989c26e2579c2db689051bd",
+      "size": 631
+    },
+    {
+      "path": "export/paper.tex",
+      "kind": "tex",
+      "produced_by_stage": "S14",
+      "sha256": "aa768df56521908145ce926838c9ecf8c538f485cef9cea5fcbbd82996918e74",
+      "size": 693
+    },
+    {
+      "path": "audit/run_summary.json",
+      "kind": "json",
+      "produced_by_stage": "S15",
+      "sha256": "9ceae2c4e48db0aa40f3914505518ed0cb6089b4fdc4ec5d16386f6ef91869ba",
+      "size": 142
+    },
+    {
+      "path": "audit/cost_log.json",
+      "kind": "json",
+      "produced_by_stage": "S15",
+      "sha256": "dbd487a2abb1399ae8ac9c966f8d1e6a0474fe2ea27a30fd9d8c2628e92ac80b",
+      "size": 4926
+    }
+  ],
+  "stages": {
+    "S0": {
+      "status": "done",
+      "error": null
+    },
+    "S1": {
+      "status": "done",
+      "error": null
+    },
+    "S2": {
+      "status": "done",
+      "error": null
+    },
+    "S3": {
+      "status": "done",
+      "error": null
+    },
+    "S4": {
+      "status": "done",
+      "error": null
+    },
+    "S5": {
+      "status": "done",
+      "error": null
+    },
+    "S6": {
+      "status": "done",
+      "error": null
+    },
+    "S7": {
+      "status": "done",
+      "error": null
+    },
+    "S8": {
+      "status": "done",
+      "error": null
+    },
+    "S9": {
+      "status": "done",
+      "error": null
+    },
+    "S10": {
+      "status": "done",
+      "error": null
+    },
+    "S11": {
+      "status": "done",
+      "error": null
+    },
+    "S12": {
+      "status": "done",
+      "error": null
+    },
+    "S13": {
+      "status": "done",
+      "error": null
+    },
+    "S14": {
+      "status": "done",
+      "error": null
+    },
+    "S15": {
+      "status": "done",
+      "error": null
+    }
+  }
+}

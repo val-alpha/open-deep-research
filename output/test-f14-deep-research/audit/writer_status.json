@@ -1,0 +1,18 @@
+{
+  "sections": {
+    "intro": "llm",
+    "method": "llm"
+  },
+  "details": {
+    "intro": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
+    },
+    "method": {
+      "mode": "llm",
+      "error_type": null,
+      "reason": null
+    }
+  }
+}

@@ -1,0 +1,222 @@
+[
+  {
+    "title": "Bringing structural biology to AI: exploring the PDBe MCP servers",
+    "doi": "10.6019/tol.pdbe-mcp-server-w.2026.00001.1",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://doi.org/10.6019/tol.pdbe-mcp-server-w.2026.00001.1",
+    "verified": false,
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "metadata": {
+      "authors": [
+        "Sreenath Sasidharan Nair"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2026,
+            9,
+            9
+          ]
+        ]
+      },
+      "abstract": "Artificial intelligence is rapidly changing how researchers discover and interact with scientific data. In this webinar, we will introduce the PDBe MCP (Model Context Protocol) servers and demonstrate how they enable AI assistants and applications to securely access and interact with structural biology data from the Protein Data Bank in Europe (PDBe). Rather than focusing on implementation details, the session will explore the broader vision behind MCP, the capabilities offered by the PDBe MCP servers, and how they can help researchers, developers, and bioinformatics communities build more intuitive, AI-powered scientific workflows. The webinar will also include practical examples of how these tools can make structural biology data more accessible and actionable. The PDBe MCP servers provide access to PDBe APIs, PDBe Graph data, and search capabilities through the Model Context Protocol, allowing AI tools to work directly with structural biology resources.",
+      "licenses": [
+        "https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "type": "posted-content",
+      "publisher": "EMBL-EBI",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieval_method": "metadata_api",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    },
+    "verification": {
+      "status": "metadata_retrieved",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    }
+  },
+  {
+    "title": "Testing Your MCP Servers",
+    "doi": "10.1007/979-8-8688-3010-5_11",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://doi.org/10.1007/979-8-8688-3010-5_11",
+    "verified": false,
+    "license": "https://www.springernature.com/gp/researchers/text-and-data-mining",
+    "metadata": {
+      "authors": [
+        "Gerald Versluis"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "abstract": null,
+      "licenses": [
+        "https://www.springernature.com/gp/researchers/text-and-data-mining",
+        "https://www.springernature.com/gp/researchers/text-and-data-mining"
+      ],
+      "type": "book-chapter",
+      "publisher": "Apress",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieval_method": "metadata_api",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    },
+    "verification": {
+      "status": "metadata_retrieved",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    }
+  },
+  {
+    "title": "Linked Servers and Distributed Queries",
+    "doi": "10.1007/978-1-4302-0099-4_27",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://doi.org/10.1007/978-1-4302-0099-4_27",
+    "verified": false,
+    "license": null,
+    "metadata": {
+      "authors": [],
+      "published": {},
+      "abstract": null,
+      "licenses": [],
+      "type": "book-chapter",
+      "publisher": "Apress",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieval_method": "metadata_api",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    },
+    "verification": {
+      "status": "metadata_retrieved",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    }
+  },
+  {
+    "title": "Designing and Creating SQL Server Databases",
+    "doi": "10.1016/b978-192899419-0/50007-5",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://doi.org/10.1016/b978-192899419-0/50007-5",
+    "verified": false,
+    "license": "https://www.elsevier.com/tdm/userlicense/1.0/",
+    "metadata": {
+      "authors": [],
+      "published": {
+        "date-parts": [
+          [
+            2001
+          ]
+        ]
+      },
+      "abstract": null,
+      "licenses": [
+        "https://www.elsevier.com/tdm/userlicense/1.0/"
+      ],
+      "type": "book-chapter",
+      "publisher": "Elsevier",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieval_method": "metadata_api",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    },
+    "verification": {
+      "status": "metadata_retrieved",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    }
+  },
+  {
+    "title": "Linked Servers and Distributed Queries",
+    "doi": "10.1007/978-1-4302-0625-5_27",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://doi.org/10.1007/978-1-4302-0625-5_27",
+    "verified": false,
+    "license": "https://www.springernature.com/gp/researchers/text-and-data-mining",
+    "metadata": {
+      "authors": [],
+      "published": {
+        "date-parts": [
+          [
+            2008
+          ]
+        ]
+      },
+      "abstract": null,
+      "licenses": [
+        "https://www.springernature.com/gp/researchers/text-and-data-mining",
+        "https://www.springernature.com/gp/researchers/text-and-data-mining"
+      ],
+      "type": "book-chapter",
+      "publisher": "Apress",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieval_method": "metadata_api",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    },
+    "verification": {
+      "status": "metadata_retrieved",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    }
+  },
+  {
+    "title": "Linked Servers",
+    "doi": "10.1007/978-1-4302-0051-2_9",
+    "arxiv_id": null,
+    "pmid": null,
+    "pmcid": null,
+    "url": "https://doi.org/10.1007/978-1-4302-0051-2_9",
+    "verified": false,
+    "license": null,
+    "metadata": {
+      "authors": [],
+      "published": {},
+      "abstract": null,
+      "licenses": [],
+      "type": "book-chapter",
+      "publisher": "Apress",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieval_method": "metadata_api",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    },
+    "verification": {
+      "status": "metadata_retrieved",
+      "adapter": "crossref",
+      "api_endpoint": "https://api.crossref.org/works",
+      "retrieved_at": "2026-12-27T07:55:09.682813+00:00",
+      "http_status": 200
+    }
+  }
+]

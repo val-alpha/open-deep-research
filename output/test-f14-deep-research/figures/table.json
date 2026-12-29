@@ -1,0 +1,5 @@
+{
+  "path": "figures/table.tex",
+  "data_artifact": "data/values.json",
+  "caption": "Data table for Ontology-grounded MCP servers for SQL databases"
+}

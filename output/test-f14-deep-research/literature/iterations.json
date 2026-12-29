@@ -1,0 +1,21 @@
+{
+  "stop_reason": "max_sources_reached",
+  "iterations": [
+    {
+      "iteration": 1,
+      "planner_mode": "deterministic",
+      "queries": [
+        "Ontology-grounded MCP servers SQL databases"
+      ],
+      "candidates_returned": 20,
+      "unique_added": 10,
+      "duplicates_skipped": 0,
+      "total_unique_sources": 10,
+      "verified_count": 0,
+      "remaining_gaps": [
+        "verified_sources_below_min (0/3)",
+        "uncovered_sub_questions (3/3)"
+      ]
+    }
+  ]
+}

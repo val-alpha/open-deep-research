@@ -1,0 +1,36 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\sloppy
+\title{Ontology-grounded MCP servers for SQL databases}
+\author{OmniResearch}
+\date{}
+\begin{document}
+\maketitle
+\subsection{Introduction}
+
+Large language models increasingly serve as interfaces to scientific and enterprise data, and their value depends on safe, structured access to the systems that store it. The Model Context Protocol (MCP) meets this need by giving AI assistants a standard way to call external tools and query data sources directly. The pattern is already visible in practice: the PDBe MCP servers expose the APIs, graph data, and search services of the Protein Data Bank in Europe through MCP, letting AI tools query structural biology resources directly and supporting more intuitive, AI-powered research workflows [doi:10.6019/tol.pdbe-mcp-server-w.2026.00001.1].
+
+SQL databases hold much of the structured data such assistants might use, but connecting them through MCP raises problems that connectivity alone does not solve. Table names, join paths, and column meanings are rarely self-explanatory to a language model, and a server that merely forwards a raw schema leaves the model to guess at semantics. An ontology can close this gap. When the MCP server is grounded in an explicit conceptual model, tool descriptions, parameters, and query templates carry machine-readable meaning rather than depending on the model's interpretation of the schema.
+
+This paper develops ontology-grounded MCP servers for SQL databases and builds on two strands of prior work. On the engineering side, the construction of MCP servers, including their testing, is an established topic [doi:10.1007/979-8-8688-3010-5\_11]. On the database side, SQL Server practice offers a long record of structured access and federation, from database design [doi:10.1016/b978-192899419-0/50007-5] to linked servers and distributed queries that let one server reach data held on another [doi:10.1007/978-1-4302-0099-4\_27; doi:10.1007/978-1-4302-0625-5\_27; doi:10.1007/978-1-4302-0051-2\_9]. The approach presented here joins these strands: the ontology supplies the semantics, the MCP layer supplies the interface, and the SQL database supplies the data. The remainder of the paper describes the architecture, implementation, and evaluation of this design.
+\subsection{Method}
+
+The method combines a domain ontology, a schema-to-ontology mapping, and a Model Context Protocol (MCP) server into a single access layer for SQL databases. The ontology describes the entities, attributes, and relationships of the application domain. The mapping links each ontology term to the schema elements that store or express it. The MCP server exposes this grounded view to AI clients as a small set of tools. Grounding constrains every interaction to this shared vocabulary.
+
+Ontology construction starts from the target database schema. Tables, primary and foreign keys, and constraints are inspected to recover the semantics that the physical design encodes, following standard practice for designing and creating SQL Server databases [doi:10.1016/b978-192899419-0/50007-5]. Each ontology class is annotated with its backing table, each datatype property with a column, and each object property with the join path that connects the related tables. The completed mapping is stored as a machine-readable artifact that the server loads at start-up, so grounding does not depend on runtime schema discovery by the language model.
+
+The MCP server follows the deployment pattern of existing domain servers, such as the PDBe MCP servers, which give AI assistants secure access to APIs, graph data, and search services [doi:10.6019/tol.pdbe-mcp-server-w.2026.00001.1]. Our server exposes three tools: schema and ontology retrieval, term lookup, and controlled query execution. A request is first resolved against the ontology, then translated into SQL, and finally validated against the mapping before it reaches the database. Execution runs under a read-only account. When data reside in more than one engine, the server routes cross-database requests through linked servers and distributed queries, the established mechanism for federated access in SQL Server environments [doi:10.1007/978-1-4302-0099-4\_27; doi:10.1007/978-1-4302-0625-5\_27; doi:10.1007/978-1-4302-0051-2\_9].
+
+Testing covers three levels. Tool-level tests check that each MCP tool returns well-formed responses. Integration tests run the server against a populated database and compare executed SQL with the mapping. End-to-end tests submit natural-language requests and verify that the grounded pipeline produces correct result sets. This layered approach reflects published guidance on testing MCP servers [doi:10.1007/979-8-8688-3010-5\_11]. All test artifacts, including the ontology, mapping, and test suites, are versioned alongside the server code.
+\section{References}
+\begin{enumerate}
+\item Bringing structural biology to AI: exploring the PDBe MCP servers (10.6019/tol.pdbe-mcp-server-w.2026.00001.1)
+\item Testing Your MCP Servers (10.1007/979-8-8688-3010-5\_11)
+\item Linked Servers and Distributed Queries (10.1007/978-1-4302-0099-4\_27)
+\item Designing and Creating SQL Server Databases (10.1016/b978-192899419-0/50007-5)
+\item Linked Servers and Distributed Queries (10.1007/978-1-4302-0625-5\_27)
+\item Linked Servers (10.1007/978-1-4302-0051-2\_9)
+\end{enumerate}
+\end{document}

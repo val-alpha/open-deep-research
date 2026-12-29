@@ -1,0 +1,40 @@
+{
+  "topic": "Ontology-grounded MCP servers for SQL databases",
+  "key_terms": [
+    "ontology",
+    "grounded",
+    "mcp",
+    "servers",
+    "sql",
+    "databases"
+  ],
+  "sub_questions": [
+    "What are the core methods and definitions for Ontology-grounded MCP servers for SQL databases?",
+    "What empirical evidence and benchmarks evaluate Ontology-grounded MCP servers for SQL databases?",
+    "What are the main limitations and open challenges in Ontology-grounded MCP servers for SQL databases?"
+  ],
+  "screening_criteria": {
+    "require_verified_identifier": true,
+    "match_terms": [
+      "ontology",
+      "grounded",
+      "mcp",
+      "servers",
+      "sql",
+      "databases"
+    ]
+  },
+  "auto_accept": true,
+  "needs_clarification": false,
+  "clarification_prompt": null,
+  "query_plan": {
+    "mode": "deterministic",
+    "queries": [
+      "Ontology-grounded MCP servers SQL databases",
+      "Ontology-grounded MCP servers SQL databases methods survey",
+      "Ontology-grounded MCP servers SQL databases benchmark evaluation",
+      "Ontology-grounded MCP servers SQL databases limitations challenges"
+    ],
+    "error": null
+  }
+}

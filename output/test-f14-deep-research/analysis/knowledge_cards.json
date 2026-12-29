@@ -1,0 +1,32 @@
+[
+  {
+    "id": "KC-1",
+    "title": "Bringing structural biology to AI: exploring the PDBe MCP servers",
+    "source": "doi:10.6019/tol.pdbe-mcp-server-w.2026.00001.1"
+  },
+  {
+    "id": "KC-2",
+    "title": "Testing Your MCP Servers",
+    "source": "doi:10.1007/979-8-8688-3010-5_11"
+  },
+  {
+    "id": "KC-3",
+    "title": "Linked Servers and Distributed Queries",
+    "source": "doi:10.1007/978-1-4302-0099-4_27"
+  },
+  {
+    "id": "KC-4",
+    "title": "Designing and Creating SQL Server Databases",
+    "source": "doi:10.1016/b978-192899419-0/50007-5"
+  },
+  {
+    "id": "KC-5",
+    "title": "Linked Servers and Distributed Queries",
+    "source": "doi:10.1007/978-1-4302-0625-5_27"
+  },
+  {
+    "id": "KC-6",
+    "title": "Linked Servers",
+    "source": "doi:10.1007/978-1-4302-0051-2_9"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Bringing structural biology to AI: exploring the PDBe MCP servers",
+    "identifier": "doi:10.6019/tol.pdbe-mcp-server-w.2026.00001.1",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Testing Your MCP Servers",
+    "identifier": "doi:10.1007/979-8-8688-3010-5_11",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Linked Servers and Distributed Queries",
+    "identifier": "doi:10.1007/978-1-4302-0099-4_27",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Designing and Creating SQL Server Databases",
+    "identifier": "doi:10.1016/b978-192899419-0/50007-5",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Linked Servers and Distributed Queries",
+    "identifier": "doi:10.1007/978-1-4302-0625-5_27",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  },
+  {
+    "title": "Linked Servers",
+    "identifier": "doi:10.1007/978-1-4302-0051-2_9",
+    "relevant": true,
+    "included": true,
+    "score": 1.0,
+    "reasons": [],
+    "basis": "context_default"
+  }
+]
